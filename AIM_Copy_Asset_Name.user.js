@@ -2,7 +2,7 @@
 // @name         AIM Copy Asset Name
 // @name:en      AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.407
+// @version      4.408
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Copy_Asset_Name.user.js
 // @description  Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -91,7 +91,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.407';
+    const SCRIPT_VERSION = '4.408';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -8493,14 +8493,18 @@
             const ceilRef = terEnabled.floorP95 ? rg.p5 : rg.minFt;
             rg.floorMSL = Math.ceil(floorRef + th.minAglFt);
             rg.ceilMSL = Math.floor(ceilRef + th.maxAglFt);
+            rg.floorRef = floorRef; rg.ceilRef = ceilRef;
             rg.bandHeight = rg.ceilMSL - rg.floorMSL;
             rg.aglAtLow = rg.floorMSL - rg.minFt;    // AGL floor over the LOWEST ground
             rg.aglAtHigh = rg.floorMSL - rg.maxFt;   // AGL floor over the HIGHEST ground
+            // v4.408: plain-English flags. "No altitude fits" is NOT a flag —
+            // terVerdict() owns that message (it replaces the altitude line).
             rg.flags = [];
-            if (rg.bandHeight <= 0) rg.flags.push('infeasible: floor ≥ ceiling');
-            else if (rg.bandHeight < 40) rg.flags.push(`thin band (${rg.bandHeight} ft)`);
-            if (rg.aglAtLow > th.maxAglFt) rg.flags.push(`pit busts max AGL (${Math.round(rg.aglAtLow)} ft over low ground)`);
-            if (rg.aglAtHigh < th.minAglFt) rg.flags.push(`spike under min AGL (${Math.round(rg.aglAtHigh)} ft over high ground)`);
+            if (rg.bandHeight > 0) {
+                if (rg.bandHeight < 40) rg.flags.push(`tight: only ${rg.bandHeight} ft between lowest and highest allowed altitude (want 40+)`);
+                if (rg.aglAtLow > th.maxAglFt) rg.flags.push(`lowest spots end up ${Math.round(rg.aglAtLow)} ft above ground (max ${th.maxAglFt})`);
+                if (rg.aglAtHigh < th.minAglFt) rg.flags.push(`highest spots get only ${Math.round(rg.aglAtHigh)} ft above ground (min ${th.minAglFt})`);
+            }
             rg.idx = gi;
         });
         const order = regions.map((rg, gi) => gi).sort((a, b2) => regions[b2].acres - regions[a].acres);
@@ -8609,11 +8613,14 @@
             document.body.appendChild(terBadgeEl);
         }
         const elevFt = st.dem.vals[i];
-        terBadgeEl.innerHTML = `<strong style="color:#c9a6ff">${rg.name}</strong> · band ${rg.bandLo.toLocaleString()}–${rg.bandHi.toLocaleString()} ft`
+        const vd = terVerdict(rg, st.thresholds);
+        terBadgeEl.innerHTML = `<strong style="color:#c9a6ff">${rg.name}</strong>`
             + ` · ${rg.acres < 10 ? rg.acres.toFixed(1) : Math.round(rg.acres).toLocaleString()} ac`
-            + `<br>floor <strong>${rg.floorMSL.toLocaleString()}</strong> / ceil <strong>${rg.ceilMSL.toLocaleString()}</strong> ft MSL`
+            + (isNaN(elevFt) ? '' : ` · ground here ${Math.round(elevFt).toLocaleString()} ft`)
             + (st.seg.candGrid[i] ? ' · <span style="color:#ff35d0">NFZ candidate</span>' : '')
-            + (isNaN(elevFt) ? '' : ` · here ${Math.round(elevFt).toLocaleString()} ft`);
+            + (vd.ok
+                ? `<br><strong>${vd.head}</strong>`
+                : `<br><strong style="color:#ff7a6b">✖ ${vd.head}</strong><br><span style="opacity:0.85">${vd.lines[0]}</span>`);
         if (mouseEv && typeof mouseEv.clientX === 'number') {
             terBadgeEl.style.left = `${mouseEv.clientX + 14}px`;
             terBadgeEl.style.top = `${mouseEv.clientY + 14}px`;
@@ -8649,6 +8656,48 @@
         return { lat, lng };
     }
 
+    // v4.408 — range text that survives negative elevations ("-2–18" reads
+    // as gibberish on sea-level sites): "-2 to 18" when either end is < 0.
+    function terRange(a, b) {
+        const A = Math.round(a).toLocaleString(), B = Math.round(b).toLocaleString();
+        return (a < 0 || b < 0) ? `${A} to ${B}` : `${A}–${B}`;
+    }
+
+    // v4.408 — ONE plain-English altitude verdict per region, shared by the
+    // panel row, the hover badge and the copied report so they never disagree.
+    // A region whose ground varies more than the AGL window has NO valid
+    // altitude; printing "floor 138 / ceil 128" for that case read as a real
+    // (impossible) band. Say what is wrong, why, and what setting fixes it.
+    function terVerdict(rg, th) {
+        const p95 = !!terEnabled.floorP95;
+        const hiName = p95 ? 'high ground (P95)' : 'highest ground';
+        const loName = p95 ? 'low ground (P5)' : 'lowest ground';
+        const hi = Math.round(rg.floorRef), lo = Math.round(rg.ceilRef);
+        if (rg.bandHeight > 0) {
+            return {
+                ok: true,
+                head: `Fly ${rg.floorMSL.toLocaleString()}–${rg.ceilMSL.toLocaleString()} ft MSL`,
+                short: `fly ${rg.floorMSL.toLocaleString()}–${rg.ceilMSL.toLocaleString()} ft MSL`,
+                sub: `${rg.bandHeight} ft of room · that is ${Math.round(rg.aglAtHigh)}–${Math.round(rg.aglAtLow)} ft above the ground`,
+                lines: [],
+            };
+        }
+        const win = th.maxAglFt - th.minAglFt;
+        const spread = Math.round(rg.floorRef - rg.ceilRef);
+        const needMax = Math.ceil(th.minAglFt + (rg.floorRef - rg.ceilRef));
+        const lines = [
+            `Ground here varies ${spread} ft, but AGL ${th.minAglFt}–${th.maxAglFt} only allows ${win} ft of variation.`,
+            `To stay ${th.minAglFt} ft above the ${hiName} (${hi.toLocaleString()} ft) the drone must be at ${rg.floorMSL.toLocaleString()} ft MSL or higher.`,
+            `To stay within ${th.maxAglFt} ft of the ${loName} (${lo.toLocaleString()} ft) it must be at ${rg.ceilMSL.toLocaleString()} ft MSL or lower.`,
+            `Fix: raise AGL max to ${needMax + 1}+ (${needMax + 40}+ for a comfortable 40 ft of room).`,
+        ];
+        if (!p95) {
+            const room95 = Math.floor(rg.p5 + th.maxAglFt) - Math.ceil(rg.p95 + th.minAglFt);
+            if (room95 > 0) lines.push(`Or tick "P95 floor": ignoring the highest and lowest 5% of ground leaves ${room95} ft of room.`);
+        }
+        return { ok: false, head: 'No altitude fits this region', short: 'no altitude fits', sub: '', lines };
+    }
+
     function terBuildReport() {
         const st = terState;
         if (!st) return '';
@@ -8659,9 +8708,11 @@
         out.push(`Site relief: ${Math.round(seg.mnFt).toLocaleString()}–${Math.round(seg.mxFt).toLocaleString()} ft (${Math.round(seg.mxFt - seg.mnFt)} ft) → ${seg.order.length} region(s), ${seg.nfzCands.length} NFZ candidate(s)`);
         seg.order.forEach(gi => {
             const rg = seg.regions[gi];
-            out.push(`  ${rg.name}: band ${rg.bandLo}–${rg.bandHi} ft · ${rg.acres.toFixed(1)} ac · elev ${Math.round(rg.minFt)}–${Math.round(rg.maxFt)} ft (${rg.pctInBand.toFixed(1)}% in band)`
-                + ` · floor ${rg.floorMSL} / ceil ${rg.ceilMSL} ft MSL (AGL ${Math.round(rg.aglAtHigh)}–${Math.round(rg.aglAtLow)} ft)`
+            const vd = terVerdict(rg, th);
+            out.push(`  ${rg.name}: ${rg.acres.toFixed(1)} ac · ground ${terRange(rg.minFt, rg.maxFt)} ft (${rg.pctInBand.toFixed(1)}% within ${terRange(rg.bandLo, rg.bandHi)} ft)`
+                + (vd.ok ? ` · ${vd.short} (${vd.sub})` : ` · ✖ ${vd.head.toUpperCase()}`)
                 + (rg.flags.length ? ` · ⚠ ${rg.flags.join('; ')}` : ''));
+            if (!vd.ok) vd.lines.forEach(l => out.push(`      ${l}`));
         });
         seg.nfzCands.forEach((c, i) => {
             const parentName = c.region >= 0 ? seg.regions[c.region].name : '?';
@@ -8689,12 +8740,18 @@
             const c = terColorFor((rg.bandLo + rg.bandHi) / 2, seg.mnFt, seg.mxFt);
             const chip = `<span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:rgb(${c[0]},${c[1]},${c[2]});border:1px solid rgba(0,0,0,0.6);vertical-align:-1px;"></span>`;
             const flags = rg.flags.length ? `<br><span style="color:#ffb020;padding-left:18px;">⚠ ${esc(rg.flags.join(' · '))}</span>` : '';
-            rows.push(`<div data-ter-jump="${gi}" title="Click to view on map" style="margin:3px 0;line-height:1.45;cursor:pointer;" onmouseover="this.style.background='rgba(201,166,255,0.10)'" onmouseout="this.style.background=''">`
-                + `${chip} <strong style="color:#c9a6ff">${rg.name}</strong> · band ${rg.bandLo.toLocaleString()}–${rg.bandHi.toLocaleString()} ft`
+            const vd = terVerdict(rg, th);
+            const outliers = rg.pctInBand >= 99.95 ? ''
+                : ` <span style="opacity:0.6;" title="The region was grouped around this ${th.deltaFt} ft slice of ground. The rest are small bumps / pits absorbed into it (see NFZ candidates).">(${rg.pctInBand.toFixed(1)}% within ${terRange(rg.bandLo, rg.bandHi)})</span>`;
+            const verdict = vd.ok
+                ? `<br><span style="padding-left:18px;"><strong style="color:#7dffa0">✔ ${esc(vd.head)}</strong> <span style="opacity:0.85;">· ${esc(vd.sub)}</span></span>`
+                : `<br><span style="padding-left:18px;"><strong style="color:#ff7a6b">✖ ${esc(vd.head)}</strong></span>`
+                    + vd.lines.map((l, li) => `<br><span style="padding-left:18px;${li === 3 ? 'color:#ffe14d;' : li > 3 ? 'color:#ffe14d;opacity:0.85;' : 'opacity:0.85;'}">${esc(l)}</span>`).join('');
+            rows.push(`<div data-ter-jump="${gi}" title="Click to view on map" style="margin:5px 0;line-height:1.45;cursor:pointer;" onmouseover="this.style.background='rgba(201,166,255,0.10)'" onmouseout="this.style.background=''">`
+                + `${chip} <strong style="color:#c9a6ff">${rg.name}</strong>`
                 + ` · <strong>${rg.acres < 10 ? rg.acres.toFixed(1) : Math.round(rg.acres).toLocaleString()} ac</strong>`
-                + ` · ${rg.pctInBand.toFixed(rg.pctInBand >= 99.95 ? 0 : 1)}% in band`
-                + `<br><span style="opacity:0.85;padding-left:18px;">floor <strong>${rg.floorMSL.toLocaleString()}</strong> / ceil <strong>${rg.ceilMSL.toLocaleString()}</strong> ft MSL`
-                + ` · AGL ${Math.round(rg.aglAtHigh)}–${Math.round(rg.aglAtLow)} ft over ground ${Math.round(rg.minFt).toLocaleString()}–${Math.round(rg.maxFt).toLocaleString()} ft</span>${flags}</div>`);
+                + ` · ground ${terRange(rg.minFt, rg.maxFt)} ft${outliers}`
+                + `${verdict}${flags}</div>`);
         });
         if (seg.order.length > ROW_CAP) rows.push(`<div style="opacity:0.7;margin:3px 0;">…and ${seg.order.length - ROW_CAP} smaller region(s) — on the overlay + in the report, hidden here for panel speed</div>`);
         const CAND_CAP = 40;
@@ -10253,7 +10310,9 @@
                     floorMSL = Math.ceil(mx + th.minAglFt);
                     ceilMSL = Math.floor(mn + th.maxAglFt);
                     feasible = ceilMSL - floorMSL >= 40;
-                    if (ceilMSL - floorMSL < 40) flags.push(ceilMSL <= floorMSL ? 'infeasible: floor ≥ ceiling' : `thin band (${ceilMSL - floorMSL} ft)`);
+                    if (ceilMSL - floorMSL < 40) flags.push(ceilMSL <= floorMSL
+                        ? `no altitude fits: ground varies ${Math.round(mx - mn)} ft, AGL ${th.minAglFt}–${th.maxAglFt} only allows ${th.maxAglFt - th.minAglFt} ft`
+                        : `too tight to build: only ${ceilMSL - floorMSL} ft between lowest and highest allowed altitude (need 40+)`);
                     const aglLow = floorMSL - mn;
                     if (aglLow > th.pitAbsorbMaxAglFt) flags.push(`AGL ${Math.round(aglLow)} ft over the lowest ground (limit ${th.pitAbsorbMaxAglFt})`);
                 } else flags.push('no valid ground cells');
@@ -10922,7 +10981,7 @@
             h.push(`<div data-ter-ujump="p:${i}" style="margin:1px 0;line-height:1.4;${p.infeasible ? 'opacity:0.55;' : ''}cursor:pointer;" onmouseover="this.style.background='rgba(255,225,77,0.08)'" onmouseout="this.style.background=''">`
                 + `<label style="display:flex;align-items:flex-start;gap:5px;"><input data-ter-selp="${i}" type="checkbox" ${p.selected ? 'checked' : ''} ${p.infeasible ? 'disabled' : ''} style="margin-top:2px;">`
                 + `<span><strong style="color:#ffe14d">${esc(p.name)}</strong>${p.isBase ? ' 🏠' : ''}${p.dir ? ` <span style="opacity:0.7">(${p.dir} island)</span>` : ''} · band ${p.bandLo}–${p.bandHi} · ${acStr(p.acres)} ac · ${p.assets} asset${p.assets === 1 ? '' : 's'} · ${p.verts.toLocaleString()} verts (raw ${p.rawVerts.toLocaleString()})`
-                + `<br><span style="opacity:0.85;">floor <strong>${p.floorMSL != null ? p.floorMSL.toLocaleString() : '—'}</strong> / ceil <strong>${p.ceilMSL != null ? p.ceilMSL.toLocaleString() : '—'}</strong> ft MSL · AGL ${p.aglMin != null ? Math.round(p.aglMin) : '—'}–${p.aglMax != null ? Math.round(p.aglMax) : '—'} ft${p.keyhole ? ` · ${p.keyhole} keyhole` : ''}${p.detours ? ` · ${p.detours} pad detour${p.detours === 1 ? '' : 's'}` : ''}${p.nfzCells ? ' · NFZ cells excluded' : ''}</span>`
+                + `<br><span style="opacity:0.85;">${p.floorMSL == null ? 'no altitude (no ground data)' : p.ceilMSL <= p.floorMSL ? '<strong style="color:#ff7a6b">✖ no altitude fits</strong>' : `fly <strong>${p.floorMSL.toLocaleString()}–${p.ceilMSL.toLocaleString()}</strong> ft MSL · ${Math.round(p.aglMin)}–${Math.round(p.aglMax)} ft above the ground`}${p.keyhole ? ` · ${p.keyhole} keyhole` : ''}${p.detours ? ` · ${p.detours} pad detour${p.detours === 1 ? '' : 's'}` : ''}${p.nfzCells ? ' · NFZ cells excluded' : ''}</span>`
                 + (p.flags.length ? `<br><span style="color:#ffb020;">⚠ ${esc(p.flags.join(' · '))}</span>` : '') + `</span></label></div>`);
         });
         bs.nfzs.forEach((z, i) => {

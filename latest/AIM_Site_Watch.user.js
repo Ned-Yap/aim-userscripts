@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Site Watch
 // @namespace    http://tampermonkey.net/
-// @version      0.35
+// @version      0.36
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Site_Watch.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Site_Watch.user.js
 // @description  Personal background auditor. Polls every Percepto site's setup JSON (and optionally its missions) on an ADAPTIVE schedule (daily when quiet, every few hours after a change) and records what changed: a running field-level diff CSV plus a rotating gzip snapshot history, committed to the private aim-userscripts-data repo. Daily Slack digest. Configurable in the AIM Control Panel ("Site Watch").
@@ -98,7 +98,7 @@
 
     // ---- identity / channel ----
     const SCRIPT_ID = 'aim-site-watch';
-    const SCRIPT_VERSION = '0.35';
+    const SCRIPT_VERSION = '0.36';
 
     // Server model (v0.21): prod and QA are separate databases with their own
     // site lists — the same numeric ID is two different sites. A QA leader
@@ -154,6 +154,7 @@
     };
     const WAKE_MS = 15 * 60 * 1000;     // scheduler wake interval
     const LEASE_TTL_MS = 90 * 1000;     // leader lease validity — short, so a vanished tab frees it fast
+    const NET_RETRY_MS = 60 * 1000;     // v0.36: one quiet retry after a network-error cycle
     const HEARTBEAT_MS = 30 * 1000;     // leader renews / others try to claim this often
     const STARTUP_CATCHUP_MS = 8000;    // first catch-up shortly after load
     const MAX_CSV_FIELD = 500;          // truncate long was/is values
@@ -1945,7 +1946,16 @@
             // tab-side digest; maybeDailyDigest stays uncalled.
         } catch (e) {
             console.error(TAG, 'cycle error', e);
-            alertMe('cycle-error', `a watch cycle crashed (${trigger}): \`${errText(e)}\``);
+            // v0.36: a network drop (typically the 5 s catch-up after a laptop wake,
+            // before Wi-Fi/VPN is back) is not a crash. Retry ONCE in 60 s, quietly;
+            // DM only if the retry fails too. Nothing is lost — due tasks stay due.
+            const netErr = /failed to fetch|networkerror|network request failed|load failed|timed? ?out|abort/i.test(errText(e));
+            if (netErr && !/-retry$/.test(trigger)) {
+                console.warn(`${TAG} cycle (${trigger}) hit a network error (${errText(e)}) — one retry in ${Math.round(NET_RETRY_MS / 1000)} s, no alert yet`);
+                setTimeout(() => runCycle(`${trigger}-retry`), NET_RETRY_MS);
+            } else {
+                alertMe('cycle-error', `a watch cycle crashed (${trigger}): \`${errText(e)}\``);
+            }
         } finally {
             cycleRunning = false;
         }

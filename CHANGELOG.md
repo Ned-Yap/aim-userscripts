@@ -1,3 +1,13 @@
+## 2026-11-29 — 🧰 Site Setup Tools v4.408 (prod) / latest v4.507 — ⛰ Terrain Profiler: plain-English altitude lines
+
+- **Regions now say what to fly, not "floor / ceil".** A workable region reads "✔ Fly 140–147 ft MSL · 7 ft of room · that is 100–123 ft above the ground".
+- **A region with no workable altitude says so.** Before, it printed crossed numbers such as "floor 138 / ceil 128". Now it reads "✖ No altitude fits this region", explains why (the ground varies more than the AGL min–max allows), and names the AGL max that fixes it.
+- Warnings are reworded the same way, and the hover badge, the copied report and the Build list use the same wording.
+
+## 2026-11-25 — 🔎 AIM Mission Logs latest v0.97 (latest only) — last Mission Log row can scroll clear of ROC Request
+
+- **Fix:** on a site's Mission Log, the floating ROC Request button covered the buttons on the last visible row. The table now has enough empty scroll room at the end to bring the last row above that button.
+
 ## 2026-11-25 — 🔎 AIM Mission Logs latest v0.96 (latest only) — no overlapping button on the Mission Log
 
 - **Fix:** the floating 🔎 Logs button no longer shows on a site's Mission Log, where it covered the Mission Log Summary button. Use 🔎 AIM on a row; the panel still has the Mission ID box for any other mission. The floating button stays on Mission Playback and the dashboard.
@@ -27,6 +37,10 @@
 - **New: ⬇ Report button** in the panel header (feature #347). It saves the analysis on screen as one HTML file that opens in any browser with no login, so it can be sent or printed instead of screenshotted. Simple view saves the plain-English cards with "Technical details" folded under each; Advanced view saves the full cards.
 - The motor charts are saved as pictures, zoomed the way they were on screen. Buttons, chart controls and raw-file downloads are left out. Printing opens every folded section and switches to a white page.
 
+## 2026-11-24 — 👁 AIM Site Watch latest v0.36 (latest only, personal) — no false "cycle crashed" alert after a laptop wake
+
+- **Fix: a network drop is no longer reported as a crash.** The catch-up check that runs 5 seconds after the laptop wakes could fire before Wi-Fi or VPN was back, and sent a "cycle-error: Failed to fetch" DM. Site Watch now retries once after 60 seconds and only sends the DM if the retry fails too. No checks are lost; sites that were due stay due.
+
 ## 2026-11-24 — 🌐 AIM Fleet Tools latest v1.04 (latest only) — ⏱ Hours & Cycle: completed runs, outages, per base
 
 - **Fix: a mission only counts as done when its run was completed** (feature #346). A mission flown over several battery flights is one run. Before, any single flight counted, which made cycles look shorter than they were on sites that fly multi-flight missions.
@@ -44,6 +58,11 @@
 - **Current mission set**: the missions flown in the last 30 days and how fast they complete. **⚠ set changed** appears when missions that used to be flown regularly have stopped.
 - **⬇ HTML report**: one self-contained page with charts and tables (light / dark) to share.
 - **Faster re-runs**: each site's mission log is saved in the browser. A second run reads only the flights since the last one. ⟳ Full re-read and 🗑 Clear cache start fresh.
+
+## 2026-11-23 — 🧰 Site Setup Tools latest v4.506 (latest only) — ⛰ Terrain Profiler: one color per region
+
+- **Every region now has its own color** on the map and in the Regions list. Before, regions in the same elevation band shared a color, so a site with two bands showed seven regions in two colors and the list could not be matched to the map.
+- The band (elevation range) is still in each region's row and in the hover badge. NFZ candidates stay magenta. The staged build preview is unchanged.
 
 ## 2026-11-20 — 🌐 AIM Fleet Tools latest v1.02 (latest only) — 📅 Sweep Scheduler: 2nd / 3rd choice, flights done, distance
 
