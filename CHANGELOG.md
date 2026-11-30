@@ -1,3 +1,7 @@
+## 2026-11-29 — 🧰 Site Setup Tools latest v4.508 (latest only) — ⛰ Terrain Profiler: "Inside assets only" area
+
+- **New area choice: Inside assets only.** The profiler looks only at the ground inside the asset outlines and ignores everything outside them. Use it on a new site that has just its asset drawn, to see whether one FFZ covers it or where to split.
+
 ## 2026-11-29 — 🧰 Site Setup Tools v4.408 (prod) / latest v4.507 — ⛰ Terrain Profiler: plain-English altitude lines
 
 - **Regions now say what to fly, not "floor / ceil".** A workable region reads "✔ Fly 140–147 ft MSL · 7 ft of room · that is 100–123 ft above the ground".

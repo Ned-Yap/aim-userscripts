@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.507
+// @version      4.508
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.507';
+    const SCRIPT_VERSION = '4.508';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -8155,6 +8155,9 @@
         //              "roughly the site bounds")
         //   'ffz-fp' — FFZ polygons + buffered FP corridors + asset pads
         //   'ffz'    — union of existing FFZs only (the old behavior)
+        //   'assets' — inside the asset polygons only (v4.508 — a new site
+        //              that has just its asset drawn: profile the ground
+        //              the FFZs will sit on, nothing outside the fence)
         //   'rect'   — no mask (full fetched rectangle)
         maskMode: 'hull',
         fpCorridorFt: 400, // corridor half-width around FP segments ('ffz-fp')
@@ -8370,6 +8373,10 @@
             const marginCells = Math.max(1, (terThresholds.marginFt || 0) / cellFt);
             const hull = terBOffsetConvex(terBHull(allPts), marginCells);
             fillRing(hull);
+            return filled ? mask : null;
+        }
+        if (mode === 'assets') {
+            assetRings.forEach(fillRing);
             return filled ? mask : null;
         }
         ffzRings.forEach(fillRing);
@@ -8940,7 +8947,7 @@
                 ${chk('floorP95', 'P95 floor', terEnabled.floorP95, 'Floor from the 95th-percentile elevation instead of the true max')}
                 <label title="Profiled area — what part of the map gets analyzed" style="display:flex;align-items:center;gap:4px;">area
                     <select data-ter-mask style="background:#0d131d;color:#dfe9f0;border:1px solid rgba(201,166,255,0.35);border-radius:4px;padding:2px 4px;font:inherit;">
-                        ${[['hull', 'Site hull'], ['ffz-fp', 'FFZ + FP corridors'], ['ffz', 'FFZs only'], ['rect', 'Rectangle']].map(o =>
+                        ${[['hull', 'Site hull'], ['assets', 'Inside assets only'], ['ffz-fp', 'FFZ + FP corridors'], ['ffz', 'FFZs only'], ['rect', 'Rectangle']].map(o =>
                             `<option value="${o[0]}" ${(th.maskMode || 'hull') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}
                     </select></label>
                 <button data-ter-rerun style="background:rgba(201,166,255,0.15);border:1px solid rgba(201,166,255,0.5);color:#c9a6ff;border-radius:5px;padding:2px 10px;cursor:pointer;font-weight:600;">⟳ Re-run</button>
@@ -9054,7 +9061,7 @@
                 ${num('deltaFt', 'Δ max relief (ft)', 5, 'Max terrain relief inside one band')}
                 ${num('cellFt', 'DEM cell (ft)', 1, '33 ≈ native 3DEP 10 m')}
                 ${num('marginFt', 'margin (ft)', 50, 'Ring around the site hull')}
-                <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>profile area</span><select data-ter-mask style="background:#0d131d;color:#dfe9f0;border:1px solid rgba(201,166,255,0.35);border-radius:4px;padding:2px 4px;font:inherit;">${[['hull', 'Site hull'], ['ffz-fp', 'FFZ + FP corridors'], ['ffz', 'FFZs only'], ['rect', 'Rectangle']].map(o => `<option value="${o[0]}" ${(th.maskMode || 'hull') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+                <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>profile area</span><select data-ter-mask style="background:#0d131d;color:#dfe9f0;border:1px solid rgba(201,166,255,0.35);border-radius:4px;padding:2px 4px;font:inherit;">${[['hull', 'Site hull'], ['assets', 'Inside assets only'], ['ffz-fp', 'FFZ + FP corridors'], ['ffz', 'FFZs only'], ['rect', 'Rectangle']].map(o => `<option value="${o[0]}" ${(th.maskMode || 'hull') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>
                 ${chk('median', 'despeckle DEM', '3×3 median before banding')}
                 ${chk('floorP95', 'P95 floor reference', 'Floor from the 95th-percentile elevation instead of the true max')}
                 <div style="grid-column:1/3;color:#ffe14d;font-weight:600;margin-top:6px;">Build</div>
@@ -9140,7 +9147,7 @@
             let maskNote = '';
             const maskMode = terThresholds.maskMode || 'hull';
             if (maskMode !== 'rect') {
-                const modeLabel = { hull: 'site hull', 'ffz-fp': 'FFZs + FP corridors', ffz: 'FFZ union' }[maskMode] || maskMode;
+                const modeLabel = { hull: 'site hull', assets: 'inside assets', 'ffz-fp': 'FFZs + FP corridors', ffz: 'FFZ union' }[maskMode] || maskMode;
                 const mask = terSiteMask(dem0, ents);
                 if (mask) {
                     const vv = (dem0.vals === demRaw.vals) ? new Float32Array(demRaw.vals) : dem0.vals;
@@ -13593,6 +13600,7 @@
                 { id: 'floorP95', label: 'Floor ref = P95 elevation (ignore top spikes)', type: 'boolean', default: TER_ENABLE_DEFAULTS.floorP95 },
                 { id: 'maskMode', label: 'Profile area', type: 'select', options: [
                     { value: 'hull', label: 'Site hull (all entities + margin)' },
+                    { value: 'assets', label: 'Inside assets only' },
                     { value: 'ffz-fp', label: 'FFZs + FP corridors + pads' },
                     { value: 'ffz', label: 'Existing FFZs only' },
                     { value: 'rect', label: 'Full rectangle (no mask)' },
