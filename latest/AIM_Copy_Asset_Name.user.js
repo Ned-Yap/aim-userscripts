@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.508
+// @version      4.510
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.508';
+    const SCRIPT_VERSION = '4.510';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -8631,7 +8631,7 @@
             // terVerdict() owns that message (it replaces the altitude line).
             rg.flags = [];
             if (rg.bandHeight > 0) {
-                if (rg.bandHeight < 40) rg.flags.push(`tight: only ${rg.bandHeight} ft between lowest and highest allowed altitude (want 40+)`);
+                if (rg.bandHeight < 40) rg.flags.push(`thin: the FFZ would be only ${rg.bandHeight} ft tall, min to max (want 40+)`);
                 if (rg.aglAtLow > th.maxAglFt) rg.flags.push(`lowest spots end up ${Math.round(rg.aglAtLow)} ft above ground (max ${th.maxAglFt})`);
                 if (rg.aglAtHigh < th.minAglFt) rg.flags.push(`highest spots get only ${Math.round(rg.aglAtHigh)} ft above ground (min ${th.minAglFt})`);
             }
@@ -8795,8 +8795,81 @@
             try { terLayerMap.off('mousemove', terMoveHandler); } catch (e) {}
         }
         terLayer = null; terLayerMap = null; terMoveHandler = null;
+        terRemovePins();
         if (terLayerUrl) { try { URL.revokeObjectURL(terLayerUrl); } catch (e) {} terLayerUrl = null; }
         if (terBadgeEl) { try { terBadgeEl.remove(); } catch (e) {} terBadgeEl = null; }
+    }
+
+    // v4.510 — WHERE the highest / lowest ground is. The panel only gave
+    // the numbers; the user needs the spots on the map to decide how many
+    // FFZs an area takes. One pass over the (masked) grid: site-wide
+    // extremes + per-region extremes, as cell indexes.
+    function terFindExtremes(dem, seg) {
+        const v = dem.vals, rgG = seg.regGrid;
+        const site = { hi: -1, lo: -1 };
+        const reg = seg.regions.map(() => ({ hi: -1, lo: -1 }));
+        for (let i = 0; i < v.length; i++) {
+            const z = v[i];
+            if (isNaN(z)) continue;
+            if (site.hi < 0 || z > v[site.hi]) site.hi = i;
+            if (site.lo < 0 || z < v[site.lo]) site.lo = i;
+            const gi = rgG[i];
+            if (gi < 0 || !reg[gi]) continue;
+            const r = reg[gi];
+            if (r.hi < 0 || z > v[r.hi]) r.hi = i;
+            if (r.lo < 0 || z < v[r.lo]) r.lo = i;
+        }
+        return { site, reg };
+    }
+    function terCellLL(i) {
+        const dem = terState.dem;
+        const cx = i % dem.w, cy = Math.floor(i / dem.w);
+        const lng = dem.bounds.west + (cx + 0.5) / dem.w * (dem.bounds.east - dem.bounds.west);
+        const lat = terInvMercY(dem.mercY2 - (cy + 0.5) / dem.h * (dem.mercY2 - dem.mercY1));
+        return { lat, lng };
+    }
+    function terCellFt(i) { return Math.round(terState.dem.vals[i]); }   // grid is already in feet
+    let terPins = [];
+    function terRemovePins() {
+        terPins.forEach(m => { try { m.remove(); } catch (e) { console.warn(`${TAG} profiler pin remove failed:`, e); } });
+        terPins = [];
+    }
+    function terDrawPins() {
+        terRemovePins();
+        const st = terState;
+        const L = getLeafletL(), map = getLeafletMap();
+        if (!st || !st.ext || !L || !map) return;
+        // Percepto's marker declutter sets visibility:hidden on overlapping
+        // .leaflet-marker-icon — force ours visible from a stylesheet.
+        if (!document.getElementById('aim-ter-pin-style')) {
+            const stEl = document.createElement('style');
+            stEl.id = 'aim-ter-pin-style';
+            stEl.textContent = '.aim-ter-pin{visibility:visible !important;pointer-events:none !important;}';
+            document.head.appendChild(stEl);
+        }
+        const pin = (i, text, bg, big) => {
+            if (i < 0) return;
+            const ll = terCellLL(i);
+            const m = L.marker([ll.lat, ll.lng], {
+                interactive: false, keyboard: false, zIndexOffset: big ? 9000 : 8000,
+                icon: L.divIcon({ className: 'aim-ter-pin', iconSize: [0, 0], iconAnchor: [0, 0],
+                    html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;display:flex;flex-direction:column;align-items:center;">`
+                        + `<div style="background:${bg};color:#fff;font:bold ${big ? 13 : 11}px sans-serif;padding:${big ? '3px 8px' : '1px 5px'};border-radius:5px;border:${big ? 2 : 1}px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.7);">${text}</div>`
+                        + `<div style="width:2px;height:${big ? 14 : 8}px;background:#fff;box-shadow:0 0 3px #000;"></div>`
+                        + `<div style="width:8px;height:8px;border-radius:50%;background:${bg};border:2px solid #fff;margin-top:-1px;box-shadow:0 0 4px #000;"></div></div>` }),
+            });
+            try { m.addTo(map); terPins.push(m); } catch (e) { console.warn(`${TAG} profiler pin add failed:`, e); }
+        };
+        const ext = st.ext, seg = st.seg;
+        // Per-region pins first (small), skipping a spot the big site pin covers.
+        seg.order.forEach(gi => {
+            const r = ext.reg[gi], rg = seg.regions[gi];
+            if (!r) return;
+            if (r.hi !== ext.site.hi) pin(r.hi, `${rg.name} high ${terCellFt(r.hi)} ft`, '#b3261e', false);
+            if (r.lo !== ext.site.lo) pin(r.lo, `${rg.name} low ${terCellFt(r.lo)} ft`, '#1e5fb3', false);
+        });
+        pin(ext.site.hi, `▲ HIGHEST ${terCellFt(ext.site.hi)} ft`, '#d32f2f', true);
+        pin(ext.site.lo, `▼ LOWEST ${terCellFt(ext.site.lo)} ft`, '#1565c0', true);
     }
 
     function terRegionCentroid(rg) {
@@ -8835,9 +8908,11 @@
         if (rg.bandHeight > 0) {
             return {
                 ok: true,
-                head: `Fly ${rg.floorMSL.toLocaleString()}–${rg.ceilMSL.toLocaleString()} ft MSL`,
-                short: `fly ${rg.floorMSL.toLocaleString()}–${rg.ceilMSL.toLocaleString()} ft MSL`,
-                sub: `${rg.bandHeight} ft of room · that is ${Math.round(rg.aglAtHigh)}–${Math.round(rg.aglAtLow)} ft above the ground`,
+                // v4.509: "N ft of room" was read as a ground height. Name the
+                // two numbers the FFZ form asks for, then what they do.
+                head: `FFZ min ${rg.floorMSL.toLocaleString()} ft / max ${rg.ceilMSL.toLocaleString()} ft MSL`,
+                short: `FFZ min ${rg.floorMSL.toLocaleString()} / max ${rg.ceilMSL.toLocaleString()} ft MSL`,
+                sub: `at the min, the drone is ${Math.round(rg.aglAtHigh)}–${Math.round(rg.aglAtLow)} ft above the ground · FFZ is ${rg.bandHeight} ft tall`,
                 lines: [],
             };
         }
@@ -8848,11 +8923,11 @@
             `Ground here varies ${spread} ft, but AGL ${th.minAglFt}–${th.maxAglFt} only allows ${win} ft of variation.`,
             `To stay ${th.minAglFt} ft above the ${hiName} (${hi.toLocaleString()} ft) the drone must be at ${rg.floorMSL.toLocaleString()} ft MSL or higher.`,
             `To stay within ${th.maxAglFt} ft of the ${loName} (${lo.toLocaleString()} ft) it must be at ${rg.ceilMSL.toLocaleString()} ft MSL or lower.`,
-            `Fix: raise AGL max to ${needMax + 1}+ (${needMax + 40}+ for a comfortable 40 ft of room).`,
+            `Fix: raise AGL max to ${needMax + 1}+ (${needMax + 40}+ gives a 40 ft tall FFZ).`,
         ];
         if (!p95) {
             const room95 = Math.floor(rg.p5 + th.maxAglFt) - Math.ceil(rg.p95 + th.minAglFt);
-            if (room95 > 0) lines.push(`Or tick "P95 floor": ignoring the highest and lowest 5% of ground leaves ${room95} ft of room.`);
+            if (room95 > 0) lines.push(`Or tick "P95 floor": ignoring the highest and lowest 5% of ground gives a ${room95} ft tall FFZ.`);
         }
         return { ok: false, head: 'No altitude fits this region', short: 'no altitude fits', sub: '', lines };
     }
@@ -8865,6 +8940,10 @@
         const out = [`TERRAIN PROFILE — ${st.siteLabel}`];
         out.push(`Params: AGL ${th.minAglFt}–${th.maxAglFt} ft · Δ ${th.deltaFt} ft · cell ~${Math.round(st.dem.cellXft)} ft · absorb <${th.absorbAc} ac · NFZ ≤${th.nfzMaxAc} ac · floor ref ${terEnabled.floorP95 ? 'P95' : 'max'}`);
         out.push(`Site relief: ${Math.round(seg.mnFt).toLocaleString()}–${Math.round(seg.mxFt).toLocaleString()} ft (${Math.round(seg.mxFt - seg.mnFt)} ft) → ${seg.order.length} region(s), ${seg.nfzCands.length} NFZ candidate(s)`);
+        if (st.ext && st.ext.site.hi >= 0) {
+            const a = terCellLL(st.ext.site.hi), b = terCellLL(st.ext.site.lo);
+            out.push(`Highest ground: ${terCellFt(st.ext.site.hi)} ft at ${a.lat.toFixed(6)}, ${a.lng.toFixed(6)} · Lowest ground: ${terCellFt(st.ext.site.lo)} ft at ${b.lat.toFixed(6)}, ${b.lng.toFixed(6)}`);
+        }
         seg.order.forEach(gi => {
             const rg = seg.regions[gi];
             const vd = terVerdict(rg, th);
@@ -8892,6 +8971,22 @@
             + `<input data-ter-p="${id}" type="number" value="${val}" step="${step}" style="width:62px;background:#0d131d;color:#dfe9f0;border:1px solid rgba(201,166,255,0.35);border-radius:4px;padding:2px 4px;font:inherit;"></label>`;
         const chk = (id, label, val, title) =>
             `<label title="${title || ''}" style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input data-ter-e="${id}" type="checkbox" ${val ? 'checked' : ''}>${label}</label>`;
+        // v4.510 — the answer first: highest / lowest ground, where, how many FFZs.
+        const jumpChip = (key, text, bg) => `<span data-ter-ext="${key}" title="Click to jump to this spot on the map" style="cursor:pointer;background:${bg};color:#fff;font-weight:700;border-radius:4px;padding:0 5px;white-space:nowrap;">${text}</span>`;
+        let answerBox = '';
+        if (st.ext && st.ext.site.hi >= 0) {
+            const hiFt = terCellFt(st.ext.site.hi), loFt = terCellFt(st.ext.site.lo);
+            const diff = hiFt - loFt;
+            const levels = new Set(seg.regions.map(r => r.band)).size;
+            const need = diff <= th.deltaFt
+                ? `<strong style="color:#7dffa0">${diff} ft is within your ${th.deltaFt} ft limit → 1 FFZ covers it.</strong>`
+                : `<strong style="color:#ffe14d">${diff} ft is more than your ${th.deltaFt} ft limit (Δ) → ${levels} FFZ height${levels === 1 ? '' : 's'} needed.</strong>`
+                    + ` The map is split into ${seg.order.length} colored area${seg.order.length === 1 ? '' : 's'}; each one is one FFZ.`;
+            answerBox = `<div style="border:1px solid rgba(201,166,255,0.45);border-radius:6px;padding:6px 8px;margin-bottom:8px;background:rgba(201,166,255,0.07);line-height:1.7;">`
+                + `Highest ground: ${jumpChip('s:hi', `▲ ${hiFt.toLocaleString()} ft`, '#d32f2f')} &nbsp; Lowest ground: ${jumpChip('s:lo', `▼ ${loFt.toLocaleString()} ft`, '#1565c0')} &nbsp; Difference: <strong>${diff} ft</strong>`
+                + `<br>${need}`
+                + `<br><span style="opacity:0.7;">Both spots are pinned on the map. Click a chip to jump there.</span></div>`;
+        }
         const rows = [];
         const ROW_CAP = 60;   // display cap — the overlay + report still carry everything
         seg.order.slice(0, ROW_CAP).forEach(gi => {
@@ -8909,7 +9004,9 @@
             rows.push(`<div data-ter-jump="${gi}" title="Click to view on map" style="margin:5px 0;line-height:1.45;cursor:pointer;" onmouseover="this.style.background='rgba(201,166,255,0.10)'" onmouseout="this.style.background=''">`
                 + `${chip} <strong style="color:#c9a6ff">${rg.name}</strong>`
                 + ` · <strong>${rg.acres < 10 ? rg.acres.toFixed(1) : Math.round(rg.acres).toLocaleString()} ac</strong>`
-                + ` · ground ${terRange(rg.minFt, rg.maxFt)} ft${outliers}`
+                + (st.ext && st.ext.reg[gi] && st.ext.reg[gi].hi >= 0
+                    ? ` · low ${jumpChip(`${gi}:lo`, `▼ ${terCellFt(st.ext.reg[gi].lo).toLocaleString()} ft`, '#1e5fb3')} high ${jumpChip(`${gi}:hi`, `▲ ${terCellFt(st.ext.reg[gi].hi).toLocaleString()} ft`, '#b3261e')}`
+                    : ` · ground ${terRange(rg.minFt, rg.maxFt)} ft`) + outliers
                 + `${verdict}${flags}</div>`);
         });
         if (seg.order.length > ROW_CAP) rows.push(`<div style="opacity:0.7;margin:3px 0;">…and ${seg.order.length - ROW_CAP} smaller region(s) — on the overlay + in the report, hidden here for panel speed</div>`);
@@ -8953,7 +9050,8 @@
                 <button data-ter-rerun style="background:rgba(201,166,255,0.15);border:1px solid rgba(201,166,255,0.5);color:#c9a6ff;border-radius:5px;padding:2px 10px;cursor:pointer;font-weight:600;">⟳ Re-run</button>
             </div>
             <div style="padding:8px 12px;overflow-y:auto;">
-                <div style="margin-bottom:4px;">Relief <strong>${Math.round(seg.mnFt).toLocaleString()}–${Math.round(seg.mxFt).toLocaleString()} ft</strong>
+                ${answerBox}
+                <div style="margin-bottom:4px;opacity:0.8;">Relief <strong>${Math.round(seg.mnFt).toLocaleString()}–${Math.round(seg.mxFt).toLocaleString()} ft</strong>
                     (${Math.round(seg.mxFt - seg.mnFt)} ft) → <strong style="color:#c9a6ff">${seg.order.length} region${seg.order.length === 1 ? '' : 's'}</strong>
                     · <span style="color:#ff35d0">${seg.nfzCands.length} NFZ candidate${seg.nfzCands.length === 1 ? '' : 's'}</span>
                     · grid ${st.dem.w}×${st.dem.h} @ ~${Math.round(st.dem.cellXft)} ft${st.maskNote ? ` · ${esc(st.maskNote)}` : ''}</div>
@@ -8989,6 +9087,17 @@
                 if (bad) { showToast(`Invalid value for ${bad}`, 'rgba(255,96,96,0.55)'); return; }
                 saveTerThresholds(); saveTerEnabled();
                 terrainProfilerRun();
+                return;
+            }
+            const extEl = e.target.closest('[data-ter-ext]');
+            if (extEl) {
+                const [who, which] = extEl.getAttribute('data-ter-ext').split(':');
+                const src = who === 's' ? st.ext.site : st.ext.reg[+who];
+                const map = getLeafletMap();
+                if (!src || src[which] < 0 || !map) { showToast('Map not available', 'rgba(255,96,96,0.55)'); return; }
+                const ll = terCellLL(src[which]);
+                try { map.setView([ll.lat, ll.lng], Math.max(map.getZoom(), 17)); } catch (err) { console.warn(`${TAG} profiler jump failed:`, err); }
+                airPulseAt(ll.lat, ll.lng);
                 return;
             }
             const jumpEl = e.target.closest('[data-ter-jump]');
@@ -9162,7 +9271,9 @@
             const seg = await terSegment(dem0, th);
             terBClearStage();   // staged Phase-2 geometry belongs to the previous segmentation
             terState = { sid, siteLabel: getCurrentSiteName() || `site ${sid}`, dem: dem0, seg, thresholds: th, maskNote };
+            terState.ext = terFindExtremes(dem0, seg);
             await terRenderOverlay();
+            terDrawPins();
             terRenderPanel();
             const ms = Math.round(performance.now() - t0);
             console.log(`${TAG} terrain profile: ${seg.order.length} region(s), ${seg.nfzCands.length} NFZ candidate(s), `
@@ -10471,7 +10582,7 @@
                     feasible = ceilMSL - floorMSL >= 40;
                     if (ceilMSL - floorMSL < 40) flags.push(ceilMSL <= floorMSL
                         ? `no altitude fits: ground varies ${Math.round(mx - mn)} ft, AGL ${th.minAglFt}–${th.maxAglFt} only allows ${th.maxAglFt - th.minAglFt} ft`
-                        : `too tight to build: only ${ceilMSL - floorMSL} ft between lowest and highest allowed altitude (need 40+)`);
+                        : `too thin to build: the FFZ would be only ${ceilMSL - floorMSL} ft tall, min to max (need 40+)`);
                     const aglLow = floorMSL - mn;
                     if (aglLow > th.pitAbsorbMaxAglFt) flags.push(`AGL ${Math.round(aglLow)} ft over the lowest ground (limit ${th.pitAbsorbMaxAglFt})`);
                 } else flags.push('no valid ground cells');
@@ -11140,7 +11251,7 @@
             h.push(`<div data-ter-ujump="p:${i}" style="margin:1px 0;line-height:1.4;${p.infeasible ? 'opacity:0.55;' : ''}cursor:pointer;" onmouseover="this.style.background='rgba(255,225,77,0.08)'" onmouseout="this.style.background=''">`
                 + `<label style="display:flex;align-items:flex-start;gap:5px;"><input data-ter-selp="${i}" type="checkbox" ${p.selected ? 'checked' : ''} ${p.infeasible ? 'disabled' : ''} style="margin-top:2px;">`
                 + `<span><strong style="color:#ffe14d">${esc(p.name)}</strong>${p.isBase ? ' 🏠' : ''}${p.dir ? ` <span style="opacity:0.7">(${p.dir} island)</span>` : ''} · band ${p.bandLo}–${p.bandHi} · ${acStr(p.acres)} ac · ${p.assets} asset${p.assets === 1 ? '' : 's'} · ${p.verts.toLocaleString()} verts (raw ${p.rawVerts.toLocaleString()})`
-                + `<br><span style="opacity:0.85;">${p.floorMSL == null ? 'no altitude (no ground data)' : p.ceilMSL <= p.floorMSL ? '<strong style="color:#ff7a6b">✖ no altitude fits</strong>' : `fly <strong>${p.floorMSL.toLocaleString()}–${p.ceilMSL.toLocaleString()}</strong> ft MSL · ${Math.round(p.aglMin)}–${Math.round(p.aglMax)} ft above the ground`}${p.keyhole ? ` · ${p.keyhole} keyhole` : ''}${p.detours ? ` · ${p.detours} pad detour${p.detours === 1 ? '' : 's'}` : ''}${p.nfzCells ? ' · NFZ cells excluded' : ''}</span>`
+                + `<br><span style="opacity:0.85;">${p.floorMSL == null ? 'no altitude (no ground data)' : p.ceilMSL <= p.floorMSL ? '<strong style="color:#ff7a6b">✖ no altitude fits</strong>' : `FFZ min <strong>${p.floorMSL.toLocaleString()}</strong> / max <strong>${p.ceilMSL.toLocaleString()}</strong> ft MSL · at the min, ${Math.round(p.aglMin)}–${Math.round(p.aglMax)} ft above the ground`}${p.keyhole ? ` · ${p.keyhole} keyhole` : ''}${p.detours ? ` · ${p.detours} pad detour${p.detours === 1 ? '' : 's'}` : ''}${p.nfzCells ? ' · NFZ cells excluded' : ''}</span>`
                 + (p.flags.length ? `<br><span style="color:#ffb020;">⚠ ${esc(p.flags.join(' · '))}</span>` : '') + `</span></label></div>`);
         });
         bs.nfzs.forEach((z, i) => {

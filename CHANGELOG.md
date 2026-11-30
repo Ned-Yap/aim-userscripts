@@ -1,3 +1,13 @@
+## 2026-11-29 — 🧰 Site Setup Tools latest v4.510 (latest only) — ⛰ Terrain Profiler: highest and lowest ground, pinned on the map
+
+- **The panel now opens with the answer:** highest ground, lowest ground, the difference, and how many FFZ heights that needs at your Δ limit.
+- **Both spots are pinned on the map** (▲ HIGHEST in red, ▼ LOWEST in blue). Each region also gets its own small high and low pins.
+- **Click any ▲ / ▼ chip in the panel to jump to that spot.** The copied report includes the coordinates.
+
+## 2026-11-29 — 🧰 Site Setup Tools latest v4.509 (latest only) — ⛰ Terrain Profiler: regions show FFZ min / max
+
+- **Each region now reads "✔ FFZ min 132 ft / max 209 ft MSL"**, followed by how high above the ground the drone is at the min, and how tall the FFZ is. This replaces "Fly 132–209 ft MSL · 77 ft of room", where "room" read like a ground height.
+
 ## 2026-11-29 — 🧰 Site Setup Tools latest v4.508 (latest only) — ⛰ Terrain Profiler: "Inside assets only" area
 
 - **New area choice: Inside assets only.** The profiler looks only at the ground inside the asset outlines and ignores everything outside them. Use it on a new site that has just its asset drawn, to see whether one FFZ covers it or where to split.
