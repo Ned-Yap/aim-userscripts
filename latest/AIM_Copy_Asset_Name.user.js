@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.512
+// @version      4.513
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.512';
+    const SCRIPT_VERSION = '4.513';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -8522,6 +8522,56 @@
         for (let i = 0; i < n; i++) if (labels[i] >= 0) cellsOf[labels[i]]++;
         const absorbCells = th.absorbAc / cellAcres;
         const nfzCells = Math.max(absorbCells, th.nfzMaxAc / cellAcres);
+        // v4.513 — COMPATIBLE MERGE. The band grid has hard edges: ground at
+        // 8–13 ft next to a region at -2–10 ft landed in the next band and
+        // became its own FFZ, and 9.4 ft specks inside a region topping out
+        // at 9 ft became NFZ candidates. The real rule is about a region's
+        // OWN spread: two touching pieces whose combined highest − lowest
+        // ground still fits the limit are ONE region, whatever band each
+        // fell in. Greedy, smallest piece first; the combined range is
+        // re-checked on every union, so no region can exceed the limit.
+        // Limit = deltaFt + 10 % slack (1 ft min) so a spot a foot over the
+        // line is not an "outlier". Only pieces that would BREAK the limit
+        // go on to the absorption pass (→ NFZ candidate or own region).
+        const mergeLimitFt = th.deltaFt + Math.max(1, th.deltaFt * 0.1);
+        {
+            const rMin = new Float32Array(nextLabel).fill(Infinity), rMax = new Float32Array(nextLabel).fill(-Infinity);
+            const mCells = Float64Array.from(cellsOf);
+            for (let i = 0; i < n; i++) { const l = labels[i]; if (l < 0) continue; const v = vals[i]; if (v < rMin[l]) rMin[l] = v; if (v > rMax[l]) rMax[l] = v; }
+            for (let pass = 0; pass < 8; pass++) {
+                const contact = new Map();
+                for (let y2 = 0; y2 < h; y2++) {
+                    if ((y2 & 63) === 63) await terYield();
+                    for (let x2 = 0; x2 < w; x2++) {
+                        const i = y2 * w + x2;
+                        const la = labels[i];
+                        if (la < 0) continue;
+                        const ra = find(la);
+                        if (x2 < w - 1) { const lb = labels[i + 1]; if (lb >= 0) { const rb = find(lb); if (rb !== ra) { const k = ra < rb ? ra * nextLabel + rb : rb * nextLabel + ra; contact.set(k, (contact.get(k) || 0) + 1); } } }
+                        if (y2 < h - 1) { const lb = labels[i + w]; if (lb >= 0) { const rb = find(lb); if (rb !== ra) { const k = ra < rb ? ra * nextLabel + rb : rb * nextLabel + ra; contact.set(k, (contact.get(k) || 0) + 1); } } }
+                    }
+                }
+                const pairs = [];
+                contact.forEach((cnt, k) => {
+                    const a = Math.floor(k / nextLabel), b2 = k % nextLabel;
+                    if (Math.max(rMax[a], rMax[b2]) - Math.min(rMin[a], rMin[b2]) <= mergeLimitFt) pairs.push({ a, b: b2, cnt, small: Math.min(mCells[a], mCells[b2]) });
+                });
+                if (!pairs.length) break;
+                pairs.sort((p1, p2) => (p1.small - p2.small) || (p2.cnt - p1.cnt));
+                let merged = 0;
+                for (const pr of pairs) {
+                    const ra = find(pr.a), rb = find(pr.b);
+                    if (ra === rb) continue;
+                    const lo = Math.min(rMin[ra], rMin[rb]), hi = Math.max(rMax[ra], rMax[rb]);
+                    if (hi - lo > mergeLimitFt) continue;
+                    const sm = mCells[ra] <= mCells[rb] ? ra : rb, big = sm === ra ? rb : ra;   // root = the larger piece (keeps its band)
+                    parent[sm] = big;
+                    rMin[big] = lo; rMax[big] = hi; mCells[big] += mCells[sm];
+                    merged++;
+                }
+                if (!merged) break;
+            }
+        }
         const candGrid = new Int16Array(n);          // 0 = none, else NFZ-candidate index + 1
         const nfzCands = [];                          // {cells, acres, meanFt, targetRoot, cx, cy, dir}
         for (let pass = 0; pass < 12; pass++) {
@@ -8666,12 +8716,19 @@
             }
             rg.idx = gi;
         });
+        // v4.513: a merged region can span past its root band, so "bump / pit"
+        // is judged against the region's own ground, not the band edges.
+        nfzCands.forEach(c => {
+            if (c.region < 0) return;
+            const rg = regions[c.region];
+            c.dir = c.minFt >= rg.maxFt - 1 || c.meanFt > rg.p50 ? 'bump' : 'pit';
+        });
         const order = regions.map((rg, gi) => gi).sort((a, b2) => regions[b2].acres - regions[a].acres);
         order.forEach((gi, rank) => { regions[gi].name = `R${rank + 1}`; regions[gi].rank = rank; });
         let allCells = 0;
         for (let k = 0; k < nb; k++) allCells += hist[k];
         const bulkLoFt = Math.floor(pct(hist, allCells, 0.05)), bulkHiFt = Math.ceil(pct(hist, allCells, 0.95));
-        return { regions, order, regGrid, candGrid, nfzCands, bandLoFt, mnFt, mxFt, base, nb, bulkLoFt, bulkHiFt };
+        return { regions, order, regGrid, candGrid, nfzCands, bandLoFt, mnFt, mxFt, base, nb, bulkLoFt, bulkHiFt, mergeLimitFt };
     }
 
     // Region color: elevation-band midpoint over the site range mapped
@@ -9049,7 +9106,7 @@
                         + `<br><span style="padding-left:18px;opacity:0.8;">${rg.floorMSL.toLocaleString()} = highest spot (${rHi.toLocaleString()}) + ${th.minAglFt} ft · ${rg.ceilMSL.toLocaleString()} = lowest spot (${rLo.toLocaleString()}) + ${th.maxAglFt} ft</span>`
                     : `<br><span style="padding-left:18px;"><strong style="color:#ff7a6b">✖ ${esc(vd.head)}</strong></span>`
                         + vd.lines.map((l, li) => `<br><span style="padding-left:18px;${li >= 3 ? 'color:#ffe14d;' : 'opacity:0.85;'}">${esc(l)}</span>`).join('');
-                const over = ((vd.ok && rDiff > th.deltaFt)
+                const over = ((vd.ok && rDiff > Math.round(seg.mergeLimitFt || th.deltaFt))
                     ? `<br><span style="padding-left:18px;color:#ffb020;">⚠ ${rDiff} ft apart is over your ${th.deltaFt} ft limit: spots too small to box out (under ${th.absorbAc} ac) are still inside. The pins show where. The min altitude clears the highest one by ${th.minAglFt} ft. To box them out too, lower “absorb&lt;” in Advanced.</span>`
                     : '')
                     + (rg.boxedN ? `<br><span style="padding-left:18px;color:#ff35d0;">Assumes the ${rg.boxedN} pink spot${rg.boxedN === 1 ? '' : 's'} inside it (${rg.boxedAcres.toFixed(1)} ac) ${rg.boxedN === 1 ? 'is' : 'are'} boxed out as NFZ${rg.boxedN === 1 ? '' : 's'}.</span>` : '');

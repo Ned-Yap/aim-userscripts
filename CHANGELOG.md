@@ -1,3 +1,8 @@
+## 2026-11-29 — 🧰 Site Setup Tools latest v4.513 (latest only) — ⛰ Terrain Profiler: fewer FFZs, fewer false outliers
+
+- **Touching areas that fit in one FFZ are now joined.** If two neighbouring areas together still have a highest-to-lowest difference within your limit, they are one FFZ. Before, a hard elevation line could split them (an 8–13 ft patch next to ground at -2–10 ft became its own FFZ).
+- **A spot only counts as an outlier when it really breaks the limit.** Spots a foot or so past the line are no longer pink. The limit has 10% slack (2 ft on a 20 ft limit).
+
 ## 2026-11-29 — 🧰 Site Setup Tools latest v4.512 (latest only) — ⛰ Terrain Profiler: bulk first, outliers boxed out
 
 - **The split now follows where most of the ground is.** Before, the elevation levels started at the single lowest spot, so one low riverbank cell could cut a mostly-level site in half. The levels now sit where they hold the most ground, and the thin high and low leftovers become outlier spots.
