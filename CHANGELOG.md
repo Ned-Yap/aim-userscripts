@@ -1,3 +1,9 @@
+## 2026-11-29 — 🧰 Site Setup Tools latest v4.512 (latest only) — ⛰ Terrain Profiler: bulk first, outliers boxed out
+
+- **The split now follows where most of the ground is.** Before, the elevation levels started at the single lowest spot, so one low riverbank cell could cut a mostly-level site in half. The levels now sit where they hold the most ground, and the thin high and low leftovers become outlier spots.
+- **Outlier spots (pink) no longer set an FFZ's altitudes.** They are meant to be boxed out as NFZs, so each FFZ's lowest, highest, min and max altitude come from the rest of its ground. The line under each FFZ says how many pink spots it assumes are boxed out.
+- Simple view lists the spots to box out, with how high or low each one goes, and says what range 90% of the ground sits in.
+
 ## 2026-11-29 — 🧰 Site Setup Tools latest v4.511 (latest only) — ⛰ Terrain Profiler: Simple view
 
 - **The panel now opens in Simple view.** It answers one question: does one FFZ cover this area, or how many do you need? It shows the highest and lowest ground, then one line per FFZ with its lowest spot, highest spot, and the min and max altitude to set.

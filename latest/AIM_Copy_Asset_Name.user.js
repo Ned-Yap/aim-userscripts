@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.511
+// @version      4.512
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.511';
+    const SCRIPT_VERSION = '4.512';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -8454,13 +8454,31 @@
         const deltaBins = Math.max(1, Math.round(th.deltaFt));
         const bandLoFt = [];
         const bandOfBin = new Int16Array(nb).fill(-1);
-        let b = 0;
-        while (b < nb) {
-            if (!hist[b]) { b++; continue; }
-            bandLoFt.push(base + b);
-            const hi = Math.min(nb - 1, b + deltaBins - 1);
-            for (let k = b; k <= hi; k++) bandOfBin[k] = bandLoFt.length - 1;
-            b = hi + 1;
+        // v4.512 — BULK-FIRST band placement. Bands used to start at the
+        // single lowest cell, so one riverbank cell at -2 ft put the band
+        // edge at 18 ft and cut a site that is "mostly 5–25 ft" in half.
+        // Bands are still a uniform deltaFt grid (everything downstream
+        // assumes that), but the grid is SHIFTED to the offset that packs
+        // the most ground into the fewest bands (max Σ count²). The thin
+        // tails land in a neighbor band, show up as small islands, and the
+        // absorption pass below turns them into NFZ candidates.
+        let bestO = 0, bestScore = -1;
+        for (let o = 0; o < deltaBins; o++) {
+            let score = 0, acc = 0;
+            for (let k = 0; k < nb; k++) {
+                if (k >= o && (k - o) % deltaBins === 0) { score += acc * acc; acc = 0; }
+                acc += hist[k];
+            }
+            score += acc * acc;
+            if (score > bestScore) { bestScore = score; bestO = o; }
+        }
+        for (let start = bestO > 0 ? bestO - deltaBins : 0; start < nb; start += deltaBins) {
+            const k0 = Math.max(0, start), k1 = Math.min(nb - 1, start + deltaBins - 1);
+            let any = false;
+            for (let k = k0; k <= k1; k++) if (hist[k]) { any = true; break; }
+            if (!any) continue;
+            bandLoFt.push(base + start);
+            for (let k = k0; k <= k1; k++) bandOfBin[k] = bandLoFt.length - 1;
         }
         const bandIdx = new Int16Array(n).fill(-1);
         for (let i = 0; i < n; i++) {
@@ -8553,10 +8571,11 @@
                     // island absorbed into a real region → NFZ candidate
                     const list = members.get(s) || [];
                     const cId = nfzCands.length + 1;   // candGrid carries the candidate id (Phase 2 traces cells per candidate)
-                    let sum = 0, sx = 0, sy = 0;
-                    for (const i of list) { candGrid[i] = cId; sum += vals[i]; sx += i % w; sy += (i / w) | 0; }
+                    let sum = 0, sx = 0, sy = 0, cMn = Infinity, cMx = -Infinity;
+                    for (const i of list) { candGrid[i] = cId; sum += vals[i]; sx += i % w; sy += (i / w) | 0; if (vals[i] < cMn) cMn = vals[i]; if (vals[i] > cMx) cMx = vals[i]; }
                     nfzCands.push({
                         cells: sCells, acres: sCells * cellAcres,
+                        minFt: cMn, maxFt: cMx,
                         meanFt: list.length ? sum / list.length : NaN,
                         targetRoot: t,
                         cx: list.length ? sx / list.length : 0,
@@ -8581,19 +8600,27 @@
             if (gi === undefined) {
                 gi = regions.length;
                 regOf.set(r, gi);
-                regions.push({ root: r, band: labelBand[r], cells: 0, sx: 0, sy: 0, hist: new Uint32Array(nb) });
+                regions.push({ root: r, band: labelBand[r], cells: 0, statCells: 0, boxedCells: 0, boxedN: 0, sx: 0, sy: 0, hist: new Uint32Array(nb), histAll: new Uint32Array(nb) });
             }
             const rg = regions[gi];
             regGrid[i] = gi;
             rg.cells++;
             rg.sx += i % w;
             rg.sy += (i / w) | 0;
-            rg.hist[Math.min(nb - 1, Math.max(0, Math.floor(vals[i]) - base))]++;
+            const bin = Math.min(nb - 1, Math.max(0, Math.floor(vals[i]) - base));
+            rg.histAll[bin]++;
+            // v4.512: NFZ-candidate cells are OUTLIERS TO BOX OUT — the drone
+            // never flies there, so they must not set the region's floor or
+            // ceiling. Stats come from the remaining ground only.
+            if (candGrid[i]) rg.boxedCells++;
+            else { rg.hist[bin]++; rg.statCells++; }
         }
+        regions.forEach(rg => { if (!rg.statCells) { rg.hist = rg.histAll; rg.statCells = rg.cells; rg.boxedCells = 0; } });
         // Resolve candidate targets to region indexes + bump/pit direction.
         nfzCands.forEach(c => {
             const gi = regOf.get(find(c.targetRoot));
             c.region = (gi === undefined) ? -1 : gi;
+            if (c.region >= 0 && regions[c.region].boxedCells) regions[c.region].boxedN++;
             if (c.region >= 0) {
                 const lo = bandLoFt[regions[c.region].band], hi2 = lo + th.deltaFt;
                 c.dir = c.meanFt > hi2 ? 'bump' : (c.meanFt < lo ? 'pit' : 'mixed');
@@ -8610,16 +8637,17 @@
             let lo = -1, hi2 = -1;
             for (let k = 0; k < nb; k++) if (rg.hist[k]) { if (lo < 0) lo = k; hi2 = k; }
             rg.minFt = base + lo; rg.maxFt = base + hi2 + 1;
-            rg.p5 = pct(rg.hist, rg.cells, 0.05);
-            rg.p50 = pct(rg.hist, rg.cells, 0.50);
-            rg.p95 = pct(rg.hist, rg.cells, 0.95);
+            rg.p5 = pct(rg.hist, rg.statCells, 0.05);
+            rg.p50 = pct(rg.hist, rg.statCells, 0.50);
+            rg.p95 = pct(rg.hist, rg.statCells, 0.95);
+            rg.boxedAcres = rg.boxedCells * cellAcres;
             rg.acres = rg.cells * cellAcres;
             rg.bandLo = bandLoFt[rg.band];
             rg.bandHi = rg.bandLo + th.deltaFt;
             let inBand = 0;
             const bLo = Math.max(0, rg.bandLo - base), bHi = Math.min(nb - 1, rg.bandHi - base - 1);
             for (let k = bLo; k <= bHi; k++) inBand += rg.hist[k];
-            rg.pctInBand = rg.cells ? (inBand / rg.cells) * 100 : 0;
+            rg.pctInBand = rg.statCells ? (inBand / rg.statCells) * 100 : 0;
             const floorRef = terEnabled.floorP95 ? rg.p95 : rg.maxFt;
             const ceilRef = terEnabled.floorP95 ? rg.p5 : rg.minFt;
             rg.floorMSL = Math.ceil(floorRef + th.minAglFt);
@@ -8640,7 +8668,10 @@
         });
         const order = regions.map((rg, gi) => gi).sort((a, b2) => regions[b2].acres - regions[a].acres);
         order.forEach((gi, rank) => { regions[gi].name = `R${rank + 1}`; regions[gi].rank = rank; });
-        return { regions, order, regGrid, candGrid, nfzCands, bandLoFt, mnFt, mxFt, base, nb };
+        let allCells = 0;
+        for (let k = 0; k < nb; k++) allCells += hist[k];
+        const bulkLoFt = Math.floor(pct(hist, allCells, 0.05)), bulkHiFt = Math.ceil(pct(hist, allCells, 0.95));
+        return { regions, order, regGrid, candGrid, nfzCands, bandLoFt, mnFt, mxFt, base, nb, bulkLoFt, bulkHiFt };
     }
 
     // Region color: elevation-band midpoint over the site range mapped
@@ -8815,7 +8846,7 @@
             if (site.hi < 0 || z > v[site.hi]) site.hi = i;
             if (site.lo < 0 || z < v[site.lo]) site.lo = i;
             const gi = rgG[i];
-            if (gi < 0 || !reg[gi]) continue;
+            if (gi < 0 || !reg[gi] || seg.candGrid[i]) continue;   // boxed-out outliers don't count toward a region's high / low
             const r = reg[gi];
             if (r.hi < 0 || z > v[r.hi]) r.hi = i;
             if (r.lo < 0 || z < v[r.lo]) r.lo = i;
@@ -8980,11 +9011,14 @@
             const diff = hiFt - loFt;
             const levels = new Set(seg.regions.map(r => r.band)).size;
             const nReg = seg.order.length;
+            const nBox = seg.nfzCands.length;
+            const boxNote = nBox ? ` once the ${nBox} outlier spot${nBox === 1 ? '' : 's'} (pink) ${nBox === 1 ? 'is' : 'are'} boxed out as NFZ${nBox === 1 ? '' : 's'}` : '';
+            const bulkLine = `<br>90% of the ground is between <strong>${seg.bulkLoFt.toLocaleString()}</strong> and <strong>${seg.bulkHiFt.toLocaleString()} ft</strong>.`;
             const need = terEnabled.simple
                 ? (nReg === 1
-                    ? `<strong style="color:#7dffa0;font-size:13px;">✔ ONE FFZ covers this whole area.</strong>`
-                    : `<strong style="color:#ffe14d;font-size:13px;">✖ One FFZ is not enough → you need ${nReg} FFZs.</strong>`
-                        + `<br>The ground differs by ${diff} ft and your limit is ${th.deltaFt} ft. Each colored area on the map is one FFZ, listed below.`)
+                    ? `<strong style="color:#7dffa0;font-size:13px;">✔ ONE FFZ covers this area${boxNote}.</strong>${bulkLine}`
+                    : `<strong style="color:#ffe14d;font-size:13px;">✖ One FFZ is not enough → you need ${nReg} FFZs${boxNote}.</strong>${bulkLine}`
+                        + `<br>Each colored area on the map is one FFZ, listed below.`)
                 : (diff <= th.deltaFt
                     ? `<strong style="color:#7dffa0">${diff} ft is within your ${th.deltaFt} ft limit → 1 FFZ covers it.</strong>`
                     : `<strong style="color:#ffe14d">${diff} ft is more than your ${th.deltaFt} ft limit (Δ) → ${levels} FFZ height${levels === 1 ? '' : 's'} needed.</strong>`
@@ -9015,9 +9049,10 @@
                         + `<br><span style="padding-left:18px;opacity:0.8;">${rg.floorMSL.toLocaleString()} = highest spot (${rHi.toLocaleString()}) + ${th.minAglFt} ft · ${rg.ceilMSL.toLocaleString()} = lowest spot (${rLo.toLocaleString()}) + ${th.maxAglFt} ft</span>`
                     : `<br><span style="padding-left:18px;"><strong style="color:#ff7a6b">✖ ${esc(vd.head)}</strong></span>`
                         + vd.lines.map((l, li) => `<br><span style="padding-left:18px;${li >= 3 ? 'color:#ffe14d;' : 'opacity:0.85;'}">${esc(l)}</span>`).join('');
-                const over = (vd.ok && rDiff > th.deltaFt)
-                    ? `<br><span style="padding-left:18px;color:#ffb020;">⚠ ${rDiff} ft apart is over your ${th.deltaFt} ft limit. ${rg.pctInBand.toFixed(1)}% of this area is within ${th.deltaFt} ft; the rest is small bumps or pits (the pins show where). The min altitude still clears the highest one by ${th.minAglFt} ft.</span>`
-                    : '';
+                const over = ((vd.ok && rDiff > th.deltaFt)
+                    ? `<br><span style="padding-left:18px;color:#ffb020;">⚠ ${rDiff} ft apart is over your ${th.deltaFt} ft limit: spots too small to box out (under ${th.absorbAc} ac) are still inside. The pins show where. The min altitude clears the highest one by ${th.minAglFt} ft. To box them out too, lower “absorb&lt;” in Advanced.</span>`
+                    : '')
+                    + (rg.boxedN ? `<br><span style="padding-left:18px;color:#ff35d0;">Assumes the ${rg.boxedN} pink spot${rg.boxedN === 1 ? '' : 's'} inside it (${rg.boxedAcres.toFixed(1)} ac) ${rg.boxedN === 1 ? 'is' : 'are'} boxed out as NFZ${rg.boxedN === 1 ? '' : 's'}.</span>` : '');
                 rows.push(`<div data-ter-jump="${gi}" title="Click to view on map" style="margin:8px 0;line-height:1.5;cursor:pointer;" onmouseover="this.style.background='rgba(201,166,255,0.10)'" onmouseout="this.style.background=''">`
                     + `${chip} <strong style="color:#c9a6ff">${rg.name}</strong>`
                     + ` · <strong>${rg.acres < 10 ? rg.acres.toFixed(1) : Math.round(rg.acres).toLocaleString()} ac</strong>`
@@ -9042,9 +9077,9 @@
         const CAND_CAP = 40;
         const cands = seg.nfzCands.slice(0, CAND_CAP).map((c, i) => {
             const parentName = c.region >= 0 ? seg.regions[c.region].name : '?';
-            const dirTxt = c.dir === 'bump' ? '⛰ bump (floor risk)' : c.dir === 'pit' ? '🕳 pit (ceiling risk)' : c.dir;
+            const dirTxt = c.dir === 'bump' ? `⛰ high spot, up to ${Math.round(c.maxFt).toLocaleString()} ft` : c.dir === 'pit' ? `🕳 low spot, down to ${Math.round(c.minFt).toLocaleString()} ft` : `mixed, ${terRange(c.minFt, c.maxFt)} ft`;
             return `<div data-ter-cjump="${i}" title="Click to view on map" style="margin:2px 0;line-height:1.45;cursor:pointer;" onmouseover="this.style.background='rgba(255,53,208,0.10)'" onmouseout="this.style.background=''">`
-                + `<span style="color:#ff35d0">■</span> #${i + 1} · ${c.acres.toFixed(1)} ac ${dirTxt} inside <strong>${parentName}</strong> · mean ${Math.round(c.meanFt).toLocaleString()} ft</div>`;
+                + `<span style="color:#ff35d0">■</span> #${i + 1} · ${c.acres.toFixed(1)} ac · ${dirTxt} · inside <strong>${parentName}</strong></div>`;
         });
         if (seg.nfzCands.length > CAND_CAP) cands.push(`<div style="opacity:0.7;margin:2px 0;">…and ${seg.nfzCands.length - CAND_CAP} more — magenta on the overlay + in the report</div>`);
         const wrap = document.createElement('div');
@@ -9087,7 +9122,7 @@
             </div>
             <div style="padding:8px 12px;overflow-y:auto;">
                 ${answerBox}
-                ${terEnabled.simple ? `${rows.join('')}<div style="opacity:0.6;margin-top:8px;">Advanced ▸ shows the other settings, NFZ candidates and the Build section.</div>` : `
+                ${terEnabled.simple ? `${rows.join('')}${cands.length ? `<div style="color:#ff35d0;font-weight:600;margin:10px 0 4px;border-bottom:1px solid rgba(255,53,208,0.3);padding-bottom:2px;">Box these out as NFZs (pink on the map)</div>${cands.join('')}` : ''}<div style="opacity:0.6;margin-top:8px;">Advanced ▸ shows the other settings, NFZ candidates and the Build section.</div>` : `
                 <div style="margin-bottom:4px;opacity:0.8;">Relief <strong>${Math.round(seg.mnFt).toLocaleString()}–${Math.round(seg.mxFt).toLocaleString()} ft</strong>
                     (${Math.round(seg.mxFt - seg.mnFt)} ft) → <strong style="color:#c9a6ff">${seg.order.length} region${seg.order.length === 1 ? '' : 's'}</strong>
                     · <span style="color:#ff35d0">${seg.nfzCands.length} NFZ candidate${seg.nfzCands.length === 1 ? '' : 's'}</span>
