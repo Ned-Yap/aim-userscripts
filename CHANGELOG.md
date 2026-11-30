@@ -1,3 +1,15 @@
+## 2026-11-30 — 🧩 Mission Bank Tools latest v3.134 (latest only) — ½ Split a mission in 2
+
+- **New: ½ Split in 2** (🧩 Macro coverage → the **½ Split in 2** button at the top, or **½** on a macro row). For sites without pads — big open FFZs and one mission that goes all around the site.
+- It makes **two new missions** named `<mission> Split 1` and `<mission> Split 2`. The original is not changed.
+- Each nav moves together with the steps after it (snapshots, waits, GEM). Nothing inside a nav's set is re-ordered.
+- **The cut is chosen, not just half the list.** It tries cut lines in 12 directions and 7 positions (35–65% of the steps on a side) and keeps the one that needs the fewest flights.
+- **Each side starts at its furthest shot from base** and works back, ordered for the fewest flights and then the shortest distance.
+- **Tattu and Tulip are both worked out.** Pick one in the panel; it shows flights and distance for each, next to what the original needs today.
+- The map shows both routes before you create anything.
+- Navs with no steps after them (transit waypoints from the old order) are left out by default; one tick keeps them.
+- Not handled: routes are measured inside FFZs and along flight paths only, so NFZs are not routed around. Steps inside an NFZ are listed with 🚩.
+
 ## 2026-11-29 — 🧰 Site Setup Tools latest v4.513 (latest only) — ⛰ Terrain Profiler: fewer FFZs, fewer false outliers
 
 - **Touching areas that fit in one FFZ are now joined.** If two neighbouring areas together still have a highest-to-lowest difference within your limit, they are one FFZ. Before, a hard elevation line could split them (an 8–13 ft patch next to ground at -2–10 ft became its own FFZ).

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Mission Bank Tools
 // @namespace    http://tampermonkey.net/
-// @version      3.133
+// @version      3.134
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @description  Mission Bank Tools — SUM button opens an all-missions Summary panel with per-mission stats, sortable columns, drill-down detail view, CSV/TSV/JSON/HTML export. First feature: Mission Summary panel.
@@ -128,7 +128,7 @@
     } catch (e) {}
 
     const SCRIPT_ID = 'aim-mission-bank-tools';
-    const SCRIPT_VERSION = '3.133';
+    const SCRIPT_VERSION = '3.134';
 
     // v3.06: the server's REASON for a rejected mission save. Percepto's
     // saveApp throws a bare "HTTP 400" — the validation message in the
@@ -12224,6 +12224,7 @@
         mcv.badgeReg = new Map();
         try { mcvClearRoutes(); } catch (e) {}
         try { mcvCloseOrderPanel(); } catch (e) {}
+        try { hs.busy = false; hsClose(); } catch (e) { console.warn(`${TAG} [½] close failed`, e); }
         try { stoClosePanel(); } catch (e) {}
         try { const sw = document.getElementById('aim-mb-sto-sweep'); if (sw) sw.remove(); } catch (e) {}
         try { const rm = document.getElementById('aim-mb-mcv-remerge'); if (rm) rm.remove(); } catch (e) {}
@@ -12532,7 +12533,7 @@
         const COLORS2 = ['#7adfe6', '#ffd54f', '#ff8ad2', '#9dff8a', '#c39dff', '#ffab73', '#8ab6ff', '#f3ff7a', '#ff9e9e', '#7affc9'];
         const forcedSet = mcvForceMacros();
         const nfzBy = mcvNfzByMacro(det, mcv.data && mcv.data.ent);   // v3.118 ⛔ chips
-        el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><b style="color:#7adfe6;">🧩 Macro coverage</b><button data-mcv-report title="Copy the coverage report (Name / Classification / Captured / Battery / Section / Mission / Order) — colored cells, paste into Google Sheets" style="padding:1px 7px;background:rgba(122,223,230,0.14);border:1px solid rgba(122,223,230,0.5);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">📋 Report</button><button data-mcv-vis-all title="Show every macro on the map" style="padding:1px 6px;background:rgba(122,223,230,0.14);border:1px solid rgba(122,223,230,0.5);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">All</button><button data-mcv-vis-none title="Hide every macro — then re-check just the ones you want" style="padding:1px 6px;background:rgba(122,223,230,0.14);border:1px solid rgba(122,223,230,0.5);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">None</button><button data-mcv-split-all title="✂ Split EVERY macro into per-pad micro missions in ONE combined review — pads with existing micros, name collisions, or a better copy in another macro default-skipped. Create-only." style="padding:1px 6px;background:rgba(255,138,210,0.12);border:1px solid rgba(255,138,210,0.45);color:#ff8ad2;border-radius:4px;cursor:pointer;font-size:10px;">✂ All</button><button data-mcv-sto-all title="🪄 Run the Step Optimizer analysis on EVERY macro — one ranked report: route savings, far-first fixes, wrap scrambles, duplicates, standoff violations, nav consolidations. Open any row to review + apply." style="padding:1px 6px;background:rgba(195,157,255,0.12);border:1px solid rgba(195,157,255,0.45);color:#c39dff;border-radius:4px;cursor:pointer;font-size:10px;">🪄 All</button><button data-mcv-remerge-all title="⟳ Re-merge EVERY macro from its pads' current micro missions in one review — only pads whose micro changed are pulled; pad orders, names and ids unchanged. One combined backup, sequential apply with per-macro verify." style="padding:1px 6px;background:rgba(255,213,79,0.12);border:1px solid rgba(255,213,79,0.45);color:#ffd54f;border-radius:4px;cursor:pointer;font-size:10px;">⟳ All</button><button data-mcv-resume title="Ⓐ NFZ resume missions — for every macro blocked by an NFZ pad, build '<macro>A' (same mission from the pad after the NFZ pad); delete the A once the NFZ is gone" style="padding:1px 6px;background:rgba(255,138,138,${nfzBy.size ? '0.22' : '0.1'});border:1px solid rgba(255,138,138,${nfzBy.size ? '0.7' : '0.4'});color:#ff8a8a;border-radius:4px;cursor:pointer;font-size:10px;font-weight:${nfzBy.size ? '800' : '400'};">Ⓐ${nfzBy.size ? ' ' + nfzBy.size : ''}</button><span data-mcv-x style="margin-left:auto;cursor:pointer;color:#888;font-weight:800;">✕</span></div>`
+        el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><b style="color:#7adfe6;">🧩 Macro coverage</b><button data-mcv-report title="Copy the coverage report (Name / Classification / Captured / Battery / Section / Mission / Order) — colored cells, paste into Google Sheets" style="padding:1px 7px;background:rgba(122,223,230,0.14);border:1px solid rgba(122,223,230,0.5);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">📋 Report</button><button data-mcv-vis-all title="Show every macro on the map" style="padding:1px 6px;background:rgba(122,223,230,0.14);border:1px solid rgba(122,223,230,0.5);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">All</button><button data-mcv-vis-none title="Hide every macro — then re-check just the ones you want" style="padding:1px 6px;background:rgba(122,223,230,0.14);border:1px solid rgba(122,223,230,0.5);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">None</button><button data-mcv-split-all title="✂ Split EVERY macro into per-pad micro missions in ONE combined review — pads with existing micros, name collisions, or a better copy in another macro default-skipped. Create-only." style="padding:1px 6px;background:rgba(255,138,210,0.12);border:1px solid rgba(255,138,210,0.45);color:#ff8ad2;border-radius:4px;cursor:pointer;font-size:10px;">✂ All</button><button data-mcv-hs-open title="½ Split ONE mission into 2 new missions — for sites without pads (big open FFZs). Picks the best cut, then orders each side for the fewest flights, far side first. Tattu and Tulip both shown. Create-only: the original is untouched." style="padding:1px 6px;background:rgba(122,223,230,0.14);border:1px solid rgba(122,223,230,0.5);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">½ Split in 2</button><button data-mcv-sto-all title="🪄 Run the Step Optimizer analysis on EVERY macro — one ranked report: route savings, far-first fixes, wrap scrambles, duplicates, standoff violations, nav consolidations. Open any row to review + apply." style="padding:1px 6px;background:rgba(195,157,255,0.12);border:1px solid rgba(195,157,255,0.45);color:#c39dff;border-radius:4px;cursor:pointer;font-size:10px;">🪄 All</button><button data-mcv-remerge-all title="⟳ Re-merge EVERY macro from its pads' current micro missions in one review — only pads whose micro changed are pulled; pad orders, names and ids unchanged. One combined backup, sequential apply with per-macro verify." style="padding:1px 6px;background:rgba(255,213,79,0.12);border:1px solid rgba(255,213,79,0.45);color:#ffd54f;border-radius:4px;cursor:pointer;font-size:10px;">⟳ All</button><button data-mcv-resume title="Ⓐ NFZ resume missions — for every macro blocked by an NFZ pad, build '<macro>A' (same mission from the pad after the NFZ pad); delete the A once the NFZ is gone" style="padding:1px 6px;background:rgba(255,138,138,${nfzBy.size ? '0.22' : '0.1'});border:1px solid rgba(255,138,138,${nfzBy.size ? '0.7' : '0.4'});color:#ff8a8a;border-radius:4px;cursor:pointer;font-size:10px;font-weight:${nfzBy.size ? '800' : '400'};">Ⓐ${nfzBy.size ? ' ' + nfzBy.size : ''}</button><span data-mcv-x style="margin-left:auto;cursor:pointer;color:#888;font-weight:800;">✕</span></div>`
             + `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;"><input data-mcv-search type="search" placeholder="search missions…" style="flex:1;min-width:120px;background:#0e1218;color:#e6e6e6;border:1px solid #2a3340;border-radius:3px;font-size:10px;padding:2px 5px;"><span data-mcv-count style="color:#789;font-size:10px;white-space:nowrap;">${det.macros.length} macros</span></div>`
             + `<div data-mcv-body style="overflow:auto;flex:1;min-height:0;">`
             + (det.macros.length
@@ -12573,6 +12574,8 @@
                     if (auditLine) auditLine = auditLine.replace('<div ', `<div data-mcv-au="${mc.mission.id}" `);
                     // v2.55: ✂ split — always available, even without audit data
                     const splitBtn = `<button data-mcv-split="${mc.mission.id}" title="✂ Split this macro into one mission per pad (named after the pad) — create-only, this macro is untouched" style="padding:0 5px;background:rgba(255,138,210,0.12);border:1px solid rgba(255,138,210,0.45);color:#ff8ad2;border-radius:4px;cursor:pointer;font-size:10px;">✂</button>`;
+                    // v3.134 (#349): ½ two-way split — nav-level, needs no pads
+                    const hsBtn = `<button data-mcv-hs="${mc.mission.id}" title="½ Split this mission into 2 new missions (best cut + fewest-flights order per side, Tattu / Tulip). Create-only — this one is untouched." style="padding:0 5px;background:rgba(122,223,230,0.12);border:1px solid rgba(122,223,230,0.4);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">½</button>`;
                     // v2.63: ⇅ manual pad order — always available
                     const orderBtn = `<button data-mcv-order="${mc.mission.id}" title="⇅ See + hand-edit this macro's pad visit order (the order actually flown — same numbers as the badges). Drag rows, Apply saves in place with backup + verify." style="padding:0 5px;background:rgba(122,223,230,0.12);border:1px solid rgba(122,223,230,0.4);color:#7adfe6;border-radius:4px;cursor:pointer;font-size:10px;">⇅</button>`;
                     // v2.82: ⟳ re-merge from micros (feature #248) — always available
@@ -12586,7 +12589,7 @@
                     // v3.125 ↩ pass-through chip: legs that fly through a pad the macro only comes back for later
                     const ps = au && au.pass;
                     const passChip = ps ? `<span data-mcv-pass="${mc.mission.id}" title="↩ ${ps.hits.length} leg${ps.hits.length === 1 ? '' : 's'} fly through a pad that is only shot later (double-back). Click → ⇅ with the pick-up order staged (review, then Apply).\n${escapeHtml(mcvPassLabel(ps.hits, id => { const a = mc.pads.find(p => p.id === id); return a ? a.name : String(id); }))}" style="padding:0 5px;background:rgba(255,183,77,0.16);border:1px solid rgba(255,183,77,0.55);color:#ffb74d;border-radius:4px;cursor:pointer;font-size:10px;font-weight:700;">↩${ps.hits.length}</span>` : '';
-                    return `<div data-mcv-row="${mc.mission.id}" data-mcv-name="${escapeHtml(String(mc.mission.name || '').toLowerCase())}" style="display:flex;align-items:center;gap:6px;margin:2px 0;opacity:${vis ? 1 : 0.38};${nz ? 'background:rgba(255,82,82,0.08);border-radius:4px;' : ''}"><input type="checkbox" data-mcv-vis="${mc.mission.id}" ${vis ? 'checked' : ''} title="Show/hide this macro on the map" style="margin:0;cursor:pointer;accent-color:${COLORS2[i % COLORS2.length]};"><span data-mcv-solo="${mc.mission.id}" title="Solo — show ONLY this macro (click again to show all)" style="width:10px;height:10px;border-radius:2px;background:${COLORS2[i % COLORS2.length]};flex:none;cursor:pointer;"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;">${escapeHtml(String(mc.mission.name || ''))}</span>${forcedSet.has(String(mc.mission.id)) ? '<span title="📌 forced macro (rules skipped) — undo at the bottom">📌</span>' : ''}${nfzChip}${pauseChip}${passChip}${reBtn}${orderBtn}${remergeBtn}${stoBtn}${splitBtn}${nmBtn}<b style="margin-left:auto;padding-left:8px;">${mc.pads.length}</b></div>${auditLine ? auditLine.replace('style="', `style="opacity:${vis ? 1 : 0.38};`) : ''}`;
+                    return `<div data-mcv-row="${mc.mission.id}" data-mcv-name="${escapeHtml(String(mc.mission.name || '').toLowerCase())}" style="display:flex;align-items:center;gap:6px;margin:2px 0;opacity:${vis ? 1 : 0.38};${nz ? 'background:rgba(255,82,82,0.08);border-radius:4px;' : ''}"><input type="checkbox" data-mcv-vis="${mc.mission.id}" ${vis ? 'checked' : ''} title="Show/hide this macro on the map" style="margin:0;cursor:pointer;accent-color:${COLORS2[i % COLORS2.length]};"><span data-mcv-solo="${mc.mission.id}" title="Solo — show ONLY this macro (click again to show all)" style="width:10px;height:10px;border-radius:2px;background:${COLORS2[i % COLORS2.length]};flex:none;cursor:pointer;"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;">${escapeHtml(String(mc.mission.name || ''))}</span>${forcedSet.has(String(mc.mission.id)) ? '<span title="📌 forced macro (rules skipped) — undo at the bottom">📌</span>' : ''}${nfzChip}${pauseChip}${passChip}${reBtn}${orderBtn}${remergeBtn}${stoBtn}${splitBtn}${hsBtn}${nmBtn}<b style="margin-left:auto;padding-left:8px;">${mc.pads.length}</b></div>${auditLine ? auditLine.replace('style="', `style="opacity:${vis ? 1 : 0.38};`) : ''}`;
                 }).join('')
                 : '<div style="color:#888;">No macro missions yet (≥2 pads in one mission).</div>')
             + '<div data-mcv-others></div>'
@@ -12690,6 +12693,8 @@
             mcvOpenSplit(id);
         });
         el.querySelector('[data-mcv-split-all]').onclick = () => mcvOpenSplitAll();
+        el.querySelector('[data-mcv-hs-open]').onclick = () => hsOpen(null);
+        el.querySelectorAll('[data-mcv-hs]').forEach(b => b.onclick = () => hsOpen(b.getAttribute('data-mcv-hs')));
         el.querySelector('[data-mcv-sto-all]').onclick = () => stoSweep();
         el.querySelector('[data-mcv-remerge-all]').onclick = () => mcvOpenRemergeAll();
         el.querySelector('[data-mcv-resume]').onclick = () => mcvResumeOpen();
@@ -13500,6 +13505,511 @@
         mcvReorderBusy = false;
         return saved;
     }
+    // ── ½ TWO-WAY SPLIT (feature #349, v3.134) ─────────────────────────────
+    // For sites WITHOUT pads (downstream: big open FFZs, one mission around the
+    // whole site). Takes ONE mission and makes TWO new ones — the original is
+    // never touched (create-only, same rail as ✂).
+    //   · SHOT = a nav + every step after it up to the next nav (snapshots,
+    //     waits, GEM…). A shot moves as one block and is never re-ordered inside.
+    //   · WHERE TO CUT — not "half the list": straight cut lines in 12 directions
+    //     × 7 positions (35–65 % of the steps on one side) are each scored with
+    //     the battery simulator; the best three are fully optimized and the
+    //     winner is the cut with the fewest flights, then the fewest feet.
+    //   · ORDER per side — fewest flights first, then shortest total distance,
+    //     on legal-route distances (🔋 Range graph + direct shot↔shot chords
+    //     inside an FFZ). The first shot is always the one furthest from base;
+    //     the simulator (battery is low near base) pulls the end toward base.
+    //   · Tattu and Tulip are solved separately; the panel shows both and the
+    //     picked one is what gets created.
+    // The route graph knows FFZs and FPs only — NFZs are NOT routed around
+    // (the 🚩 step check on each new mission still lists steps inside an NFZ).
+    const HS_PANEL_ID = 'aim-mb-hs-panel';
+    const HS_COLS = ['#7adfe6', '#ff8ad2'];
+    const HS_FULL_PAIRS_MAX = 220;   // direct shot↔shot chords: every pair up to this many shots in one FFZ, else nearest HS_NEAR_K
+    const HS_NEAR_K = 20;
+    const HS_MIN_SHOTS = 4;
+    const hs = { layers: [], busy: false, state: null, canvas: null, canvasMap: null, runId: 0 };
+    const hsTick = () => new Promise(r => setTimeout(r, 0));
+    const hsHasLoc = s => !!(s && s.location && typeof s.location.lat === 'number' && typeof s.location.lng === 'number');
+
+    function hsParse(m, keepTransit) {
+        const ins = Array.isArray(m && m.instructions) ? m.instructions : [];
+        const takeoff = ins.find(i => i && i.type === 0) || null;
+        const rh = Array.from(ins).reverse().find(i => i && i.type === 99) || null;
+        const lead = [], raw = [];
+        ins.forEach(s => {
+            if (!s || s.type === 0 || s.type === 99) return;
+            if (s.type === 1 && hsHasLoc(s)) raw.push({ nav: s, steps: [s] });
+            else if (raw.length) raw[raw.length - 1].steps.push(s);
+            else lead.push(s);
+        });
+        // a nav with nothing after it = transit waypoint. Its job was tied to the OLD order,
+        // so it is dropped unless the user keeps it (then it leads into the shot that followed it).
+        const shots = [];
+        let pend = [], transit = 0;
+        raw.forEach(u => {
+            if (u.steps.length < 2) { transit++; if (keepTransit) pend.push(u.nav); return; }
+            shots.push({ pt: { lat: u.nav.location.lat, lng: u.nav.location.lng }, steps: pend.concat(u.steps) });
+            pend = [];
+        });
+        // shots whose non-located steps differ from the most common pattern (a mode change that may span shots)
+        const sigOf = sh => sh.steps.filter(s => !hsHasLoc(s)).map(s => srmLabel(s)).join(' > ');
+        const sigN = new Map();
+        shots.forEach(sh => { const g = sigOf(sh); sigN.set(g, (sigN.get(g) || 0) + 1); });
+        let top = 0; sigN.forEach(n => { if (n > top) top = n; });
+        return { takeoff, rh, lead, shots, transit, trailing: pend.length, oddShots: shots.length - top, patterns: sigN.size };
+    }
+
+    // Legal-route distances (ft) between every pair of shots + to the mission's base.
+    async function hsBuildDist(shots, ent) {
+        const built = rngCloneBuilt(rngBuildGraphCached(ent, false, rngEntSig(ent)));
+        const entryM = MB_ENTRY_FFZ_FT / 3.28084;
+        built.boxes = built.ffzs.map(f => agRingBbox(f.ring, entryM));
+        if (!built.baseKeys.length) return { error: 'This site has no base station — far-first order needs one.' };
+        const graph = built.graph, N = shots.length, pts = shots.map(s => s.pt), temp = [], keys = [];
+        let t0 = performance.now();
+        const breathe = async () => { if (performance.now() - t0 > 40) { await hsTick(); t0 = performance.now(); } };
+        for (let i = 0; i < N; i++) { keys.push(mpvAttachPoint(built, pts[i], 'hs' + i, temp)); await breathe(); }
+        // direct chords between shots inside the same FFZ — mpvAttachPoint never links two
+        // attached points to each other, and in a big open FFZ that chord IS the flight.
+        const linked = new Set();
+        const link = (a, b) => {
+            const id = a < b ? a * N + b : b * N + a;
+            if (linked.has(id)) return;
+            linked.add(id);
+            const w = mbApproxMeters(pts[a].lat, pts[a].lng, pts[b].lat, pts[b].lng);
+            graph.adj.get(keys[a]).push({ to: keys[b], w }); graph.adj.get(keys[b]).push({ to: keys[a], w });
+        };
+        for (let fi = 0; fi < built.ffzs.length; fi++) {
+            const ring = built.ffzs[fi].ring, bb = built.boxes[fi], mem = [];
+            for (let i = 0; i < N; i++) {
+                const p = pts[i];
+                if (p.lat < bb.s || p.lat > bb.n || p.lng < bb.w || p.lng > bb.e) continue;
+                const dm = mbPointToPolygonMeters(p.lat, p.lng, ring);
+                if (dm <= entryM) mem.push({ i, inside: dm === 0 });
+            }
+            if (mem.length < 2) continue;
+            const convex = rngRingConvex(ring), full = mem.length <= HS_FULL_PAIRS_MAX;
+            for (let a = 0; a < mem.length; a++) {
+                let others;
+                if (full) others = mem.slice(a + 1);
+                else others = mem.filter((_, b) => b !== a).map(o => ({ o, d: mbApproxMeters(pts[mem[a].i].lat, pts[mem[a].i].lng, pts[o.i].lat, pts[o.i].lng) })).sort((x, y) => x.d - y.d).slice(0, HS_NEAR_K).map(x => x.o);
+                for (let b = 0; b < others.length; b++) {
+                    const A = mem[a], B = others[b];
+                    if ((convex && A.inside && B.inside) || rngSegInside(pts[A.i], pts[B.i], ring)) link(A.i, B.i);
+                }
+                await breathe();
+            }
+        }
+        const runs = [];
+        for (let i = 0; i < N; i++) { runs.push(agDijkstra(graph, keys[i])); await breathe(); }
+        let off = 0;
+        const straightFt = (a, b) => mbApproxMeters(a.lat, a.lng, b.lat, b.lng) * 3.28084 * 1.25;
+        const Dm = [];
+        for (let i = 0; i < N; i++) {
+            const row = new Float64Array(N);
+            for (let j = 0; j < N; j++) {
+                if (i === j) continue;
+                const d = runs[i].dist.get(keys[j]);
+                if (d == null) { if (i < j) off++; row[j] = straightFt(pts[i], pts[j]); } else row[j] = d * 3.28084;
+            }
+            Dm.push(row);
+        }
+        // ONE base for the whole mission: the base with the smallest total distance to every shot
+        let baseKey = null, baseSum = Infinity;
+        built.baseKeys.forEach(bk => {
+            const bp = graph.verts.get(bk);
+            let sum = 0;
+            for (let i = 0; i < N; i++) { const d = runs[i].dist.get(bk); sum += (d == null) ? straightFt(pts[i], bp) : d * 3.28084; }
+            if (sum < baseSum) { baseSum = sum; baseKey = bk; }
+        });
+        const basePt = graph.verts.get(baseKey);
+        const Db = new Float64Array(N);
+        for (let i = 0; i < N; i++) { const d = runs[i].dist.get(baseKey); if (d == null) { off++; Db[i] = straightFt(pts[i], basePt); } else Db[i] = d * 3.28084; }
+        // drawn path from shot i to a graph key (walks run i's predecessor chain); straight when unrouted
+        const pathTo = (i, toKey, toPt) => {
+            const run = runs[i], out = [];
+            if (!run.dist.has(toKey)) return [[pts[i].lat, pts[i].lng], [toPt.lat, toPt.lng]];
+            let cur = toKey, guard = 0;
+            while (cur != null && guard++ < 20000) {
+                const v = graph.verts.get(cur);
+                if (v) out.push([v.lat, v.lng]);
+                if (cur === keys[i]) return out.reverse();
+                cur = run.prev.get(cur);
+            }
+            return [[pts[i].lat, pts[i].lng], [toPt.lat, toPt.lng]];
+        };
+        return {
+            N, pts, Dm, Db, off, basePt, bases: built.baseKeys.length,
+            legPath: (i, j) => pathTo(i, keys[j], pts[j]),
+            basePath: (i) => pathTo(i, baseKey, basePt),
+        };
+    }
+
+    function hsSim(order, model, budgetFt) {
+        return agSimulate(order, (i, j) => model.Dm[i][j], i => model.Db[i], i => model.cost[i], budgetFt);
+    }
+    // fewest flights first, then total feet; sub-foot tie-break = deepest shot first
+    function hsCost(order, model, budgetFt) {
+        if (!order.length) return 0;
+        const sim = hsSim(order, model, budgetFt);
+        let tie = 0;
+        for (let x = 0; x < order.length; x++) tie += (x / order.length) * (model.Db[order[x]] / model.maxDb);
+        return sim.flights.length * 1e7 + sim.totalFt + (tie / order.length) * 0.9;
+    }
+    // nearest-next chain starting at the furthest shot
+    function hsChain(idxs, model) {
+        if (idxs.length < 2) return idxs.slice();
+        const left = idxs.slice().sort((a, b) => model.Db[b] - model.Db[a]);
+        const out = [left.shift()];
+        while (left.length) {
+            const cur = out[out.length - 1];
+            let bi = 0, bd = Infinity;
+            for (let k = 0; k < left.length; k++) { const d = model.Dm[cur][left[k]]; if (d < bd) { bd = d; bi = k; } }
+            out.push(left.splice(bi, 1)[0]);
+        }
+        return out;
+    }
+    function hsQuick(idxs, model, budgetFt) {
+        const a = hsChain(idxs, model);
+        return { order: a, cost: hsCost(a, model, budgetFt) };
+    }
+    async function hsOrder(idxs, model, budgetFt, ms) {
+        const n = idxs.length;
+        if (n < 3) return hsQuick(idxs, model, budgetFt).order;
+        const D = model.Dm, B = model.Db;
+        // The FIRST shot is pinned to the furthest one from base (user rule: start at the
+        // furthest, work back) — every 2-opt move below leaves index 0 alone.
+        // 1) shortest loop base → furthest → … → base (plain distance, O(1) per 2-opt move)
+        const tour = hsChain(idxs, model);
+        let improved = true, guard = 0;
+        while (improved && guard++ < 60) {
+            improved = false;
+            for (let i = 1; i < n - 1; i++) for (let k = i + 1; k < n; k++) {
+                const a = tour[i], b = tour[k];
+                const dPrev = D[tour[i - 1]][a], dNext = k === n - 1 ? B[b] : D[b][tour[k + 1]];
+                const nPrev = D[tour[i - 1]][b], nNext = k === n - 1 ? B[a] : D[a][tour[k + 1]];
+                if (nPrev + nNext < dPrev + dNext - 0.5) {
+                    for (let x = i, y = k; x < y; x++, y--) { const t = tour[x]; tour[x] = tour[y]; tour[y] = t; }
+                    improved = true;
+                }
+            }
+            await hsTick();
+        }
+        // 2) that loop vs a plain far→near sort, judged by the battery simulator
+        let best = null;
+        [tour, idxs.slice().sort((a, b) => B[b] - B[a])].forEach(o => { const c = hsCost(o, model, budgetFt); if (!best || c < best.c) best = { o, c }; });
+        // 3) simulator-scored 2-opt until nothing improves or the time budget runs out
+        const deadline = performance.now() + ms;
+        let o = best.o.slice(), c = best.c, t0 = performance.now(), timedOut = false;
+        improved = true;
+        while (improved && !timedOut) {
+            improved = false;
+            for (let i = 1; i < n - 1 && !timedOut; i++) {
+                for (let k = i + 1; k < n; k++) {
+                    const cand = o.slice(0, i).concat(o.slice(i, k + 1).reverse(), o.slice(k + 1));
+                    const cc = hsCost(cand, model, budgetFt);
+                    if (cc < c - 0.01) { o = cand; c = cc; improved = true; }
+                }
+                if (performance.now() > deadline) timedOut = true;
+                else if (performance.now() - t0 > 40) { await hsTick(); t0 = performance.now(); }
+            }
+        }
+        return o;
+    }
+    // every distinct two-way cut: 12 line directions × 7 positions by step share
+    function hsCuts(model) {
+        const N = model.N, la0 = model.basePt.lat, mLat = 110540, mLng = 111320 * Math.cos(la0 * Math.PI / 180);
+        const xy = model.pts.map(p => ({ x: (p.lng - model.basePt.lng) * mLng, y: (p.lat - la0) * mLat }));
+        const total = model.cost.reduce((a, b) => a + b, 0);
+        const seen = new Set(), cuts = [];
+        for (let deg = 0; deg < 180; deg += 15) {
+            const cs = Math.cos(deg * Math.PI / 180), sn = Math.sin(deg * Math.PI / 180);
+            const ord = Array.from({ length: N }, (_, i) => i).sort((a, b) => (xy[a].x * cs + xy[a].y * sn) - (xy[b].x * cs + xy[b].y * sn));
+            for (let f = 35; f <= 65; f += 5) {
+                let cum = 0, cut = 0;
+                while (cut < N - 1 && cum + model.cost[ord[cut]] <= total * f / 100) { cum += model.cost[ord[cut]]; cut++; }
+                cut = Math.max(1, Math.min(N - 1, cut));
+                const A = ord.slice(0, cut), Bs = ord.slice(cut);
+                const sig = A.slice().sort((a, b) => a - b).join(',');
+                const sigB = Bs.slice().sort((a, b) => a - b).join(',');
+                if (seen.has(sig) || seen.has(sigB)) continue;
+                seen.add(sig);
+                cuts.push({ A, B: Bs, deg, pct: Math.round(cum / total * 100) });
+            }
+        }
+        return cuts;
+    }
+    async function hsSolve(model, budgetFt, onStatus) {
+        const cuts = hsCuts(model);
+        cuts.forEach(ct => { ct.q = hsQuick(ct.A, model, budgetFt).cost + hsQuick(ct.B, model, budgetFt).cost; });
+        cuts.sort((a, b) => a.q - b.q);
+        const ms = Math.max(250, Math.min(900, model.N * 6));
+        let best = null;
+        const top = cuts.slice(0, 3);
+        for (let x = 0; x < top.length; x++) {
+            if (onStatus) onStatus(`cut ${x + 1} of ${top.length}`);
+            const ct = top[x];
+            const oA = await hsOrder(ct.A, model, budgetFt, ms), oB = await hsOrder(ct.B, model, budgetFt, ms);
+            const c = hsCost(oA, model, budgetFt) + hsCost(oB, model, budgetFt);
+            if (!best || c < best.c) best = { c, sides: [oA, oB], deg: ct.deg, pct: ct.pct };
+        }
+        best.sims = best.sides.map(o => hsSim(o, model, budgetFt));
+        best.tried = cuts.length;
+        return best;
+    }
+
+    function hsCanvas(L, map) {
+        if (!hs.canvas || hs.canvasMap !== map) {
+            try {
+                if (!map.getPane('aim-hs')) { const pane = map.createPane('aim-hs'); pane.style.zIndex = 455; pane.style.pointerEvents = 'none'; }
+                hs.canvas = L.canvas({ padding: 0.5, pane: 'aim-hs' }); hs.canvasMap = map;
+            } catch (e) { console.warn(`${TAG} [½] canvas renderer failed`, e); hs.canvas = null; }
+        }
+        return hs.canvas;
+    }
+    function hsClearLayers() {
+        const map = getLeafletMap();
+        hs.layers.forEach(l => { try { if (map) map.removeLayer(l); } catch (e) { console.warn(`${TAG} [½] layer remove failed`, e); } });
+        hs.layers = [];
+    }
+    function hsDraw() {
+        hsClearLayers();
+        const st = hs.state, L = composerGetL(), map = getLeafletMap();
+        if (!st || !st.model || !L || !map) return;
+        const plan = st.plans[st.battery];
+        if (!plan) return;
+        const renderer = hsCanvas(L, map);
+        if (!renderer) return;
+        const add = l => { hs.layers.push(l.addTo(map)); };
+        try {
+            plan.sides.forEach((order, si) => {
+                const col = HS_COLS[si], m = st.model;
+                plan.sims[si].flights.forEach(fl => {
+                    const p = fl.pads;
+                    if (!p.length) return;
+                    let line = [];
+                    for (let x = 1; x < p.length; x++) { const leg = m.legPath(p[x - 1], p[x]); line = line.length ? line.concat(leg.slice(1)) : leg.slice(); }
+                    if (line.length > 1) add(L.polyline(line, { renderer, color: col, weight: 3, opacity: 0.9, interactive: false }));
+                    // base → first shot of the flight, last shot → base
+                    add(L.polyline(m.basePath(p[0]), { renderer, color: col, weight: 1.5, opacity: 0.7, dashArray: '5 6', interactive: false }));
+                    if (p.length > 1) add(L.polyline(m.basePath(p[p.length - 1]), { renderer, color: col, weight: 1.5, opacity: 0.7, dashArray: '5 6', interactive: false }));
+                    p.forEach((i, x) => add(L.circleMarker([m.pts[i].lat, m.pts[i].lng], { renderer, radius: x === 0 ? 7 : 4, color: x === 0 ? '#ffffff' : '#0e1218', weight: x === 0 ? 2 : 1, fillColor: col, fillOpacity: 1, interactive: false })));
+                });
+            });
+            add(L.circleMarker([st.model.basePt.lat, st.model.basePt.lng], { renderer, radius: 8, color: '#ffd54f', weight: 3, fill: false, interactive: false }));
+        } catch (e) { console.warn(`${TAG} [½] preview draw failed`, e); }
+    }
+    function hsClose() {
+        hs.runId++;
+        hsClearLayers();
+        const p = document.getElementById(HS_PANEL_ID);
+        if (p) p.remove();
+        hs.state = null;
+    }
+    function hsStepsFor(st, order) {
+        const to = pcmNormStep(st.parsed.takeoff || mbMakeStep(0, 20));
+        const rh = pcmNormStep(st.parsed.rh || mbMakeStep(99));
+        const pre = st.keepLead ? st.parsed.lead.map(pcmNormStep) : [];
+        const body = [];
+        order.forEach(i => st.parsed.shots[i].steps.forEach(s => body.push(pcmNormStep(s))));
+        return [to].concat(pre, body, [rh]);
+    }
+
+    // Opens the panel. missionId = preselect (a macro row); none = the biggest mission on the site.
+    function hsOpen(missionId) {
+        if (document.getElementById(HS_PANEL_ID)) { if (hs.busy) return; hsClose(); if (missionId == null) return; }
+        const data = mcv.data;
+        if (!data || !data.ent) { showToast('½ Turn 🧩 on first (it loads the missions + site setup).', '#ff9800', 4000); return; }
+        const stepN = m => mbMissionBody(m).length;
+        const list = (data.missions || []).filter(m => m && Array.isArray(m.instructions) && m.instructions.filter(s => s && s.type === 1 && hsHasLoc(s)).length >= HS_MIN_SHOTS)
+            .sort((a, b) => stepN(b) - stepN(a));
+        if (!list.length) { showToast(`½ No mission on this site has ${HS_MIN_SHOTS}+ navs to split.`, '#ff9800', 4500); return; }
+        const pick = list.find(m => String(m.id) === String(missionId)) || list[0];
+        const p = document.createElement('div');
+        p.id = HS_PANEL_ID;
+        p.style.cssText = 'position:fixed;top:60px;right:24px;width:460px;max-height:84vh;display:flex;flex-direction:column;z-index:2147483602;'
+            + 'background:#161a20;border:1px solid #7adfe6;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,0.7);color:#e6e6e6;font-family:"Lato","Segoe UI",sans-serif;';
+        p.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 12px;background:rgba(122,223,230,0.08);border-bottom:1px solid rgba(122,223,230,0.3);">
+                <span style="font-weight:800;color:#7adfe6;font-size:13px;">½ Split a mission in 2</span>
+                <button data-hs-close style="background:rgba(255,255,255,0.12);border:none;color:#fff;width:22px;height:22px;border-radius:4px;cursor:pointer;flex:none;">✕</button>
+            </div>
+            <div style="padding:6px 12px;font-size:11px;color:#9ad;border-bottom:1px solid #2a2f38;">Two NEW missions — the original is untouched. Each nav moves with the steps after it. The cut and the order are picked for the fewest flights, far side first.</div>
+            <div style="padding:6px 12px;display:flex;align-items:center;gap:6px;font-size:11px;border-bottom:1px solid #2a2f38;">
+                <span style="color:#9ad;white-space:nowrap;">Mission</span>
+                <select data-hs-mission style="flex:1;min-width:0;background:#0e1218;color:#e6e6e6;border:1px solid #2a3340;border-radius:3px;font-size:11px;padding:2px;">${list.map(m => `<option value="${escapeHtml(String(m.id))}" ${m === pick ? 'selected' : ''}>${escapeHtml(String(m.name || ('#' + m.id)))} · ${stepN(m)} steps</option>`).join('')}</select>
+            </div>
+            <div data-hs-body style="overflow:auto;flex:1;min-height:0;padding:6px 12px;font-size:11px;"></div>
+            <div style="padding:9px 12px;border-top:1px solid #2a2f38;display:flex;align-items:center;gap:8px;">
+                <span data-hs-status style="flex:1;font-size:11px;color:#9ad;"></span>
+                <button data-hs-go disabled style="padding:6px 12px;background:#7adfe6;border:none;color:#04222a;border-radius:6px;cursor:pointer;font-weight:800;">½ Create 2</button>
+            </div>`;
+        document.body.appendChild(p);
+        mbPanelMovable(p, p.firstElementChild);
+        p.querySelector('[data-hs-close]').onclick = () => { if (!hs.busy) hsClose(); };
+        const sel = p.querySelector('[data-hs-mission]');
+        sel.onchange = () => { const m = list.find(x => String(x.id) === sel.value); if (m) hsRun(m, false); };
+        p.querySelector('[data-hs-go]').onclick = () => hsCommit();
+        hsRun(pick, false);
+    }
+
+    async function hsRun(mission, keepTransit) {
+        const p = document.getElementById(HS_PANEL_ID);
+        if (!p) return;
+        const runId = ++hs.runId;
+        const body = p.querySelector('[data-hs-body]'), statusEl = p.querySelector('[data-hs-status]'), goBtn = p.querySelector('[data-hs-go]');
+        const prevLead = hs.state ? hs.state.keepLead : true;
+        hsClearLayers();
+        goBtn.disabled = true;
+        body.innerHTML = '<div style="color:#789;padding:10px 0;">Working…</div>';
+        const fail = (msg) => { hs.state = null; body.innerHTML = `<div style="color:#ffb74d;padding:10px 0;">${escapeHtml(msg)}</div>`; statusEl.textContent = ''; };
+        try {
+            const ent = mcv.data.ent, cfg = agCfg();
+            const parsed = hsParse(mission, keepTransit);
+            if (parsed.shots.length < HS_MIN_SHOTS) { fail(`Only ${parsed.shots.length} shot(s) (a nav with steps after it) — nothing to split.`); return; }
+            statusEl.textContent = `Measuring legal routes between ${parsed.shots.length} shots…`;
+            await hsTick();
+            const model = await hsBuildDist(parsed.shots, ent);
+            if (runId !== hs.runId) return;
+            if (model.error) { fail(model.error); return; }
+            model.cost = parsed.shots.map(sh => sh.steps.length * cfg.stepCostFt);
+            model.maxDb = 1;
+            for (let i = 0; i < model.N; i++) if (model.Db[i] > model.maxDb) model.maxDb = model.Db[i];
+            const budgets = { tattu: cfg.tattuBudgetFt, tulip: cfg.tulipBudgetFt };
+            const asIs = parsed.shots.map((_, i) => i);
+            const plans = {}, now = {};
+            for (const bat of ['tattu', 'tulip']) {
+                now[bat] = hsSim(asIs, model, budgets[bat]);
+                plans[bat] = await hsSolve(model, budgets[bat], t => { statusEl.textContent = `${bat === 'tattu' ? 'Tattu' : 'Tulip'}: optimizing ${t}…`; });
+                if (runId !== hs.runId) return;
+            }
+            // default battery: the one that needs fewer flights; Tattu on a tie
+            const fl = bat => plans[bat].sims[0].flights.length + plans[bat].sims[1].flights.length;
+            const prevBat = hs.state && hs.state.mission === mission ? hs.state.battery : null;
+            hs.state = { mission, parsed, model, plans, now, budgets, battery: prevBat || (fl('tulip') < fl('tattu') ? 'tulip' : 'tattu'), keepTransit, keepLead: prevLead, names: null };
+            const base = String(mission.name || '').trim();
+            hs.state.names = [`${base} Split 1`, `${base} Split 2`];
+            statusEl.textContent = '';
+            hsRender();
+            console.log(`${TAG} [½] "${mission.name}" — ${parsed.shots.length} shots · ${plans.tattu.tried} cuts scored · Tattu ${fl('tattu')} flights · Tulip ${fl('tulip')} flights${model.off ? ` · ${model.off} leg(s) straight-line ×1.25 (no legal route found)` : ''}`);
+        } catch (e) {
+            console.warn(`${TAG} [½] split analysis failed`, e);
+            if (runId === hs.runId) fail(`Split failed: ${e && e.message ? e.message : e} (see console)`);
+        }
+    }
+
+    function hsRender() {
+        const p = document.getElementById(HS_PANEL_ID), st = hs.state;
+        if (!p || !st) return;
+        const body = p.querySelector('[data-hs-body]'), goBtn = p.querySelector('[data-hs-go]'), statusEl = p.querySelector('[data-hs-status]');
+        const k = ft => (ft / 1000).toFixed(1) + 'k ft';
+        const total = bat => { const s = st.plans[bat].sims; return { fl: s[0].flights.length + s[1].flights.length, ft: s[0].totalFt + s[1].totalFt, tight: s[0].tight.length + s[1].tight.length }; };
+        const batRow = (bat, label) => {
+            const t = total(bat), n = st.now[bat];
+            return `<label style="display:flex;align-items:center;gap:6px;padding:3px 0;cursor:pointer;">
+                <input type="radio" name="aim-hs-bat" data-hs-bat="${bat}" ${st.battery === bat ? 'checked' : ''} style="margin:0;">
+                <b style="color:${bat === 'tattu' ? '#5fff5f' : '#ffd54f'};min-width:42px;">${label}</b>
+                <span style="flex:1;color:#e6e6e6;">${t.fl} flights · ${k(t.ft)}${t.tight ? ` · <span style="color:#ff8a8a;" title="These shots do not fit a round trip on this battery, even alone.">⚠ ${t.tight} out of reach</span>` : ''}</span>
+                <span style="color:#789;white-space:nowrap;" title="The original mission, in its current order, as ONE mission on this battery.">now ${n.flights.length} · ${k(n.totalFt)}</span>
+            </label>`;
+        };
+        const plan = st.plans[st.battery];
+        const taken = new Set(((mcv.data && mcv.data.missions) || []).map(m => String((m && m.name) || '').trim().toLowerCase()));
+        const ent = mcv.data.ent;
+        const flagsBy = plan.sides.map(o => mbStepFlags(hsStepsFor(st, o), ent));
+        const sideRows = plan.sides.map((o, si) => {
+            const sim = plan.sims[si];
+            const steps = o.reduce((a, i) => a + st.parsed.shots[i].steps.length, 0);
+            const far = o.reduce((a, i) => Math.max(a, st.model.Db[i]), 0);
+            const worst = sim.flights.reduce((a, f) => Math.min(a, f.reservePct), 100);
+            return `<div style="border:1px solid ${HS_COLS[si]}55;border-radius:5px;padding:5px 7px;margin-top:5px;">
+                <div style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:${HS_COLS[si]};flex:none;"></span>
+                    <input data-hs-name="${si}" value="${escapeHtml(st.names[si])}" style="flex:1;min-width:0;background:#0e1218;color:#e6e6e6;border:1px solid #2a3340;border-radius:3px;font-size:11px;padding:2px 4px;"></div>
+                <div data-hs-namewarn="${si}" style="color:#ff9800;font-size:10px;"></div>
+                <div style="color:#9ad;margin-top:3px;">${o.length} shots · ${steps} steps · <b style="color:#e6e6e6;">${sim.flights.length} flight${sim.flights.length === 1 ? '' : 's'}</b> · ${k(sim.totalFt)} · farthest ${k(far)} · lowest reserve ${worst}%${sim.tight.length ? ` · <span style="color:#ff8a8a;">⚠ ${sim.tight.length} out of reach</span>` : ''}${flagsBy[si].length ? ` · <span style="color:#ff8a8a;">🚩 ${flagsBy[si].length}</span>` : ''}</div>
+                ${flagsBy[si].length ? `<div style="max-height:90px;overflow:auto;margin-top:3px;">${mbStepFlagRows(flagsBy[si], { indent: 2 })}</div>` : ''}
+            </div>`;
+        }).join('');
+        const ps = st.parsed, notes = [];
+        if (ps.oddShots) notes.push(`⚠ ${ps.oddShots} shot(s) carry a different set of camera / wait steps than the rest (${ps.patterns} patterns). A mode change that was meant to last across several shots can land out of order — check both missions.`);
+        if (st.model.off) notes.push(`⚠ ${st.model.off} leg(s) had no legal route and were measured straight-line ×1.25.`);
+        if (st.keepTransit && ps.trailing) notes.push(`${ps.trailing} transit nav(s) at the very end had no shot after them and were left out.`);
+        notes.push('NFZs are not routed around here — the 🚩 count is steps sitting inside one.');
+        body.innerHTML = `
+            <div style="color:#789;font-size:10px;text-transform:uppercase;letter-spacing:0.04em;">Battery — both solved, pick one</div>
+            ${batRow('tattu', 'Tattu')}${batRow('tulip', 'Tulip')}
+            <div style="color:#789;margin-top:4px;">Best of ${plan.tried} cuts · cut line ${plan.deg}° · ${plan.pct}% / ${100 - plan.pct}% of the steps${st.model.bases > 1 ? ' · distances from the closest base to the whole mission' : ''}</div>
+            ${sideRows}
+            <div style="color:#789;margin-top:5px;">Map: solid = route · dashed = to / from base · white-ringed dot = first shot of a flight · yellow ring = base</div>
+            ${ps.transit ? `<label style="display:flex;align-items:flex-start;gap:6px;margin-top:6px;color:#ffb74d;cursor:pointer;"><input type="checkbox" data-hs-transit ${st.keepTransit ? 'checked' : ''} style="margin:1px 0 0;"><span>${ps.transit} nav(s) have no steps after them (transit waypoints from the old order). Left out by default — tick to keep each one in front of the shot that followed it.</span></label>` : ''}
+            ${ps.lead.length ? `<label style="display:flex;align-items:flex-start;gap:6px;margin-top:6px;color:#ffb74d;cursor:pointer;"><input type="checkbox" data-hs-lead ${st.keepLead ? 'checked' : ''} style="margin:1px 0 0;"><span>${ps.lead.length} step(s) sit between takeoff and the first nav — <b>${escapeHtml(ps.lead.map(s => srmLabel(s)).join(', '))}</b>. Copied to the front of both missions (untick to drop).</span></label>` : ''}
+            <div style="color:#789;margin-top:6px;font-size:10px;">${notes.map(escapeHtml).join('<br>')}</div>`;
+        mbWireStepFlagJumps(body);
+        const checkNames = () => {
+            let ok = true;
+            const vals = [0, 1].map(si => (body.querySelector(`[data-hs-name="${si}"]`).value || '').trim());
+            vals.forEach((v, si) => {
+                st.names[si] = v;
+                const why = !v ? 'name is empty' : (missionNameIssue(v) || (taken.has(v.toLowerCase()) ? 'a mission with this name already exists' : (si === 1 && v.toLowerCase() === vals[0].toLowerCase() ? 'same name as the first one' : '')));
+                body.querySelector(`[data-hs-namewarn="${si}"]`).textContent = why || '';
+                if (why) ok = false;
+            });
+            goBtn.disabled = hs.busy || !ok;
+            return ok;
+        };
+        body.querySelectorAll('[data-hs-name]').forEach(inp => { inp.oninput = checkNames; });
+        body.querySelectorAll('[data-hs-bat]').forEach(r => { r.onchange = () => { if (r.checked) { st.battery = r.getAttribute('data-hs-bat'); hsRender(); } }; });
+        const tr = body.querySelector('[data-hs-transit]');
+        if (tr) tr.onchange = () => hsRun(st.mission, tr.checked);
+        const ld = body.querySelector('[data-hs-lead]');
+        if (ld) ld.onchange = () => { st.keepLead = ld.checked; hsRender(); };
+        statusEl.textContent = '';
+        checkNames();
+        hsDraw();
+    }
+
+    async function hsCommit() {
+        const st = hs.state, p = document.getElementById(HS_PANEL_ID);
+        if (!st || !p || hs.busy) return;
+        const ctx = findMissionAppCtx();
+        if (!ctx || typeof ctx.saveApp !== 'function') { showToast('½ Mission context not found — be on the Mission Bank page.', '#ff5252', 4500); return; }
+        const statusEl = p.querySelector('[data-hs-status]'), goBtn = p.querySelector('[data-hs-go]');
+        const plan = st.plans[st.battery], names = st.names.slice();
+        const jobs = plan.sides.map((o, si) => ({ name: names[si], instructions: hsStepsFor(st, o), shots: o.length }));
+        // hard count rail: every shot of the original lands in exactly one of the two
+        const placed = plan.sides[0].length + plan.sides[1].length;
+        if (placed !== st.parsed.shots.length || new Set(plan.sides[0].concat(plan.sides[1])).size !== placed) {
+            console.error(`${TAG} [½] shot count mismatch — ${placed} placed vs ${st.parsed.shots.length} parsed; nothing created`);
+            showToast('½ Internal check failed (shot count) — nothing created. See console.', '#ff5252', 6000);
+            return;
+        }
+        hs.busy = true; goBtn.disabled = true;
+        let ok = 0;
+        const failed = [];
+        renameSuppressAutoAgl++;
+        try {
+            for (let i = 0; i < jobs.length; i++) {
+                const j = jobs[i];
+                statusEl.textContent = `Creating ${i + 1}/2 — ${j.name}…`;
+                try {
+                    await ctx.saveApp({ id: null, type: 1, instructions: j.instructions, data_report_object_arr: [] }, j.name);
+                    ok++;
+                } catch (e) { failed.push(j.name); console.warn(`${TAG} [½] create failed "${j.name}"`, e); }
+            }
+        } finally { renameSuppressAutoAgl--; hs.busy = false; }
+        const refreshed = ok ? refreshMissionList() : false;
+        console.log(`${TAG} [½] split "${st.mission.name}" (${st.battery}) → ${ok} created${failed.length ? `, FAILED: ${failed.join(', ')}` : ''}`);
+        if (failed.length) {
+            statusEl.textContent = `Created ${ok} of 2 — failed: ${failed.join(', ')} (see console).`;
+            showToast(`½ Created ${ok} of 2 — "${failed.join('", "')}" failed (see console). The original is untouched.`, '#ff5252', 9000);
+            goBtn.disabled = false;
+            return;
+        }
+        showToast(`½ Created "${names[0]}" and "${names[1]}".${refreshed ? '' : ' Reload the list to see them.'} The original is untouched.`, '#5fff5f', 8000);
+        hsClose();
+    }
+
     // ── 🪄 STEP OPTIMIZER (feature #244, v2.66) ────────────────────────────
     // Reorders the steps INSIDE a macro for the shortest legal route — the
     // granular layer under ♻/⇅ (which only move whole pad blocks). Decoded
