@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.510
+// @version      4.511
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.510';
+    const SCRIPT_VERSION = '4.511';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -8165,6 +8165,7 @@
     const TER_ENABLE_DEFAULTS = {
         median: true,     // 3×3 median despeckle before banding
         floorP95: false,  // floor ref = P95 elevation instead of true max
+        simple: true,     // v4.511: panel opens in Simple view (the answer only); Advanced = every knob + NFZ candidates + Build
         deleteOldFfz: true, // Build: delete pre-existing FFZs after the new set verifies
         deleteOldFp: true,  // Build: delete pre-existing flight paths after the new set verifies
         absorbBumps: true,  // Build: bump islands holding assets are absorbed (parent floor rises) instead of becoming keyholed islands
@@ -8978,10 +8979,16 @@
             const hiFt = terCellFt(st.ext.site.hi), loFt = terCellFt(st.ext.site.lo);
             const diff = hiFt - loFt;
             const levels = new Set(seg.regions.map(r => r.band)).size;
-            const need = diff <= th.deltaFt
-                ? `<strong style="color:#7dffa0">${diff} ft is within your ${th.deltaFt} ft limit → 1 FFZ covers it.</strong>`
-                : `<strong style="color:#ffe14d">${diff} ft is more than your ${th.deltaFt} ft limit (Δ) → ${levels} FFZ height${levels === 1 ? '' : 's'} needed.</strong>`
-                    + ` The map is split into ${seg.order.length} colored area${seg.order.length === 1 ? '' : 's'}; each one is one FFZ.`;
+            const nReg = seg.order.length;
+            const need = terEnabled.simple
+                ? (nReg === 1
+                    ? `<strong style="color:#7dffa0;font-size:13px;">✔ ONE FFZ covers this whole area.</strong>`
+                    : `<strong style="color:#ffe14d;font-size:13px;">✖ One FFZ is not enough → you need ${nReg} FFZs.</strong>`
+                        + `<br>The ground differs by ${diff} ft and your limit is ${th.deltaFt} ft. Each colored area on the map is one FFZ, listed below.`)
+                : (diff <= th.deltaFt
+                    ? `<strong style="color:#7dffa0">${diff} ft is within your ${th.deltaFt} ft limit → 1 FFZ covers it.</strong>`
+                    : `<strong style="color:#ffe14d">${diff} ft is more than your ${th.deltaFt} ft limit (Δ) → ${levels} FFZ height${levels === 1 ? '' : 's'} needed.</strong>`
+                        + ` The map is split into ${nReg} colored area${nReg === 1 ? '' : 's'}; each one is one FFZ.`);
             answerBox = `<div style="border:1px solid rgba(201,166,255,0.45);border-radius:6px;padding:6px 8px;margin-bottom:8px;background:rgba(201,166,255,0.07);line-height:1.7;">`
                 + `Highest ground: ${jumpChip('s:hi', `▲ ${hiFt.toLocaleString()} ft`, '#d32f2f')} &nbsp; Lowest ground: ${jumpChip('s:lo', `▼ ${loFt.toLocaleString()} ft`, '#1565c0')} &nbsp; Difference: <strong>${diff} ft</strong>`
                 + `<br>${need}`
@@ -8995,6 +9002,28 @@
             const chip = `<span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:rgb(${c[0]},${c[1]},${c[2]});border:1px solid rgba(0,0,0,0.6);vertical-align:-1px;"></span>`;
             const flags = rg.flags.length ? `<br><span style="color:#ffb020;padding-left:18px;">⚠ ${esc(rg.flags.join(' · '))}</span>` : '';
             const vd = terVerdict(rg, th);
+            if (terEnabled.simple) {
+                const ex = st.ext && st.ext.reg[gi];
+                const rLo = ex && ex.lo >= 0 ? terCellFt(ex.lo) : Math.round(rg.minFt);
+                const rHi = ex && ex.hi >= 0 ? terCellFt(ex.hi) : Math.round(rg.maxFt);
+                const rDiff = rHi - rLo;
+                const lowHigh = ex && ex.hi >= 0
+                    ? `lowest ${jumpChip(`${gi}:lo`, `▼ ${rLo.toLocaleString()} ft`, '#1e5fb3')} highest ${jumpChip(`${gi}:hi`, `▲ ${rHi.toLocaleString()} ft`, '#b3261e')}`
+                    : `ground ${terRange(rg.minFt, rg.maxFt)} ft`;
+                const body = vd.ok
+                    ? `<br><span style="padding-left:18px;"><strong style="color:#7dffa0">Set this FFZ: min altitude ${rg.floorMSL.toLocaleString()} ft MSL · max altitude ${rg.ceilMSL.toLocaleString()} ft MSL</strong></span>`
+                        + `<br><span style="padding-left:18px;opacity:0.8;">${rg.floorMSL.toLocaleString()} = highest spot (${rHi.toLocaleString()}) + ${th.minAglFt} ft · ${rg.ceilMSL.toLocaleString()} = lowest spot (${rLo.toLocaleString()}) + ${th.maxAglFt} ft</span>`
+                    : `<br><span style="padding-left:18px;"><strong style="color:#ff7a6b">✖ ${esc(vd.head)}</strong></span>`
+                        + vd.lines.map((l, li) => `<br><span style="padding-left:18px;${li >= 3 ? 'color:#ffe14d;' : 'opacity:0.85;'}">${esc(l)}</span>`).join('');
+                const over = (vd.ok && rDiff > th.deltaFt)
+                    ? `<br><span style="padding-left:18px;color:#ffb020;">⚠ ${rDiff} ft apart is over your ${th.deltaFt} ft limit. ${rg.pctInBand.toFixed(1)}% of this area is within ${th.deltaFt} ft; the rest is small bumps or pits (the pins show where). The min altitude still clears the highest one by ${th.minAglFt} ft.</span>`
+                    : '';
+                rows.push(`<div data-ter-jump="${gi}" title="Click to view on map" style="margin:8px 0;line-height:1.5;cursor:pointer;" onmouseover="this.style.background='rgba(201,166,255,0.10)'" onmouseout="this.style.background=''">`
+                    + `${chip} <strong style="color:#c9a6ff">${rg.name}</strong>`
+                    + ` · <strong>${rg.acres < 10 ? rg.acres.toFixed(1) : Math.round(rg.acres).toLocaleString()} ac</strong>`
+                    + ` · ${lowHigh} · <strong>${rDiff} ft apart</strong>${body}${over}</div>`);
+                return;
+            }
             const outliers = rg.pctInBand >= 99.95 ? ''
                 : ` <span style="opacity:0.6;" title="The region was grouped around this ${th.deltaFt} ft slice of ground. The rest are small bumps / pits absorbed into it (see NFZ candidates).">(${rg.pctInBand.toFixed(1)}% within ${terRange(rg.bandLo, rg.bandHi)})</span>`;
             const verdict = vd.ok
@@ -9029,10 +9058,17 @@
                 <span style="color:#c9a6ff;font-weight:700;">⛰ Terrain Profiler</span>
                 <span style="opacity:0.7;">${esc(st.siteLabel)}</span>
                 <span style="flex:1"></span>
+                <button data-ter-view title="${terEnabled.simple ? 'Show every setting, NFZ candidates and the Build section' : 'Back to the short answer'}" style="background:none;border:1px solid rgba(201,166,255,0.4);color:#c9a6ff;border-radius:5px;padding:2px 8px;cursor:pointer;">${terEnabled.simple ? 'Advanced ▸' : '◂ Simple'}</button>
                 <button data-ter-copy style="background:none;border:1px solid rgba(201,166,255,0.4);color:#c9a6ff;border-radius:5px;padding:2px 8px;cursor:pointer;">Copy report</button>
                 <button data-ter-close style="background:none;border:none;color:#dfe9f0;font-size:15px;cursor:pointer;">✕</button>
             </div>
             <div style="padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;border-bottom:1px solid rgba(201,166,255,0.18);align-items:center;">
+                ${terEnabled.simple ? `
+                ${num('minAglFt', 'Fly at least', th.minAglFt, 5, 'Minimum height above the ground (AGL). FFZ min altitude = highest ground + this')}
+                ${num('maxAglFt', 'and at most', th.maxAglFt, 5, 'Maximum height above the ground (AGL). FFZ max altitude = lowest ground + this')}
+                <span>ft above ground</span>
+                ${num('deltaFt', 'Max ground difference in one FFZ', th.deltaFt, 5, 'If the highest and lowest ground are further apart than this, the area is split into more FFZs')}
+                <span>ft</span>` : `
                 ${num('minAglFt', 'AGL min', th.minAglFt, 5, 'Target AGL floor — region floor = highest ground + this')}
                 ${num('maxAglFt', 'max', th.maxAglFt, 5, 'Target AGL ceiling — region ceiling = lowest ground + this')}
                 ${num('deltaFt', 'Δ', th.deltaFt, 5, 'Max terrain relief allowed inside one region (ft)')}
@@ -9041,7 +9077,7 @@
                 ${num('absorbAc', 'absorb&lt;', th.absorbAc, 0.5, 'Islands below this acreage absorb silently')}
                 ${num('nfzMaxAc', 'NFZ≤', th.nfzMaxAc, 0.5, 'Absorbed islands up to this acreage become NFZ candidates')}
                 ${chk('median', 'despeckle', terEnabled.median, '3×3 median filter before banding')}
-                ${chk('floorP95', 'P95 floor', terEnabled.floorP95, 'Floor from the 95th-percentile elevation instead of the true max')}
+                ${chk('floorP95', 'P95 floor', terEnabled.floorP95, 'Floor from the 95th-percentile elevation instead of the true max')}`}
                 <label title="Profiled area — what part of the map gets analyzed" style="display:flex;align-items:center;gap:4px;">area
                     <select data-ter-mask style="background:#0d131d;color:#dfe9f0;border:1px solid rgba(201,166,255,0.35);border-radius:4px;padding:2px 4px;font:inherit;">
                         ${[['hull', 'Site hull'], ['assets', 'Inside assets only'], ['ffz-fp', 'FFZ + FP corridors'], ['ffz', 'FFZs only'], ['rect', 'Rectangle']].map(o =>
@@ -9051,6 +9087,7 @@
             </div>
             <div style="padding:8px 12px;overflow-y:auto;">
                 ${answerBox}
+                ${terEnabled.simple ? `${rows.join('')}<div style="opacity:0.6;margin-top:8px;">Advanced ▸ shows the other settings, NFZ candidates and the Build section.</div>` : `
                 <div style="margin-bottom:4px;opacity:0.8;">Relief <strong>${Math.round(seg.mnFt).toLocaleString()}–${Math.round(seg.mxFt).toLocaleString()} ft</strong>
                     (${Math.round(seg.mxFt - seg.mnFt)} ft) → <strong style="color:#c9a6ff">${seg.order.length} region${seg.order.length === 1 ? '' : 's'}</strong>
                     · <span style="color:#ff35d0">${seg.nfzCands.length} NFZ candidate${seg.nfzCands.length === 1 ? '' : 's'}</span>
@@ -9059,11 +9096,17 @@
                 <div style="color:#c9a6ff;font-weight:600;margin:8px 0 4px;border-bottom:1px solid rgba(201,166,255,0.25);padding-bottom:2px;">Regions (largest first — proposed FFZ splits)</div>
                 ${rows.join('')}
                 ${cands.length ? `<div style="color:#ff35d0;font-weight:600;margin:10px 0 4px;border-bottom:1px solid rgba(255,53,208,0.3);padding-bottom:2px;">NFZ candidates (outliers to fence off, not split on)</div>${cands.join('')}` : ''}
-                ${terBSectionHtml()}
+                ${terBSectionHtml()}`}
             </div>`;
         wrap.addEventListener('click', (e) => {
             if (terBHandleClick(e, wrap)) return;
             if (e.target.closest('[data-ter-close]')) { terClosePanel(); return; }
+            if (e.target.closest('[data-ter-view]')) {
+                terEnabled.simple = !terEnabled.simple;
+                saveTerEnabled();
+                terRenderPanel();
+                return;
+            }
             if (e.target.closest('[data-ter-copy]')) {
                 navigator.clipboard.writeText(terBuildReport()).then(
                     () => showToast('Terrain report copied'),

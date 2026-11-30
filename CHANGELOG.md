@@ -1,3 +1,9 @@
+## 2026-11-29 — 🧰 Site Setup Tools latest v4.511 (latest only) — ⛰ Terrain Profiler: Simple view
+
+- **The panel now opens in Simple view.** It answers one question: does one FFZ cover this area, or how many do you need? It shows the highest and lowest ground, then one line per FFZ with its lowest spot, highest spot, and the min and max altitude to set.
+- Three settings only: fly at least / at most this many feet above ground, and the max ground difference allowed in one FFZ.
+- **Advanced ▸** in the header brings back every setting, NFZ candidates and the Build section.
+
 ## 2026-11-29 — 🧰 Site Setup Tools latest v4.510 (latest only) — ⛰ Terrain Profiler: highest and lowest ground, pinned on the map
 
 - **The panel now opens with the answer:** highest ground, lowest ground, the difference, and how many FFZ heights that needs at your Δ limit.
