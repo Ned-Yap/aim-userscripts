@@ -1,3 +1,8 @@
+## 2026-12-01 — 🌐 AIM Fleet Tools latest v1.06 (latest only) — ⏱ Hours & Cycle: per-base monthly hours moved to the top
+
+- The **flight hours by base, per month** table (feature #346) now sits right under the totals in the panel, with every base side by side. No site row to open and no list to scroll.
+- In the ⬇ HTML report it is the second card, right after the totals.
+
 ## 2026-12-01 — 🌐 AIM Fleet Tools latest v1.05 (latest only) — ⏱ Hours & Cycle: flight hours per base, per month
 
 - **New: flight hours for each base in each calendar month** (feature #346), for sites whose mission names say "Base N". Open a site row in ⏱ Hours & Cycle to see the last 6 months; the ⬇ HTML report lists all 18, newest first.
