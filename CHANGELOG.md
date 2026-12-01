@@ -1,3 +1,13 @@
+## 2026-12-01 — 🔎 AIM Mission Logs ⭐PROD v0.97 (was v0.9) — ⬇ Report, 🚨 incident review, 🔎 AIM on the Mission Log
+
+- **⬇ Report** — saves the analysis on screen as one HTML file, charts included. It opens anywhere with no login, so it can be sent to someone without the dashboard. (#347)
+- **🚨 Possible incident card** — shows when a flight did not end normally. **Run incident review** reads the flight controller's own log for the first abnormal moment (outside-force stop, jolts, loss of control, motor stall, hard impact, parachute command) and draws a "Where it happened" map: the flown track around the event, the numbered moments, and the site's flight paths, FFZs and NFZs. (#348)
+- **⬇ Logs** — saves the mission's app-log archive.
+- **Now on a site's Mission Log and on Mission Playback** — 🔎 AIM on every Mission Log row, 🔎 Logs on Playback with the mission prefilled. The tool stays hidden on other site pages, and the Control Panel switch for Mission Logs now turns the buttons on and off.
+- **Direct link** — `/dashboard/?aim-ml=<mission id>` opens the panel on that mission.
+- Fixes: no floating button over Percepto's own buttons on the Mission Log; the last Mission Log row scrolls clear of the ROC Request button.
+- Update via Tampermonkey dashboard → Check for userscript updates.
+
 ## 2026-12-01 — 🌐 AIM Fleet Tools latest v1.06 (latest only) — ⏱ Hours & Cycle: per-base monthly hours moved to the top
 
 - The **flight hours by base, per month** table (feature #346) now sits right under the totals in the panel, with every base side by side. No site row to open and no list to scroll.
