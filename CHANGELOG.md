@@ -1,3 +1,9 @@
+## 2026-12-01 — 🌐 AIM Fleet Tools latest v1.05 (latest only) — ⏱ Hours & Cycle: flight hours per base, per month
+
+- **New: flight hours for each base in each calendar month** (feature #346), for sites whose mission names say "Base N". Open a site row in ⏱ Hours & Cycle to see the last 6 months; the ⬇ HTML report lists all 18, newest first.
+- Flights with no base in the mission name (Jump To Alert, tests) are shown in their own "no base" column, so each month still adds up to the site total.
+- The month in progress is marked "so far" / "to date".
+
 ## 2026-11-30 — 🧩 Mission Bank Tools latest v3.134 (latest only) — ½ Split a mission in 2
 
 - **New: ½ Split in 2** (🧩 Macro coverage → the **½ Split in 2** button at the top, or **½** on a macro row). For sites without pads — big open FFZs and one mission that goes all around the site.
