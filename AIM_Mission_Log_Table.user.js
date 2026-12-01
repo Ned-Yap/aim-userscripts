@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         AIM Mission Log Table
 // @namespace    http://tampermonkey.net/
-// @version      1.8
+// @version      1.9
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Mission_Log_Table.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Mission_Log_Table.user.js
-// @description  Makes the Mission Log table's columns drag-to-reorder and drag-edge-to-resize. Layout persists in localStorage and is continuously re-applied over Percepto's React re-renders. Shift+double-click any header resets. Also adds a per-row 📥 button that downloads that mission's drone flight path (LAT/LNG/ALT) as a 3D KML — path + time-animated track + a labeled waypoint every 10% (alt m/ft, AGL, speed, heading, battery, local time) + a flight summary. No hotkeys.
+// @description  v1.9: now also works in Lite mode (regs / pilots) — there it only does work on a site's Mission Log page and stays idle everywhere else. Makes the Mission Log table's columns drag-to-reorder and drag-edge-to-resize. Layout persists in localStorage and is continuously re-applied over Percepto's React re-renders. Shift+double-click any header resets. Also adds a per-row 📥 button that downloads that mission's drone flight path (LAT/LNG/ALT) as a 3D KML — path + time-animated track + a labeled waypoint every 10% (alt m/ft, AGL, speed, heading, battery, local time) + a flight summary. No hotkeys.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -44,18 +44,15 @@
 (function() {
     'use strict';
 
-    // --- AIM Pilot mode guard: stay fully inert when a pilot/regulator has
-    // turned on Pilot mode in the Control Panel (shared localStorage flag). No
-    // observers/intervals/DOM injection start past this point. Toggling Pilot
-    // mode reloads the page, so this re-evaluates cleanly each load. (This
-    // script runs a document-wide MutationObserver + 1.5s interval — exactly
-    // the flight-map work a pilot must not carry.) ---
-    try {
-        if (localStorage.getItem('aim-mode') !== 'full') {
-            console.log('[AIM MLOG] Lite mode — CSM tool inert, init skipped.');
-            return;
-        }
-    } catch (e) {}
+    // --- Lite mode (v1.9): this tool is read-only (column layout + a GET-only
+    // KML download), so regs / pilots may use it. What a pilot must not carry
+    // is the document-wide MutationObserver on the flight map — so in Lite the
+    // observer + the 1.5 s pass only run while the tab is on a site's Mission
+    // Log page, and are disconnected everywhere else. Full mode is unchanged
+    // (always on). Toggling the mode reloads the page, so this is read once. ---
+    let LITE = true;
+    try { LITE = localStorage.getItem('aim-mode') !== 'full'; }
+    catch (e) { console.warn('[AIM MLOG] could not read aim-mode — treating as Lite:', e); }
 
     const CONTEXT = window === window.top ? 'TOP' : 'IFRAME';
     const TAG = `[AIM MLOG ${CONTEXT}]`;
@@ -746,16 +743,42 @@ ${pinPlacemarks}
         });
     }
 
+    // The Mission Log route lives on the TOP window's hash; an iframe copy of
+    // this script reads it through window.top (same origin).
+    const MISSION_LOG_RX = /#\/site\/\d+\/mission-log/;
+    function onMissionLogRoute() {
+        let h = '';
+        try { h = window.top.location.hash || ''; }
+        catch (e) { h = location.hash || ''; }   // top not readable — fall back to this frame's own hash
+        return MISSION_LOG_RX.test(h);
+    }
+
     function init() {
-        console.log(`${TAG} init`);
+        console.log(`${TAG} init${LITE ? ' (Lite mode — active on the Mission Log page only)' : ''}`);
         injectStyle();
-        schedulePass();
 
         const obs = new MutationObserver(schedulePass);
-        obs.observe(document.documentElement, { childList: true, subtree: true });
-
-        // Backup for renders that reset col widths without a childList change.
-        setInterval(schedulePass, 1500);
+        let observing = false;
+        // Full mode: always on (as before). Lite: only on the Mission Log page.
+        function sync() {
+            let want = true;
+            try { want = !LITE || onMissionLogRoute(); }
+            catch (e) { console.error(`${TAG} route check failed — staying idle this tick:`, e); want = false; }
+            if (want && !observing) {
+                obs.observe(document.documentElement, { childList: true, subtree: true });
+                observing = true;
+                if (LITE) console.log(`${TAG} Mission Log page — active`);
+            } else if (!want && observing) {
+                obs.disconnect();
+                observing = false;
+                console.log(`${TAG} left the Mission Log page — idle`);
+            }
+            // Also the backup for renders that reset col widths without a childList change.
+            if (want) schedulePass();
+        }
+        sync();
+        setInterval(sync, 1500);
+        window.addEventListener('hashchange', sync);
 
         console.log(`${TAG} ready`);
     }

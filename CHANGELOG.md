@@ -1,3 +1,9 @@
+## 2026-12-01 — 📋 AIM Mission Log Table ⭐PROD v1.9 (was v1.8) — now works in Lite mode
+
+- **Regs and pilots can use it.** Column drag-to-reorder / resize and the per-row 📥 flight-path KML download used to switch off for anyone not in Full mode. They now work in Lite too. The tool only reads; it changes nothing on the site.
+- In Lite it only does work on a site's Mission Log page and stays idle on every other page, so it adds nothing to the flight map. Full mode behaves as before.
+- Update via Tampermonkey dashboard → Check for userscript updates, then hard-refresh.
+
 ## 2026-12-01 — 🔎 AIM Mission Logs ⭐PROD v0.97 (was v0.9) — ⬇ Report, 🚨 incident review, 🔎 AIM on the Mission Log
 
 - **⬇ Report** — saves the analysis on screen as one HTML file, charts included. It opens anywhere with no login, so it can be sent to someone without the dashboard. (#347)
