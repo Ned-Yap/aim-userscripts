@@ -4,7 +4,7 @@
 // @version      0.98
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Logs.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Logs.user.js
-// @description  v0.98: when Percepto refuses a request the message now shows Percepto's own reason next to the HTTP code; requests are sent with the same Accept header as Percepto's own Download AppLog. v0.97: on a site's Mission Log the table can scroll its last row clear of the floating ROC Request button. v0.96: no floating 🔎 Logs button on a site's Mission Log (it covered Percepto's own buttons; every row has 🔎 AIM). v0.95: incident review gets a “Where it happened” map — the flown track around the event, the numbered moments, and the site's flight paths, FFZs and NFZs from the archive. v0.94: 🚨 Possible incident card (shows when the flight did not end normally) + Run incident review — reads the flight controller's own log for the first abnormal moment (outside-force stop, jolts, loss of control, motor stall, hard impact, parachute command). ⬇ Logs — save the app-log archive. v0.93: also on a site's Mission Log (🔎 AIM on every row) and on Mission Playback (🔎 Logs, mission prefilled). v0.92: ⬇ Report — saves the analysis on screen as one self-contained HTML file (charts included as pictures; opens anywhere, no login). v0.91: deep link — /dashboard/?aim-ml=<mission id> opens the panel and analyzes that mission (used by the Fleet Tools ⚙ ESC Sweep rows). v0.9: ⚙ Motors / ESC card — reads the ESC telemetry log + the main drone log and says whether the drone's critical_current_rpm_ratio alert was a false positive (motor-controller readings arriving under 3 per second) or real; interactive per-ESC charts (drag to zoom all, double-click to reset, hover for values, switch the top chart between ratio / rpm / current / throttle / voltage / temperatures), editable thresholds, stretch table, per-ESC stats, Sheets copy. v0.8: Signal KML points, pins and track sit at the drone's flown altitude (absolute MSL, extruded to the ground) instead of clamped to the ground. v0.7: names the CARRIER from the LTE bands the modem camped on (B13 = Verizon-only spectrum, B14/B17/B29/B30 = AT&T, B71/B41/B25/B26 = T-Mobile; shared bands prove nothing); every outage, handover and the worst-signal sample now carries the drone's position at that moment (click 📍 to copy lat,lng — paste into Map Nav 🧭); 📍 Signal KML button exports the flown track with each signal sample colored Good/Fair/Weak/Edge plus outage and handover pins (open in Google Earth or Fleet Tools → KML Layers) to see WHERE the link was bad. v0.6: outage detection now also uses 100%-loss ping runs, IP-lease loss (udhcpc deconfigured→bound) and LTE-manager restarts — a reconnect the TCP checks never saw (238589) was reported as 'dropped 0 times' in red; outages are tagged before takeoff / in flight / after landing and the Simple card downgrades a drop that happened on the base to amber. v0.5: Simple / Advanced view toggle (remembered) — Simple is plain English for pilots and customers: one bold bottom line per card + bullets (signal as bars, response time, packet loss, blips, tower hopping, what to do) with the full technical card under 'Technical details ▸'. v0.4: reads the older EM7565 modem's status fields (RSRP_(dBm) / PCC_RxM_RSSI / Tx_Power) — v0.3 saw no RSRP and flagged a false 33-min outage; a sample is lost only with no band / stuck handover / no cell+no RSRP; isolated 10 s TCP blips = amber POOR link (loss %, avg/worst rtt) not red; unknown formats raise a ⚠ with lte.rawSample; mission duration is ms. v0.3: LTE card gains an Outages line (each loss window with start → recovery and duration, from no-cell / stuck-handover samples and failing TCP checks) and a Coverage line (median RSRP, % weak / very weak / no cell); dropped verdict names the outages. v0.2: row 🔎 anchors on the dashboard's own Get App Logs control (not table structure); prefill from the FILTER box or the single visible row only; server reply shown when a mission has no archive. Pull a mission's log archives straight from the Mission Dashboard (no download → unzip → hunt) and extract what matters: LTE link health (modem registration, TCP/ping checks, signal, cell handovers, RTK-stream gaps), mission event timeline (stages, aborts, go-to-base), DAA aircraft with closest approach to the drone, warnings/errors by process. v0.1 (#286): POC on percepto.app/dashboard — 🔎 per mission row + floating launcher; engine (fetch → gunzip → untar → extractors) is self-contained for the later Fleet Tools site/date sweep.
+// @description  v0.98: on a site's Mission Log the logs are requested the same way as Percepto's own ⋯ → Download AppLog (from the Mission Log page itself, not the dashboard way); when Percepto refuses a request the message shows Percepto's own reason next to the HTTP code. v0.97: on a site's Mission Log the table can scroll its last row clear of the floating ROC Request button. v0.96: no floating 🔎 Logs button on a site's Mission Log (it covered Percepto's own buttons; every row has 🔎 AIM). v0.95: incident review gets a “Where it happened” map — the flown track around the event, the numbered moments, and the site's flight paths, FFZs and NFZs from the archive. v0.94: 🚨 Possible incident card (shows when the flight did not end normally) + Run incident review — reads the flight controller's own log for the first abnormal moment (outside-force stop, jolts, loss of control, motor stall, hard impact, parachute command). ⬇ Logs — save the app-log archive. v0.93: also on a site's Mission Log (🔎 AIM on every row) and on Mission Playback (🔎 Logs, mission prefilled). v0.92: ⬇ Report — saves the analysis on screen as one self-contained HTML file (charts included as pictures; opens anywhere, no login). v0.91: deep link — /dashboard/?aim-ml=<mission id> opens the panel and analyzes that mission (used by the Fleet Tools ⚙ ESC Sweep rows). v0.9: ⚙ Motors / ESC card — reads the ESC telemetry log + the main drone log and says whether the drone's critical_current_rpm_ratio alert was a false positive (motor-controller readings arriving under 3 per second) or real; interactive per-ESC charts (drag to zoom all, double-click to reset, hover for values, switch the top chart between ratio / rpm / current / throttle / voltage / temperatures), editable thresholds, stretch table, per-ESC stats, Sheets copy. v0.8: Signal KML points, pins and track sit at the drone's flown altitude (absolute MSL, extruded to the ground) instead of clamped to the ground. v0.7: names the CARRIER from the LTE bands the modem camped on (B13 = Verizon-only spectrum, B14/B17/B29/B30 = AT&T, B71/B41/B25/B26 = T-Mobile; shared bands prove nothing); every outage, handover and the worst-signal sample now carries the drone's position at that moment (click 📍 to copy lat,lng — paste into Map Nav 🧭); 📍 Signal KML button exports the flown track with each signal sample colored Good/Fair/Weak/Edge plus outage and handover pins (open in Google Earth or Fleet Tools → KML Layers) to see WHERE the link was bad. v0.6: outage detection now also uses 100%-loss ping runs, IP-lease loss (udhcpc deconfigured→bound) and LTE-manager restarts — a reconnect the TCP checks never saw (238589) was reported as 'dropped 0 times' in red; outages are tagged before takeoff / in flight / after landing and the Simple card downgrades a drop that happened on the base to amber. v0.5: Simple / Advanced view toggle (remembered) — Simple is plain English for pilots and customers: one bold bottom line per card + bullets (signal as bars, response time, packet loss, blips, tower hopping, what to do) with the full technical card under 'Technical details ▸'. v0.4: reads the older EM7565 modem's status fields (RSRP_(dBm) / PCC_RxM_RSSI / Tx_Power) — v0.3 saw no RSRP and flagged a false 33-min outage; a sample is lost only with no band / stuck handover / no cell+no RSRP; isolated 10 s TCP blips = amber POOR link (loss %, avg/worst rtt) not red; unknown formats raise a ⚠ with lte.rawSample; mission duration is ms. v0.3: LTE card gains an Outages line (each loss window with start → recovery and duration, from no-cell / stuck-handover samples and failing TCP checks) and a Coverage line (median RSRP, % weak / very weak / no cell); dropped verdict names the outages. v0.2: row 🔎 anchors on the dashboard's own Get App Logs control (not table structure); prefill from the FILTER box or the single visible row only; server reply shown when a mission has no archive. Pull a mission's log archives straight from the Mission Dashboard (no download → unzip → hunt) and extract what matters: LTE link health (modem registration, TCP/ping checks, signal, cell handovers, RTK-stream gaps), mission event timeline (stages, aborts, go-to-base), DAA aircraft with closest approach to the drone, warnings/errors by process. v0.1 (#286): POC on percepto.app/dashboard — 🔎 per mission row + floating launcher; engine (fetch → gunzip → untar → extractors) is self-contained for the later Fleet Tools site/date sweep.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -66,23 +66,58 @@
         return fetch(url, Object.assign({}, init, { signal: ctl.signal })).finally(() => clearTimeout(t));
     }
 
-    async function mlGetJson(path, ms) {
-        // v0.98 — same Accept header as Percepto's own "Download AppLog" (recon 2026-12-03), so our request is the one the server already serves
-        const resp = await mlFetchWithTimeout(path, { credentials: 'same-origin', headers: { 'Accept': 'application/json, text/plain, */*' } }, ms || 30000);
-        if (!resp.ok) {
-            // v0.98 — say WHY: the server's own reply (short, never an HTML page) goes into the message
-            let why = '';
-            try { const body = (await resp.text()).replace(/\s+/g, ' ').trim(); if (body && body[0] !== '<') why = ` — Percepto said: ${body.slice(0, 200)}`; }
-            catch (e) { console.warn(`${TAG} could not read the ${resp.status} reply for ${path}:`, e); }
-            if (resp.status === 401 || resp.status === 403) throw new Error(`not permitted (${resp.status}) for ${path}${why}`);
-            throw new Error(`HTTP ${resp.status} for ${path}${why}`);
+    // v0.98 — on a site's Mission Log the request goes out the way Percepto's own ⋯ → Download AppLog sends it:
+    // an XMLHttpRequest from the react-pages iframe that holds the table (recon 2026-12-03: GET
+    // /missions/<id>/logs/new_app_log/, Accept "application/json, text/plain, */*", cookie auth). Everywhere else
+    // (Mission Dashboard, Playback) — or if that iframe is not there — it is a plain fetch from this window.
+    const ML_ACCEPT = 'application/json, text/plain, */*';
+    function mlSiteLogWindow() {
+        if (routeKind() !== 'log') return null;
+        for (const f of document.querySelectorAll('iframe')) {
+            const d = f.contentDocument, w = f.contentWindow;   // contentDocument is null for a cross-origin frame
+            if (d && w && typeof w.XMLHttpRequest === 'function' && d.querySelector('tr.ant-table-row[data-row-key^="mission-"]')) return w;
         }
-        const text = await resp.text();
-        if (!/json/i.test(resp.headers.get('content-type') || '')) {
-            if (/<form|login|sign\s*in|password/i.test(text)) throw new Error('login page returned — session expired?');
+        return null;
+    }
+    function mlXhrGet(win, path, ms) {
+        return new Promise((resolve, reject) => {
+            const x = new win.XMLHttpRequest();
+            x.open('GET', path, true);
+            x.setRequestHeader('Accept', ML_ACCEPT);
+            x.timeout = ms;
+            x.onload = () => resolve({ status: x.status, text: x.responseText || '', ctype: x.getResponseHeader('content-type') || '' });
+            x.onerror = () => reject(new Error(`network error for ${path}`));
+            x.ontimeout = () => reject(new Error(`no reply in ${Math.round(ms / 1000)} s for ${path}`));
+            x.send();
+        });
+    }
+    async function mlGetJson(path, ms) {
+        ms = ms || 30000;
+        let r = null;
+        const win = mlSiteLogWindow();
+        if (win) {
+            try { r = await mlXhrGet(win, path, ms); r.via = 'Mission Log page request'; }
+            catch (e) { console.warn(`${TAG} Mission Log page request failed for ${path} — trying a direct request:`, e); }
+        }
+        if (!r) {
+            const resp = await mlFetchWithTimeout(path, { credentials: 'same-origin', headers: { 'Accept': ML_ACCEPT } }, ms);
+            let text = '';
+            try { text = await resp.text(); } catch (e) { console.warn(`${TAG} could not read the ${resp.status} reply for ${path}:`, e); }
+            r = { status: resp.status, text, ctype: resp.headers.get('content-type') || '', via: 'direct request' };
+        }
+        console.log(`${TAG} GET ${path} (${r.via}) → ${r.status}`);
+        if (r.status < 200 || r.status >= 300) {
+            // say WHY: the server's own reply (short, never an HTML page) goes into the message
+            const body = r.text.replace(/\s+/g, ' ').trim();
+            const why = body && body[0] !== '<' ? ` — Percepto said: ${body.slice(0, 200)}` : '';
+            if (r.status === 401 || r.status === 403) throw new Error(`not permitted (${r.status}) for ${path}${why}`);
+            throw new Error(`HTTP ${r.status} for ${path}${why}`);
+        }
+        if (!/json/i.test(r.ctype)) {
+            if (/<form|login|sign\s*in|password/i.test(r.text)) throw new Error('login page returned — session expired?');
             throw new Error(`non-JSON response for ${path}`);
         }
-        return JSON.parse(text);
+        return JSON.parse(r.text);
     }
 
     // Cross-origin binary GET (CloudFront signed URL). onProgress(loadedBytes, totalBytes|null).

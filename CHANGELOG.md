@@ -1,7 +1,7 @@
-## 2026-12-03 — 🔎 AIM Mission Logs ⭐PROD v0.98 (was v0.97) — says why a mission's logs were refused
+## 2026-12-03 — 🔎 AIM Mission Logs ⭐PROD v0.98 (was v0.97) — uses the Mission Log's own download; says why a mission's logs were refused
 
 - **Percepto's own reason is shown.** When a mission's logs can't be fetched, the message now includes what Percepto replied (for example a missing permission or no archive), not just "HTTP 400".
-- Requests are sent the same way as Percepto's own ⋯ → Download AppLog on the Mission Log.
+- **On a site's Mission Log, logs are fetched the Mission Log's own way** — the same request Percepto's ⋯ → Download AppLog sends, from the Mission Log page itself. The Mission Dashboard keeps working as before.
 - Update via Tampermonkey dashboard → Check for userscript updates, then hard-refresh.
 
 ## 2026-12-01 — 📋 AIM Mission Log Table ⭐PROD v1.9 (was v1.8) — now works in Lite mode
