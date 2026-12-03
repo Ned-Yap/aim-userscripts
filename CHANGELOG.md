@@ -1,3 +1,9 @@
+## 2026-12-03 — 🔎 AIM Mission Logs ⭐PROD v0.98 (was v0.97) — says why a mission's logs were refused
+
+- **Percepto's own reason is shown.** When a mission's logs can't be fetched, the message now includes what Percepto replied (for example a missing permission or no archive), not just "HTTP 400".
+- Requests are sent the same way as Percepto's own ⋯ → Download AppLog on the Mission Log.
+- Update via Tampermonkey dashboard → Check for userscript updates, then hard-refresh.
+
 ## 2026-12-01 — 📋 AIM Mission Log Table ⭐PROD v1.9 (was v1.8) — now works in Lite mode
 
 - **Regs and pilots can use it.** Column drag-to-reorder / resize and the per-row 📥 flight-path KML download used to switch off for anyone not in Full mode. They now work in Lite too. The tool only reads; it changes nothing on the site.
