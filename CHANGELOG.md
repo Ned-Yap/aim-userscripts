@@ -1,3 +1,10 @@
+## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.08 (latest only) — ✅ Pad Capture: says why a pad was not caught
+
+- Every missed pad-week now has a reason (feature #350): **site took no pictures** (not one picture on the whole site that week), **pad not visited**, **some shots missing**, or **right spot, facing the wrong way** (a picture was taken from the planned position but turned away from the planned heading).
+- The weekly table at the top splits "not caught" by those reasons, so a site that was down is no longer mixed in with pads the drone skipped.
+- **Flights that flew but took no pictures** (5+ minutes in the air, zero images in the log) are counted per week and shown in orange, so "the drone flew the mission and nothing was captured" is visible.
+- Site rows show "no fly" for a week with no pictures; hover a week for its flight and picture counts. The pad list and 📋 Copy → Sheets carry a "why not" column.
+
 ## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.07 (latest only) — ✅ Pad Capture: is every pad in our macros really being captured?
 
 - **New section: ✅ Pad Capture** (feature #350). Tick the sites in 📦 Fleet Data, then ▶ Run pad capture.
