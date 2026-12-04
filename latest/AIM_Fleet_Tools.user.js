@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.08
+// @version      1.09
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
-// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
+// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -157,7 +157,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.08';
+    const SCRIPT_VERSION = '1.09';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -9499,7 +9499,7 @@
     // The plan is TODAY's plan for all weeks: a pad added to a macro last week
     // shows as not caught in the weeks before that.
     // ==================================================================
-    const PC_DB = 'aim-fleet-padcap', PC_STORE = 'flights', PC_V = 1;
+    const PC_DB = 'aim-fleet-padcap', PC_STORE = 'flights', PC_V = 2;   // v2: picture time checked against the flight's own time; unusable flights are never cached
     const PC_IMG_ONLY = 'id,name,created_at,location,drone_heading,type';
     const PC_SITE_CONCURRENCY = 2, PC_FLIGHT_CONCURRENCY = 4;
     const PC_FRESH_MS = 24 * 3600000;     // flights newer than this are re-read every run (uploads may still be arriving)
@@ -9579,15 +9579,21 @@
         return walk(base);
     }
     // One flight → [[shutter ms, lat, lng, heading | null], …] (pictures with no position are counted, not kept)
-    function pcPoses(images) {
-        const poses = []; let noLoc = 0;
+    // A picture belongs to the week its FLIGHT flew in. The time in the picture's file name is used only when it falls
+    // within 12 h of the flight's launch (a drone with a wrong clock stamps names days or years off — those pictures
+    // used to drop out of every week and the site read as "no pictures"); otherwise the flight's own launch time is used.
+    const PC_TIME_SLACK = 12 * 3600000;
+    function pcPoses(images, when) {
+        const poses = []; let noLoc = 0, reTimed = 0;
+        const fits = (t) => isFinite(t) && (!isFinite(when) || Math.abs(t - when) <= PC_TIME_SLACK);
         images.forEach(im => {
             const L = im && im.location;
-            const t = fcNameTime(im && im.name) || (im && im.created_at ? Date.parse(im.created_at) : NaN);
+            let t = fcNameTime(im && im.name);
+            if (!fits(t)) { const c = im && im.created_at ? Date.parse(im.created_at) : NaN; t = fits(c) ? c : when; reTimed++; }
             if (!L || typeof L.lat !== 'number' || typeof L.lng !== 'number' || !isFinite(t)) { noLoc++; return; }
             poses.push([t, +L.lat.toFixed(7), +L.lng.toFixed(7), typeof im.drone_heading === 'number' ? Math.round(im.drone_heading * 10) / 10 : null]);
         });
-        return { poses, noLoc };
+        return { poses, noLoc, reTimed };
     }
     // Plan side of one mission: every snapshot with the nav it is taken from, its planned heading and (when the
     // terrain is known) the spot it looks at. `needDem` = navs of in-place snapshots whose terrain is not cached yet.
@@ -9607,7 +9613,7 @@
     }
     async function pcFetchSite(sid, weeks, opts, isDead) {
         const rec = { name: siteName(sid), client: clientOf(siteName(sid)), status: siteStatus(sid), err: null, assets: [], origin: null, kx: 1, missions: [], bankSize: 0, noNav: 0, demReads: 0,
-            flights: 0, flightTs: [], emptyTs: [], flightsCached: 0, flightErrs: [], poses: [], noLoc: 0 };
+            flights: 0, flightTs: [], emptyTs: [], flightsCached: 0, flightErrs: [], unusable: [], reTimed: 0, poses: [], noLoc: 0 };
         // ---- pads ----
         const setup = await fdFetchSetup(sid, true);
         if (isDead()) throw new Error('aborted');
@@ -9678,10 +9684,13 @@
                 const c = cached.get(String(r.id));
                 if (c && c.n === r.image_count) { rec.flightsCached++; rec.noLoc += c.noLoc || 0; c.poses.forEach(p => rec.poses.push(p)); continue; }
                 try {
-                    const got = pcPoses(await pcFetchImages(sid, r.id, isDead));
-                    rec.noLoc += got.noLoc; got.poses.forEach(p => rec.poses.push(p));
                     const when = Date.parse(r.when);
-                    if (isFinite(when) && now - when > PC_FRESH_MS) {
+                    const imgs = await pcFetchImages(sid, r.id, isDead);
+                    const got = pcPoses(imgs, when);
+                    rec.noLoc += got.noLoc; rec.reTimed += got.reTimed; got.poses.forEach(p => rec.poses.push(p));
+                    // the log says this flight has pictures, yet none could be used → say so (never a silent "no pictures"), never cache it
+                    if (!got.poses.length) { rec.unusable.push(`${r.id}: log shows ${r.image_count} picture(s), ${imgs.length} returned, ${got.noLoc} without a position`); console.warn(`${TAG} pad capture: site ${sid} flight ${r.id} — log shows ${r.image_count} picture(s) but none could be used (${imgs.length} returned, ${got.noLoc} without a position)`, imgs[0]); }
+                    if (got.poses.length && isFinite(when) && now - when > PC_FRESH_MS) {
                         const put = { v: PC_V, sid: String(sid), mid: r.id, when, n: r.image_count, noLoc: got.noLoc, poses: got.poses };
                         pcDbOp('readwrite', st => st.put(put, `${sid}:${r.id}`)).catch(e => console.warn(`${TAG} pad capture: could not cache flight ${r.id} — it is read again next run:`, e));
                     }
@@ -9769,13 +9778,14 @@
     function pcWhyOf(row, W, i) {
         if (row.k[i] === row.n) return '';
         if (W[i].idle) return 'idle';
+        if (W[i].blind) return 'blind';
         if (row.off[i] && row.off[i] === row.n - row.k[i]) return 'turn';
         return row.k[i] === 0 ? 'skip' : 'short';
     }
-    const PC_WHY = { idle: 'site took no pictures', skip: 'pad not visited', short: 'some shots missing', turn: 'right spot, facing the wrong way' };
+    const PC_WHY = { blind: 'COULD NOT BE CHECKED (the log counts pictures, the image library has none)', idle: 'site took no pictures', skip: 'pad not visited', short: 'some shots missing', turn: 'right spot, facing the wrong way' };
     function pcWhy(row, W) {
         const c = {}; W.forEach((w, i) => { if (w.partial) return; const y = pcWhyOf(row, W, i); if (y) c[y] = (c[y] || 0) + 1; });
-        return ['idle', 'skip', 'short', 'turn'].filter(y => c[y]).map(y => `${c[y]} wk ${PC_WHY[y]}`).join(' · ');
+        return ['blind', 'idle', 'skip', 'short', 'turn'].filter(y => c[y]).map(y => `${c[y]} wk ${PC_WHY[y]}`).join(' · ');
     }
     function pcCellTitle(row, W, i) {
         const y = pcWhyOf(row, W, i);
@@ -9827,7 +9837,9 @@
                 }
             }
         });
-        out.weeks.forEach(W => { W.idle = W.pics === 0; });   // not one picture on the whole site that week = the site did not fly
+        // idle = the mission LOG shows no flight with pictures that week (never judged from the pictures we managed to read);
+        // blind = the log shows pictures but none could be used → the week cannot be judged, and is flagged as such
+        out.weeks.forEach(W => { W.idle = W.flights === 0 && W.pics === 0; W.blind = W.flights > 0 && W.pics === 0; });
         pads.forEach(p => {
             const n = p.snaps.size; const k = weeks.map(() => 0); const off = weeks.map(() => 0); const offDeg = weeks.map(() => null);
             p.snaps.forEach(sn => sn.w.forEach((v, i) => { if (v) k[i]++; else if (sn.off[i] != null) { off[i]++; if (offDeg[i] == null || sn.off[i] < offDeg[i]) offDeg[i] = sn.off[i]; } }));
@@ -9839,6 +9851,10 @@
             k.forEach((v, i) => { const W = out.weeks[i]; W.snapsHit += v; if (v === n) W.full++; else if (v > 0) W.part++; else W.none++; if (v !== n) { const y = pcWhyOf(row, out.weeks, i); W['n_' + y] = (W['n_' + y] || 0) + 1; } });
             if (!k.some((v, i) => !weeks[i].partial && v === n)) out.never++;
         });
+        // per macro: how many of its pads were fully / partly / not caught each week (a pad in two macros counts in both)
+        const mAgg = new Map();
+        out.macros.forEach(m => { m.never = 0; m.w = weeks.map(() => [0, 0, 0]); mAgg.set(m.name, m); });
+        out.pads.forEach(row => row.macros.forEach(nm => { const m = mAgg.get(nm); if (!m) return; if (!row.fullWeeks) m.never++; row.k.forEach((k2, i) => { m.w[i][k2 === row.n ? 0 : (k2 > 0 ? 1 : 2)]++; }); }));
         out.pads.sort((a, b) => (a.fullWeeks - b.fullWeeks) || a.name.localeCompare(b.name, undefined, { numeric: true }));
         out.macros.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
         return out;
@@ -9847,14 +9863,14 @@
         if (pcV) return pcV;
         const c = ftCfg.pc;
         const weeks = pcRes ? pcRes.weeks : pcWeeks(Date.now(), c.weeks);
-        const v = { weeks, sites: [], ok: 0, failed: 0, total: { pads: 0, snaps: 0, never: 0, macros: 0, noPad: 0, noLook: 0, flights: 0, pics: 0, flightErrs: 0, weeks: weeks.map(w => ({ label: w.label, partial: w.partial, full: 0, part: 0, none: 0, snapsHit: 0, idlePads: 0, idleSites: 0, skip: 0, short: 0, turn: 0, flights: 0, empty: 0 })) } };
+        const v = { weeks, sites: [], ok: 0, failed: 0, total: { pads: 0, snaps: 0, never: 0, macros: 0, noPad: 0, noLook: 0, flights: 0, pics: 0, flightErrs: 0, weeks: weeks.map(w => ({ label: w.label, partial: w.partial, full: 0, part: 0, none: 0, snapsHit: 0, idlePads: 0, idleSites: 0, blindPads: 0, blindSites: 0, skip: 0, short: 0, turn: 0, flights: 0, empty: 0 })) } };
         if (pcRes) Object.keys(pcRes.sites).forEach(sid => {
             const rec = pcRes.sites[sid];
             if (rec.err) { v.failed++; v.sites.push({ sid, rec, s: null }); return; }
             const s = pcSiteView(rec, weeks, c);
             v.ok++; v.sites.push({ sid, rec, s });
-            const T = v.total; T.pads += s.pads.length; T.snaps += s.snaps; T.never += s.never; T.macros += s.macros.length; T.noPad += s.noPad; T.noLook += s.noLook; T.flights += rec.flights; T.pics += rec.poses.length; T.flightErrs += rec.flightErrs.length;
-            s.weeks.forEach((w, i) => { const W = T.weeks[i]; W.full += w.full; W.part += w.part; W.none += w.none; W.snapsHit += w.snapsHit; W.flights += w.flights; W.empty += w.empty; W.idlePads += w.n_idle || 0; if (w.idle && s.pads.length) W.idleSites++; W.skip += w.n_skip || 0; W.short += w.n_short || 0; W.turn += w.n_turn || 0; });
+            const T = v.total; T.pads += s.pads.length; T.snaps += s.snaps; T.never += s.never; T.macros += s.macros.length; T.noPad += s.noPad; T.noLook += s.noLook; T.flights += rec.flights; T.pics += rec.poses.length; T.flightErrs += rec.flightErrs.length; T.unusable = (T.unusable || 0) + rec.unusable.length; T.reTimed = (T.reTimed || 0) + rec.reTimed;
+            s.weeks.forEach((w, i) => { const W = T.weeks[i]; W.full += w.full; W.part += w.part; W.none += w.none; W.snapsHit += w.snapsHit; W.flights += w.flights; W.empty += w.empty; W.idlePads += w.n_idle || 0; W.blindPads += w.n_blind || 0; if (w.blind && s.pads.length) W.blindSites++; if (w.idle && s.pads.length) W.idleSites++; W.skip += w.n_skip || 0; W.short += w.n_short || 0; W.turn += w.n_turn || 0; });
         });
         v.sites.sort((a, b) => a.rec.name.localeCompare(b.rec.name, undefined, { numeric: true }));
         pcV = v;
@@ -9882,7 +9898,7 @@
         const sumCols = ['Week', 'Pads that should be caught', 'Fully caught', '% caught', 'Partly caught', 'Not caught', 'Missed: site took no pictures (pads)', 'Sites with no pictures', 'Missed: pad not visited', 'Missed: some shots missing', 'Missed: right spot, wrong way', 'Flights with pictures', 'Flights with NO pictures (5+ min)', 'Snapshots caught', 'Snapshots planned'];
         const sumRows = v.total.weeks.map(w => [w.label + (w.partial ? ' (in progress)' : ''), v.total.pads, w.full, pcPct(w.full, v.total.pads), w.part, w.none, w.idlePads, w.idleSites, w.skip, w.short, w.turn, w.flights, w.empty, w.snapsHit, v.total.snaps]);
         const siteCols = ['Site ID', 'Site', 'Macros', 'Pads', 'Snapshots'].concat(wk.map(w => w.label + (w.partial ? ' (in progress)' : '')), ['Never fully caught (full weeks)', 'Flights read', 'Flights not read']);
-        const siteRows = v.sites.filter(x => x.s).map(x => [x.sid, x.rec.name, x.s.macros.length, x.s.pads.length, x.s.snaps].concat(x.s.weeks.map(w => (w.idle ? (w.empty ? 'no pictures' : 'did not fly') : `${w.full} (${pcPct(w.full, x.s.pads.length)}) · ${w.flights} flight(s)`) + (w.empty ? ` · ${w.empty} flight(s) with no pictures` : '')), [x.s.never, x.rec.flights, x.rec.flightErrs.length]));
+        const siteRows = v.sites.filter(x => x.s).map(x => [x.sid, x.rec.name, x.s.macros.length, x.s.pads.length, x.s.snaps].concat(x.s.weeks.map(w => (w.blind ? `COULD NOT BE CHECKED · ${w.flights} flight(s)` : w.idle ? (w.empty ? 'flew, no pictures' : 'no flights with pictures') : `${w.full} (${pcPct(w.full, x.s.pads.length)}) · ${w.flights} flight(s)`) + (w.empty ? ` · ${w.empty} flight(s) with no pictures` : '')), [x.s.never, x.rec.flights, x.rec.flightErrs.length]));
         const padCols = ['Site ID', 'Site', 'Pad', 'Snapshots'].concat(wk.map(w => w.label + (w.partial ? ' (in progress)' : '')), ['Full weeks caught', 'Why not (full weeks)', 'Macros']);
         const padRows = []; const padCells = [];
         v.sites.filter(x => x.s).forEach(x => x.s.pads.forEach(p => { padRows.push([x.sid, x.rec.name, p.name, p.n].concat(p.k.map(k => k === p.n ? 'YES' : (k > 0 ? `${k}/${p.n}` : 'NO')), [p.fullWeeks, p.why, p.macros.join(' · ')])); padCells.push(p); }));
@@ -9908,6 +9924,230 @@
         const csv = [x.padCols.map(q).join(',')].concat(x.padRows.map(r => r.map(q).join(','))).join('\r\n');
         fdDownload(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), `AIM_Pad_Capture_${fdYmd(new Date(x.v.weeks[0].start))}_to_${fdYmd(new Date())}.csv`);
         setStatus(`Pad capture CSV — ${x.padRows.length} pad row(s)`);
+    }
+    // ---- ⬇ Report (v1.09): the whole result as ONE data object (pcReportModel) + a self-contained page that draws
+    // itself from it. The page code below is plain text shipped inside the file — it must stay free of backticks,
+    // dollar-brace and backslashes. To change what the report shows, change the page; the model already carries
+    // weeks, totals, every site, every macro and every pad. ----
+    function pcReportModel() {
+        const v = pcView(); const c = ftCfg.pc; const T = v.total;
+        const ok = v.sites.filter(x => x.s);
+        const clients = Array.from(new Set(ok.map(x => x.rec.client)));
+        const model = {
+            title: clients.length === 1 ? clients[0] : `${ok.length} sites`, ran: new Date(pcRes.at).toLocaleString(), at: pcRes.at,
+            opts: { minPads: c.minPads, posFt: c.posFt, hdgDeg: c.hdgDeg, padFt: c.padFt, exclude: pcTerms(c.exclude).join(', '), only: pcTerms(c.only).join(', ') },
+            weeks: v.weeks.map(w => ({ label: w.label, start: w.start, end: w.end, partial: w.partial })),
+            total: { pads: T.pads, snaps: T.snaps, never: T.never, macros: T.macros, noPad: T.noPad, noLook: T.noLook, flightErrs: T.flightErrs, unusable: T.unusable || 0, flights: T.flights, pics: T.pics,
+                weeks: T.weeks.map(w => ({ full: w.full, part: w.part, skip: w.none - w.idlePads, idle: w.idlePads, blind: w.blindPads, blindSites: w.blindSites, visit: w.skip, short: w.short, turn: w.turn, flights: w.flights, empty: w.empty, snapsHit: w.snapsHit })) },
+            sites: [], macros: [], pads: [],
+        };
+        ok.forEach((x, si) => {
+            model.sites.push({ sid: x.sid, name: x.rec.name, pads: x.s.pads.length, snaps: x.s.snaps, macros: x.s.macros.length, never: x.s.never,
+                w: x.s.weeks.map(w => ({ full: w.full, part: w.part, none: w.none, idle: w.idle ? 1 : 0, blind: w.blind ? 1 : 0, flights: w.flights, empty: w.empty, pics: w.pics })) });
+            x.s.macros.forEach(m => model.macros.push({ s: si, name: m.name, pads: m.pads, snaps: m.snaps, never: m.never, w: m.w }));
+            x.s.pads.forEach(p => model.pads.push({ s: si, name: p.name, n: p.n, k: p.k, fw: p.fullWeeks, why: p.why, m: p.macros.join(' · ') }));
+        });
+        return model;
+    }
+    const PC_REPORT_CSS = `:root{color-scheme:light;--s0:#f4f4f2;--s1:#fcfcfb;--bd:#e2e1dc;--grid:#ebeae6;--t1:#0b0b0b;--t2:#52514e;--t3:#7a7974;--note:#eef4fc;--c1:#2a78d6;--c2:#eda100;--c3:#6a4ce2;--co:#a3a29c;--track:#ecebe7;--good:#0aac23;--crit:#dc3c3d;--bar:#b9b8b2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--s0:#121211;--s1:#1a1a19;--bd:#2e2e2c;--grid:#262625;--t1:#f0efec;--t2:#c3c2b7;--t3:#8f8e87;--note:#17222f;--c1:#3987e5;--c2:#c98500;--c3:#9887ef;--co:#6b6a65;--track:#262625;--bar:#55544f}}
+:root[data-theme="dark"]{color-scheme:dark;--s0:#121211;--s1:#1a1a19;--bd:#2e2e2c;--grid:#262625;--t1:#f0efec;--t2:#c3c2b7;--t3:#8f8e87;--note:#17222f;--c1:#3987e5;--c2:#c98500;--c3:#9887ef;--co:#6b6a65;--track:#262625;--bar:#55544f}
+*{box-sizing:border-box}body{margin:0;background:var(--s0);color:var(--t1);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 16px 64px}h1{font-size:26px;margin:0 0 2px;letter-spacing:-.01em}h2{font-size:18px;margin:0 0 4px}h3{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--t2);margin:0 0 10px}
+.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end;border-bottom:2px solid var(--t1);padding-bottom:10px;margin-bottom:16px}.sub{color:var(--t2);margin:0;font-size:14px}.meta{color:var(--t2);font-size:13px;text-align:right}
+.def{color:var(--t2);font-size:13.5px;margin:0 0 14px}
+.answer{font-size:18px;margin:0 0 18px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:18px 20px;margin-bottom:16px}.lede{color:var(--t2);margin:0 0 12px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}.kpi{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
+.kpi .value{font-size:32px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}.kpi .label{font-size:14px;font-weight:600}.kpi .meta2{color:var(--t3);font-size:12.5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:16px}.two .card{margin-bottom:0}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--bd);vertical-align:middle}
+th:first-child,td:first-child{text-align:left}th{color:var(--t2);font-weight:600;font-size:13px;white-space:nowrap}td.strong{font-weight:650}td.l,th.l{text-align:left}
+.muted{color:var(--t3)}.small{font-size:12px}.sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;color:var(--t1);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:4px 10px;cursor:pointer}
+#chart{position:relative}#chart svg{display:block;width:100%;height:auto}#chart text{fill:var(--t3);font-size:11.5px}#chart text.v{fill:var(--t1);font-size:13px;font-weight:650}#chart text.a{fill:var(--t2)}
+.tip{position:absolute;pointer-events:none;opacity:0;background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:230px;z-index:2}
+.tip .row{display:flex;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums}.tip .row span:first-child{display:inline-flex;align-items:center;gap:6px;color:var(--t2)}
+.strip{display:flex;gap:2px;height:26px;border-radius:6px;overflow:hidden;margin:4px 0 12px}.strip b{display:block;height:100%;min-width:3px}
+.rs{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start;font-size:14px}.rs .n{font-weight:650;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.rs .d{color:var(--t3);font-size:12.5px;display:block}.rs .sw{margin-top:5px}
+.tiers{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;margin-bottom:8px}.tiers b{display:block;height:100%;min-width:3px}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}.tl div{font-size:14px}.tl .big{font-weight:650}.tl .ic{display:inline-block;width:18px;height:18px;border-radius:9px;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:18px;margin-right:6px}
+.mini{display:inline-flex;gap:3px;align-items:flex-end;height:22px;vertical-align:middle}.mini i{display:block;width:9px;background:var(--bar);border-radius:2px 2px 0 0;min-height:2px}.mini i.z{background:transparent;border:1px dashed var(--t3);height:100%;border-radius:2px}.mini i.l{background:var(--c1)}
+.cell{display:inline-block;min-width:58px;text-align:right}.cell i{display:block;height:4px;border-radius:2px;background:var(--track);margin-top:3px;overflow:hidden}.cell i b{display:block;height:100%;background:var(--c1);border-radius:2px}
+.nop{color:var(--t3);font-size:12px;white-space:nowrap}.flag{color:var(--t2);font-size:11px;white-space:nowrap}
+ol.act{margin:0;padding-left:22px}ol.act li{margin:8px 0}
+details{border-top:1px solid var(--bd);padding:8px 0}details summary{cursor:pointer;font-weight:600}details summary span{color:var(--t3);font-weight:400}details.big{border:1px solid var(--bd);border-radius:12px;background:var(--s1);padding:14px 20px;margin-bottom:12px}details.big>summary{font-size:16px}details.big[open]>summary{margin-bottom:10px}
+.note{background:var(--note);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:12px}ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0}
+footer{color:var(--t3);font-size:12.5px;margin-top:24px}
+@media print{:root{color-scheme:light;--s0:#fff;--s1:#fff;--bd:#d9d8d3;--grid:#ebeae6;--t1:#0b0b0b;--t2:#52514e;--t3:#7a7974;--note:#eef4fc;--c1:#2a78d6;--c2:#eda100;--c3:#6a4ce2;--co:#a3a29c;--track:#ecebe7;--bar:#b9b8b2}button{display:none}.card,.kpi,.two{break-inside:avoid}}`;
+    const PC_REPORT_BODY = `<div class="top"><div><h1 id="title"></h1><p class="sub" id="sub"></p></div><div class="meta" id="meta"></div></div>
+<p class="def" id="def"></p>
+<div class="note" id="warn" hidden style="margin:0 0 14px;border:1px solid var(--crit)"></div>
+<p class="answer" id="answer"></p>
+<div class="kpis" id="kpis"></div>
+<div class="two">
+<section class="card"><div class="head"><h3>Each week: share of pads fully photographed</h3><button id="tg" type="button">Show table</button></div>
+<div id="chart" role="img" aria-label="Bar chart of the share of pads fully photographed each week"><div class="tip" id="tip"></div></div><p class="muted small" id="cap" style="margin:6px 0 0"></p><div class="table-wrap" id="wt" hidden></div></section>
+<section class="card"><h3>In a typical week, out of every 100 pads</h3><div class="strip" id="strip"></div><div class="rs" id="rs"></div><div class="note" id="np" hidden></div></section>
+</div>
+<section class="card"><h3>Where the problem is</h3><div class="tiers" id="tiers"></div><div class="tl" id="tl"></div>
+<p class="lede" id="conc"></p><div class="table-wrap" id="worst"></div></section>
+<section class="card" id="nowCard"><h3 id="nowH"></h3><div id="now"></div></section>
+<section class="card"><h3>Recommended actions</h3><ol class="act" id="act"></ol></section>
+<h2 style="margin:26px 0 10px">Detail for the operations team</h2>
+<details class="big"><summary>Every site, week by week</summary><div class="head"><p class="lede" style="margin-bottom:8px">Share of each site's pads fully photographed. ▲ marks flights that flew and brought back no pictures. * = week not finished.</p><button id="ss" type="button">Sort by name</button></div><div class="table-wrap" id="st"></div></details>
+<details class="big"><summary>Missions that keep missing pads</summary><div class="head"><p class="lede" style="margin-bottom:8px">Pads fully photographed out of the pads each mission covers. * = week not finished.</p><button id="ma" type="button"></button></div><div class="table-wrap" id="mt"></div></details>
+<details class="big"><summary>Pads never fully photographed <span id="plc"></span></summary><p class="lede">Open a site for its list. * = week not finished.</p><div id="pl"></div></details>
+<details class="big"><summary>How this is counted</summary><ul id="method"></ul></details>
+<footer id="foot"></footer>`;
+    const PC_REPORT_JS = `(function(){
+var D=window.__PC;var W=D.weeks,T=D.total;var NS="http://www.w3.org/2000/svg";
+var esc=function(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")};
+var pct=function(n,d){return d?Math.round(100*n/d):0};var num=function(n){return Number(n).toLocaleString()};
+var $=function(id){return document.getElementById(id)};
+var short=function(n){var i=String(n).indexOf(" - ");return i>0?n.slice(0,i):n};
+var wl=function(l){var p=String(l).split(" – ");if(p.length<2)return l;var a=p[0].split(" "),b=p[1].split(" ");return a[0]===b[0]?a[0]+" "+a[1]+"–"+b[1]:p[0]+"–"+p[1]};
+var join=function(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]};
+var F=[];W.forEach(function(w,i){if(!w.partial)F.push(i)});var N=F.length;var last=N?F[N-1]:W.length-1;var cur=-1;W.forEach(function(w,i){if(w.partial)cur=i});
+var wkPct=T.weeks.map(function(w){return pct(w.full,T.pads)});
+var sumF=function(k){return F.reduce(function(a,i){return a+(T.weeks[i][k]||0)},0)};
+var avg=N?Math.round(F.reduce(function(a,i){return a+100*T.weeks[i].full/Math.max(1,T.pads)},0)/N):0;
+var best=Math.max.apply(null,F.map(function(i){return wkPct[i]}));
+var miss=sumF("visit")+sumF("idle")+sumF("short")+sumF("turn");var unseen=sumF("visit")+sumF("idle");
+var every=0;D.pads.forEach(function(p){if(p.fw>=N&&N)every++});
+var emptyF=sumF("empty"),emptyC=cur>=0?T.weeks[cur].empty:0;
+var range=W[F[0]||0].label.split(" – ")[0]+" – "+W[last].label.split(" – ")[1];
+// ---- header ----
+$("title").textContent=D.title+" Pad Capture — Executive Summary";document.title=D.title+" Pad Capture — Executive Summary";
+$("sub").textContent="Planned vs. actual, last "+N+" full weeks ("+range+")"+(cur>=0?" plus this week so far":"");
+$("meta").innerHTML=D.sites.length+" sites · "+num(T.macros)+" inspection missions<br>"+num(T.pads)+" pads · "+num(T.snaps)+" planned photos a week<br>Data as of "+esc(D.ran);
+$("def").innerHTML="A <b>pad</b> is one well-site location the drones are scheduled to photograph. A pad counts as <b>fully photographed</b> in a week only when every planned photo of it was taken, from the planned spot.";
+$("answer").innerHTML="<b>Bottom line:</b> in a typical week the program fully photographed <b>"+avg+"% of its planned pads</b>"+(N>1?" (best week "+best+"%, most recent "+wkPct[last]+"%)":"")+"."+(miss?" The gap is mostly pads that were <b>not photographed at all</b> ("+pct(unseen,miss)+"% of misses), not pads photographed badly.":"");
+var kp=function(v,l,m,c){return '<div class="kpi"><div class="value"'+(c?' style="color:'+c+'"':"")+">"+v+'</div><div class="label">'+l+'</div><div class="meta2">'+m+"</div></div>"};
+$("kpis").innerHTML=kp(avg+"%","Fully photographed in a typical week","average of the last "+N+" full weeks")
++kp(pct(every,T.pads)+"%","Photographed every single week",num(every)+" of "+num(T.pads)+" pads")
++kp(num(T.never),"Pads never fully photographed",pct(T.never,T.pads)+"% of pads, not once in "+N+" weeks","var(--crit)")
++(cur>=0?kp(wkPct[cur]+"%","This week so far",esc(W[cur].label)+", not finished"):"");
+var blindSW=0;D.sites.forEach(function(s){s.w.forEach(function(w){if(w.blind)blindSW++})});
+if(blindSW||T.unusable){$("warn").hidden=false;$("warn").innerHTML="<b>Read this first:</b> "+(blindSW?blindSW+" site-week(s) could not be checked: the mission log counts pictures for those flights, but the image library returns none. ":"")+(T.unusable?num(T.unusable)+" flight(s) have pictures that could not be used. ":"")+"Pads from those flights are counted as missed, so the real figures are higher than shown."}
+// ---- weekly trend ----
+var chart=$("chart"),tip=$("tip");
+function el(t,a,p){var n=document.createElementNS(NS,t);for(var k in a)n.setAttribute(k,a[k]);if(p)p.appendChild(n);return n}
+function render(){var o=chart.querySelector("svg");if(o)o.remove();var CW=Math.max(chart.clientWidth,300),H=250,m={t:26,r:8,b:40,l:8},iw=CW-m.l-m.r,ih=H-m.t-m.b;
+var svg=el("svg",{viewBox:"0 0 "+CW+" "+H,width:CW,height:H});chart.insertBefore(svg,tip);var y=function(v){return m.t+ih-v/100*ih};
+el("line",{x1:m.l,x2:CW-m.r,y1:y(0),y2:y(0),stroke:"var(--bd)","stroke-width":1},svg);
+var band=iw/W.length,bw=Math.max(18,Math.min(64,band*.6));var lab=[];
+T.weeks.forEach(function(w,i){var x=m.l+band*i+(band-bw)/2,p=wkPct[i],h=Math.max(2,p/100*ih);
+el("rect",{x:x,y:y(p),width:bw,height:h,rx:4,fill:i===last?"var(--c1)":"var(--bar)",opacity:W[i].partial?.45:1},svg);
+lab.push([x+bw/2,y(p)-6,p+"%"]);
+var a=el("text",{x:x+bw/2,y:H-22,"text-anchor":"middle"},svg);a.textContent=wl(W[i].label);
+if(W[i].partial){var b=el("text",{x:x+bw/2,y:H-8,"text-anchor":"middle"},svg);b.textContent="not finished"}
+el("rect",{x:m.l+band*i,y:m.t,width:band,height:ih,fill:"transparent","data-i":i},svg)});
+if(N>1)el("line",{x1:m.l,x2:CW-m.r,y1:y(avg),y2:y(avg),stroke:"var(--t2)","stroke-width":1,"stroke-dasharray":"4 4"},svg);
+lab.forEach(function(l){el("rect",{x:l[0]-19,y:l[1]-13,width:38,height:17,fill:"var(--s1)"},svg);var t=el("text",{x:l[0],y:l[1],"text-anchor":"middle","class":"v"},svg);t.textContent=l[2]});
+svg.querySelectorAll("rect[data-i]").forEach(function(r){svg.appendChild(r)});
+svg.addEventListener("pointermove",function(e){var r=e.target.closest("rect[data-i]");if(!r){tip.style.opacity=0;return}var i=+r.getAttribute("data-i"),w=T.weeks[i];
+var rows=[["Fully photographed",w.full],["Partly photographed",w.short+w.turn],["Not reached",w.visit],["Site had no pictures",w.idle]];
+tip.innerHTML="<b>"+esc(W[i].label)+(W[i].partial?" (not finished)":"")+"</b>"+rows.map(function(r2){return '<div class="row"><span>'+r2[0]+"</span><span>"+num(r2[1])+" pads · "+pct(r2[1],T.pads)+"%</span></div>"}).join("")+'<div class="row" style="margin-top:4px"><span>Flights with pictures</span><span>'+num(w.flights)+'</span></div><div class="row"><span>Flights with no pictures</span><span>'+num(w.empty)+"</span></div>";
+var cr=chart.getBoundingClientRect();var lx=e.clientX-cr.left+14;if(lx+250>cr.width)lx=e.clientX-cr.left-254;tip.style.left=Math.max(0,lx)+"px";tip.style.top=Math.max(0,e.clientY-cr.top-40)+"px";tip.style.opacity=1});
+svg.addEventListener("pointerleave",function(){tip.style.opacity=0})}
+$("wt").innerHTML="<table><thead><tr><th>Week</th><th>Fully photographed</th><th>%</th><th>Partly</th><th>Not reached</th><th>Site had no pictures</th></tr></thead><tbody>"+T.weeks.map(function(w,i){return "<tr><td>"+esc(W[i].label)+(W[i].partial?' <span class="muted">(not finished)</span>':"")+"</td><td>"+num(w.full)+'</td><td class="strong">'+wkPct[i]+"%</td><td>"+num(w.short+w.turn)+"</td><td>"+num(w.visit)+"</td><td>"+num(w.idle)+"</td></tr>"}).join("")+"</tbody></table>";
+var tg=$("tg");tg.addEventListener("click",function(){var show=$("wt").hidden;$("wt").hidden=!show;chart.hidden=show;tg.textContent=show?"Show chart":"Show table";if(!show)render()});
+// ---- out of every 100 pads ----
+var parts=[["Fully photographed","Every planned photo was taken.","var(--c1)",sumF("full")],["Drone never reached the pad","The site was flying, but no photo of this pad was taken.","var(--c3)",sumF("visit")],["Whole site had no pictures","No flight at the site brought back photos that week.","var(--co)",sumF("idle")],["Only partly photographed","Some planned photos are missing, or were taken facing the wrong way.","var(--c2)",sumF("short")+sumF("turn")]];
+var tot=parts.reduce(function(a,p){return a+p[3]},0)||1;var raw=parts.map(function(p){return 100*p[3]/tot});var per=raw.map(Math.floor);var left=100-per.reduce(function(a,b){return a+b},0);
+raw.map(function(v,i){return [v-per[i],i]}).sort(function(a,b){return b[0]-a[0]}).slice(0,left).forEach(function(x){per[x[1]]++});
+$("strip").innerHTML=parts.map(function(p,i){return per[i]?'<b style="flex:'+per[i]+";background:"+p[2]+'" title="'+per[i]+" of 100 — "+p[0]+'"></b>':""}).join("");
+$("rs").innerHTML=parts.map(function(p,i){return '<i class="sw" style="background:'+p[2]+'"></i><span>'+p[0]+'<span class="d">'+p[1]+'</span></span><span class="n" title="about '+num(Math.round(p[3]/Math.max(1,N)))+' pads a week">'+per[i]+"</span>"}).join("");
+if(emptyF+emptyC){$("np").hidden=false;$("np").innerHTML="<b>"+num(emptyF+emptyC)+" flights</b> were in the air 5 minutes or more and brought back <b>no pictures at all</b> ("+num(emptyF)+" in the full weeks"+(cur>=0?", "+num(emptyC)+" this week":"")+")."}
+// ---- where the problem is ----
+var sAvg=function(s){var ok=F.filter(function(i){return !s.w[i].blind});return ok.length?ok.reduce(function(a,i){return a+(s.pads?s.w[i].full/s.pads:0)},0)/ok.length*100:0};
+var tiers=[["On track","90% or better","var(--good)","✓",[]],["Needs attention","75% to 89%","var(--co)","~",[]],["Behind","under 75%","var(--crit)","!",[]]];
+D.sites.forEach(function(s){var a=Math.round(sAvg(s));tiers[a>=90?0:(a>=75?1:2)][4].push(s)});
+var tp=function(t){return t[4].reduce(function(a,s){return a+s.pads},0)};
+$("tiers").innerHTML=tiers.map(function(t){return tp(t)?'<b style="flex:'+tp(t)+";background:"+t[2]+'"></b>':""}).join("");
+$("tl").innerHTML=tiers.map(function(t){return '<div><span class="ic" style="background:'+t[2]+'">'+t[3]+'</span><span class="big">'+t[0]+"</span> <span class=muted>("+t[1]+")</span><br>"+t[4].length+" sites · "+num(tp(t))+" pads ("+pct(tp(t),T.pads)+"%)</div>"}).join("");
+var byNever=D.sites.filter(function(s){return s.never>0}).sort(function(a,b){return b.never-a.never});
+var top2=byNever.slice(0,2);var top2n=top2.reduce(function(a,s){return a+s.never},0);
+$("conc").innerHTML=T.never&&top2.length?join(top2.map(function(s){return "<b>"+esc(short(s.name))+"</b>"}))+" alone account for "+num(top2n)+" of the "+num(T.never)+" never-photographed pads ("+pct(top2n,T.never)+"%).":"";
+function issue(s){var bl=F.filter(function(i){return s.w[i].blind}).length;if(bl)return "Could not be checked in "+bl+" of "+N+" weeks: the log counts pictures, the image library has none";var p=F.map(function(i){return s.w[i].idle?null:pct(s.w[i].full,s.pads)});var idle=p.filter(function(v){return v===null}).length;var c=cur>=0?(s.w[cur].idle?null:pct(s.w[cur].full,s.pads)):undefined;
+var tail=c===undefined?"":(c===null?"; no pictures yet this week":"; "+c+"% so far this week");
+if(idle===N)return "No pictures in any of the "+N+" full weeks"+(c!==undefined&&c!==null?"; first pictures this week ("+c+"%)":"");
+if(idle>0){var k=0;for(var j=N-1;j>=0&&p[j]===null;j--)k++;var fl=p.filter(function(v){return v!==null});var fa=Math.round(fl.reduce(function(a,b){return a+b},0)/fl.length);
+if(k>0)return "No pictures since "+W[F[N-1-k]].label.split(" – ")[1]+" ("+fa+"% before that)"+(c!==undefined&&c!==null?"; "+c+"% so far this week":"");
+return "No pictures in "+idle+" of "+N+" weeks; "+fa+"% in the weeks it had pictures"+tail}
+var mx=Math.max.apply(null,p),mn=Math.min.apply(null,p),lp=p[N-1],pv=N>1?p[N-2]:lp;
+if(N>1&&lp<=pv-25)return "Fell from "+pv+"% to "+lp+"% in the week of "+W[last].label+tail;
+if(mx<=65)return "Has pictures every week, but never above "+mx+"%"+tail;
+if(mx-mn>=35)return "Uneven: "+p.join("% / ")+"%"+tail;
+return "Steady at about "+Math.round(sAvg(s))+"%"+tail}
+var mini=function(s){return '<span class="mini" title="'+F.map(function(i){return W[i].label+": "+(s.w[i].idle?"no pictures":pct(s.w[i].full,s.pads)+"%")}).join(" · ")+'">'+F.map(function(i,j){return (s.w[i].idle||s.w[i].blind)?'<i class="z"></i>':'<i'+(j===N-1?' class="l"':"")+' style="height:'+Math.max(8,pct(s.w[i].full,s.pads))+'%"></i>'}).join("")+"</span>"};
+var worst=D.sites.slice().sort(function(a,b){return sAvg(a)-sAvg(b)}).filter(function(s){return Math.round(sAvg(s))<75}).slice(0,10);
+$("worst").innerHTML=worst.length?"<table><thead><tr><th>Site</th><th>Pads</th><th>"+N+"-week average</th><th class=l>Week by week</th><th class=l>What is happening</th></tr></thead><tbody>"+worst.map(function(s){return "<tr><td>"+esc(s.name)+"</td><td>"+num(s.pads)+'</td><td class="strong">'+Math.round(sAvg(s))+'%</td><td class="l">'+mini(s)+'</td><td class="l">'+esc(issue(s))+"</td></tr>"}).join("")+"</tbody></table>"+(tiers[2][4].length>worst.length?'<p class="muted small">'+(tiers[2][4].length-worst.length)+" more site(s) under 75% are in the detail below.</p>":""):'<p class="muted">No site is under 75%.</p>';
+// ---- this week so far ----
+var drops=[],quiet=[];
+if(cur>=0){D.sites.forEach(function(s){var a=Math.round(sAvg(s));var w=s.w[cur];if(w.idle){if(a>=25)quiet.push(short(s.name));return}var c=pct(w.full,s.pads);if(a>=60&&c<=a-30)drops.push([short(s.name),a,c])});
+drops.sort(function(a,b){return (b[1]-b[2])-(a[1]-a[2])});
+$("nowH").textContent="This week so far ("+W[cur].label+", not finished)";
+$("now").innerHTML=(drops.length?"<p style=margin:0><b>Well below their usual level:</b> "+drops.map(function(d){return esc(d[0])+" ("+d[1]+"% → "+d[2]+"%)"}).join(", ")+".</p>":"")+(quiet.length?"<p style='margin:6px 0 0'><b>No pictures yet this week:</b> "+esc(join(quiet))+".</p>":"")+(!drops.length&&!quiet.length?'<p class="muted" style="margin:0">Nothing unusual so far.</p>':"")+'<p class="muted small" style="margin:8px 0 0">The week is not over, so these can still recover.</p>'}
+else $("nowCard").hidden=true;
+// ---- recommended actions ----
+var acts=[];var down=D.sites.filter(function(s){return Math.round(sAvg(s))<25});
+if(down.length){var dp=down.reduce(function(a,s){return a+s.pads},0);acts.push("<b>Get "+esc(join(down.map(function(s){return short(s.name)})))+" producing pictures every week.</b> "+(down.length>1?"Together they hold ":"It holds ")+num(dp)+" pads, about "+pct(dp,T.pads)+" points of the program-wide figure.")}
+var flyLow=D.sites.filter(function(s){var a=Math.round(sAvg(s));return a>=25&&a<80&&F.every(function(i){return !s.w[i].idle})});
+var ms=D.macros.slice().sort(function(a,b){return b.never-a.never||b.pads-a.pads});var tm=ms.filter(function(m){return m.never>=3&&down.indexOf(D.sites[m.s])<0}).slice(0,3);
+if(flyLow.length||tm.length)acts.push("<b>Review the missions at sites that fly every week but keep missing pads.</b>"+(flyLow.length?" "+esc(join(flyLow.sort(function(a,b){return sAvg(a)-sAvg(b)}).slice(0,6).map(function(s){return short(s.name)})))+(flyLow.length>6?" and "+(flyLow.length-6)+" more sites":"")+" have pictures every week yet stay under 80%.":"")+(tm.length?" Start with "+tm.map(function(m){return "“"+esc(m.name)+"” at "+esc(short(D.sites[m.s].name))+" ("+m.never+" of "+m.pads+" pads never photographed)"}).join("; ")+".":""));
+if(drops.length||quiet.length)acts.push("<b>Check this week's drops before the week closes.</b> "+(drops.length?esc(join(drops.map(function(d){return d[0]})))+" are well below their usual level":"")+(drops.length&&quiet.length?"; ":"")+(quiet.length?esc(join(quiet))+(quiet.length>1?" have":" has")+" no pictures yet":"")+".");
+if(emptyF+emptyC)acts.push("<b>Find out why "+num(emptyF+emptyC)+" flights brought back no pictures.</b> These flights used flying time and produced no inspection data.");
+$("act").innerHTML=acts.length?acts.map(function(a){return "<li>"+a+"</li>"}).join(""):"<li>No action stands out from these numbers.</li>";
+// ---- detail: sites ----
+var sortMode="worst";
+function sites(){var list=D.sites.slice();if(sortMode==="worst")list.sort(function(a,b){return sAvg(a)-sAvg(b)});else list.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true})});
+$("st").innerHTML="<table><thead><tr><th>Site</th><th>Pads</th>"+W.map(function(w){return "<th>"+esc(w.label)+(w.partial?"*":"")+"</th>"}).join("")+"<th>"+N+"-wk avg</th><th>Never</th></tr></thead><tbody>"+list.map(function(s){
+return "<tr><td>"+esc(s.name)+"</td><td>"+num(s.pads)+"</td>"+s.w.map(function(w,i){var t=num(w.full)+" of "+num(s.pads)+" pads fully photographed · "+w.part+" partly · "+w.flights+" flight(s) with pictures"+(w.empty?" · "+w.empty+" flight(s) with no pictures":"");
+if(w.blind)return '<td title="'+t+'"><span class="nop">could not check</span></td>';if(w.idle)return '<td title="'+t+'"><span class="nop">'+(w.empty?"flew, no pictures":"no pictures")+"</span></td>";var p=pct(w.full,s.pads);
+return '<td title="'+t+'"><span class="cell"'+(W[i].partial?' style="opacity:.55"':"")+">"+p+"%"+(w.empty?' <span class="flag">▲'+w.empty+"</span>":"")+'<i><b style="width:'+p+'%"></b></i></span></td>'}).join("")
++'<td class="strong">'+Math.round(sAvg(s))+"%</td><td>"+(s.never?num(s.never):'<span class="muted">0</span>')+"</td></tr>"}).join("")+"</tbody></table>"}
+$("ss").addEventListener("click",function(){sortMode=sortMode==="worst"?"name":"worst";$("ss").textContent=sortMode==="worst"?"Sort by name":"Sort worst first";sites()});sites();
+// ---- detail: missions ----
+var showAll=false;
+function macros(){var list=showAll?ms:ms.filter(function(m){return m.never>0}).slice(0,30);
+$("mt").innerHTML="<table><thead><tr><th>Mission</th><th class=l>Site</th><th>Pads</th>"+W.map(function(w){return "<th>"+esc(w.label)+(w.partial?"*":"")+"</th>"}).join("")+"<th>Never</th></tr></thead><tbody>"+list.map(function(m){
+return "<tr><td>"+esc(m.name)+'</td><td class="l muted">'+esc(short(D.sites[m.s].name))+"</td><td>"+m.pads+"</td>"+m.w.map(function(w,i){var p=pct(w[0],m.pads);return '<td title="'+w[0]+" fully · "+w[1]+" partly · "+w[2]+' not photographed"><span class="cell"'+(W[i].partial?' style="opacity:.55"':"")+">"+w[0]+"/"+m.pads+'<i><b style="width:'+p+'%"></b></i></span></td>'}).join("")+'<td class="strong">'+m.never+"</td></tr>"}).join("")+"</tbody></table>";
+$("ma").textContent=showAll?"Show the 30 with the most never-photographed pads":"Show all "+ms.length+" missions"}
+$("ma").addEventListener("click",function(){showAll=!showAll;macros()});macros();
+// ---- detail: pads ----
+var by={};D.pads.forEach(function(p){if(p.fw>0)return;(by[p.s]=by[p.s]||[]).push(p)});$("plc").textContent="· "+num(T.never);
+$("pl").innerHTML=Object.keys(by).sort(function(a,b){return by[b].length-by[a].length}).map(function(k){var s=D.sites[k],list=by[k];
+return "<details><summary>"+esc(s.name)+" <span>· "+list.length+" pad(s)</span></summary><div class=table-wrap><table><thead><tr><th>Pad</th><th>Planned photos</th>"+W.map(function(w){return "<th>"+esc(w.label)+(w.partial?"*":"")+"</th>"}).join("")+"<th class=l>Why not</th><th class=l>Missions</th></tr></thead><tbody>"
++list.map(function(p){return "<tr><td>"+esc(p.name)+"</td><td>"+p.n+"</td>"+p.k.map(function(k2){return "<td>"+(k2===p.n?"all":k2+"/"+p.n)+"</td>"}).join("")+'<td class="l small">'+esc(p.why)+'</td><td class="l small muted">'+esc(p.m)+"</td></tr>"}).join("")+"</tbody></table></div></details>"}).join("")||'<p class="muted">None.</p>';
+$("method").innerHTML="<li><b>Planned pads</b> = every pad that an inspection mission in today's mission bank is set to photograph. Missions covering fewer than "+D.opts.minPads+" pads"+(D.opts.exclude?", and missions whose name contains "+esc(D.opts.exclude)+",":"")+" are left out.</li>"
++"<li><b>Fully photographed</b> = in that week, every planned photo of the pad has a real picture taken within "+D.opts.posFt+" ft of the planned spot and within "+D.opts.hdgDeg+"° of the planned direction. Any flight counts.</li>"
++"<li><b>Whole site had no pictures</b> = not one picture from the site that week. <b>Never reached</b> = the site had pictures, but none of this pad. <b>Partly</b> = some of the pad's planned photos are missing or face the wrong way.</li>"
++"<li>Weeks run Monday to Sunday. Averages use the "+N+" full weeks only; the week in progress is shown separately.</li>"
++"<li>The plan is today's mission bank for every week, so a pad added to a mission recently shows as missed in the weeks before it was added.</li>"
++(T.noPad||T.noLook?"<li>"+num(T.noPad+T.noLook)+" planned photo(s) point at no pad or could not be placed, and are not counted.</li>":"")
++(T.flightErrs?"<li><b>"+num(T.flightErrs)+" flight(s) could not be read</b>, so the figures may be slightly low.</li>":"");
+$("foot").textContent="Source: AIM Pad Capture, run "+D.ran+". Read from the Percepto site setup, mission bank, mission log and image records.";
+$("cap").textContent=N>1?"Dashed line: "+N+"-week average, "+avg+"%. The highlighted bar is the most recent full week.":"";
+render();var rt=null;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(render,120)});
+})();`;
+    function pcBuildHtml() {
+        const model = pcReportModel();
+        const data = JSON.stringify(model).replace(/</g, '\\u003c');
+        return '<!doctype html>\n<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pad Capture</title>\n<style>\n' + PC_REPORT_CSS + '\n</style></head><body><main>\n'
+            + PC_REPORT_BODY + '\n</main>\n<script>window.__PC=' + data + ';</' + 'script>\n<script>\n' + PC_REPORT_JS + '\n</' + 'script></body></html>';
+    }
+    function pcDownloadHtml() {
+        if (!pcRes || pcRes.running) { setStatus('Pad capture: run it first'); return; }
+        const v = pcView();
+        if (!v.ok || !v.total.pads) { setStatus('Pad capture: nothing to report — no pad sits inside a macro on the read sites'); return; }
+        try {
+            const model = pcReportModel();
+            fdDownload(new Blob([pcBuildHtml()], { type: 'text/html;charset=utf-8' }), `AIM_Pad_Capture_${fdSafe(model.title)}_${fdYmd(new Date(pcRes.at))}.html`);
+            setStatus(`Pad capture: HTML report downloaded — ${model.sites.length} site(s), ${model.pads.length} pad(s)`);
+        } catch (e) { console.warn(`${TAG} pad capture: report failed:`, e); setStatus(`Pad capture: report failed — ${e && e.message || e}`); }
     }
     function renderPcSection() {
         if (!openSections.pc) return '';
@@ -9938,6 +10178,7 @@
                 ? `<span data-ft="pc-abort" style="cursor:pointer;color:#ff5252;font-weight:bold">■ Stop (${pcRes.done}/${pcRes.total})</span>`
                 : `<span data-ft="pc-run" style="cursor:pointer;color:#5fff5f;font-weight:bold" title="Reads each site's pads, mission bank and the pictures of every flight in the window. Flights read before come from the cache. Read-only.">▶ ${pcRes ? 'Run again' : 'Run pad capture'}</span>`)
             + '<span data-ft="pc-sheets" style="cursor:pointer;color:#7adfe6" title="Weekly totals + per-site totals + one row per pad (YES / 3/5 / NO per week) on the clipboard — paste into Google Sheets / Excel">📋 Copy → Sheets</span>'
+            + '<span data-ft="pc-html" style="cursor:pointer;color:#7adfe6" title="An executive summary as one HTML page: bottom line, weekly trend, why pads were missed, where the problem is, recommended actions — plus the detail per site, mission and pad. Opens anywhere, no login.">⬇ Report</span>'
             + '<span data-ft="pc-csv" style="cursor:pointer;color:#7adfe6" title="One row per pad, one column per week">⬇ CSV</span>'
             + (pcRes && !running ? '<span data-ft="pc-clear" style="cursor:pointer;color:#888">✕ Clear</span>' : '')
             + (!running ? '<span data-ft="pc-forget" style="cursor:pointer;color:#888" title="Deletes the stored picture positions of past flights — the next run reads every flight again">🗑 Forget cache</span>' : '')
@@ -9949,6 +10190,8 @@
             + ` · ${T.macros} macro(s) · ${T.flights.toLocaleString()} flight(s) · ${T.pics.toLocaleString()} picture(s)`
             + (v.failed ? ` · <span style="color:#ffa030">${v.failed} site(s) FAILED — not counted</span>` : '')
             + (T.flightErrs ? ` · <span style="color:#ffa030" title="Their pictures could not be read, so pads they caught may show as not caught. Run again.">${T.flightErrs} flight(s) NOT read — caught counts may be low</span>` : '')
+            + (T.unusable ? ` · <span style="color:#ff5252;font-weight:bold" title="The mission log shows pictures for these flights, but none could be used (not returned, or no position). Pads they caught show as missed. Open the site row for the flight list; details are in the console.">${T.unusable} flight(s) have pictures that could NOT be used — numbers are too low</span>` : '')
+            + (T.reTimed ? ` · <span style="color:#888" title="Pictures whose file-name time was more than 12 h away from their flight (drone clock wrong) — counted in the week of the flight instead">${T.reTimed.toLocaleString()} picture(s) re-timed to their flight</span>` : '')
             + (T.noPad ? ` · <span style="color:#ffd27a" title="Snapshots in macros that look at a spot farther than the pad reach from every pad — not part of any pad's count">${T.noPad} snapshot(s) look at no pad</span>` : '')
             + (T.noLook ? ` · <span style="color:#ffd27a" title="In-place snapshots whose look spot could not be worked out (no terrain reading, missing heading / camera angle, or the camera never points at the ground) — not part of any pad's count">${T.noLook} snapshot(s) could not be placed</span>` : '')
             + '</div>');
@@ -9964,7 +10207,7 @@
                 + `<td style="${td};font-weight:bold">${pcPct(w.full, T.pads)}</td>`
                 + `<td style="${td};color:${w.part && !w.partial ? '#ffd27a' : '#888'}" title="Some, but not all, of the pad's planned snapshots were taken">${w.part}</td>`
                 + `<td style="${td};color:${w.none && !w.partial ? '#ff5252' : '#888'}" title="None of the pad's planned snapshots were taken">${w.none}</td>`
-                + `<td style="${td};text-align:left;color:#aaa">${[[w.idlePads, `site took no pictures (${w.idleSites} site(s))`, '#c58bff'], [w.skip, 'pad not visited', '#ff5252'], [w.short, 'some shots missing', '#ffd27a'], [w.turn, 'right spot, wrong way', '#7adfe6']].filter(x => x[0]).map(x => `<span style="color:${x[2]}">${x[0]}</span> ${x[1]}`).join(' · ') || '—'}${w.empty ? ` · <span style="color:#ffa030" title="Flights of 5 minutes or more whose log shows no pictures at all — the drone flew, nothing was captured">${w.empty} flight(s) flew with no pictures</span>` : ''}</td>`
+                + `<td style="${td};text-align:left;color:#aaa">${[[w.blindPads, `COULD NOT BE CHECKED (${w.blindSites} site(s))`, '#ff5252'], [w.idlePads, `site took no pictures (${w.idleSites} site(s))`, '#c58bff'], [w.skip, 'pad not visited', '#ff5252'], [w.short, 'some shots missing', '#ffd27a'], [w.turn, 'right spot, wrong way', '#7adfe6']].filter(x => x[0]).map(x => `<span style="color:${x[2]}">${x[0]}</span> ${x[1]}`).join(' · ') || '—'}${w.empty ? ` · <span style="color:#ffa030" title="Flights of 5 minutes or more whose log shows no pictures at all — the drone flew, nothing was captured">${w.empty} flight(s) flew with no pictures</span>` : ''}</td>`
                 + `<td style="${td};color:#aaa">${w.snapsHit.toLocaleString()} / ${T.snaps.toLocaleString()}</td></tr>`).join('')
             + '</table></div>');
         if (!v.sites.length) { h.push('<div style="padding:8px 10px;color:#888">waiting for the first site…</div>'); return h.join(''); }
@@ -9976,12 +10219,13 @@
                 + `<span style="width:12px;color:#888">${open ? '▾' : '▸'}</span>`
                 + `<span style="flex:1;min-width:160px"><b>${escapeHtml(rec.name)}</b>${s ? ` <span style="color:#888">· ${s.pads.length} pad(s) in ${s.macros.length} macro(s)${rec.flightErrs.length ? ` · <span style="color:#ffa030">${rec.flightErrs.length} flight(s) not read</span>` : ''}</span>` : ''}</span>`
                 + (rec.err ? `<span title="${escapeHtml(rec.err)}">⚠ failed</span>`
-                    : s.weeks.map(w => `<span title="${escapeHtml(w.label)}${w.partial ? ' (in progress)' : ''} — ${w.flights} flight(s) with pictures, ${w.pics.toLocaleString()} picture(s)${w.empty ? `, ${w.empty} flight(s) of 5+ min with NO pictures` : ''} · ${w.full} fully caught, ${w.part} partly, ${w.none} not caught" style="width:52px;text-align:right;color:${w.partial ? '#888' : (w.idle ? '#c58bff' : (s.pads.length && w.full === s.pads.length ? '#5fff5f' : (w.full ? '#ffd27a' : '#ff5252')))}">${w.idle ? (w.empty ? 'no pics' : 'no fly') : pcPct(w.full, s.pads.length)}${w.empty ? '<span style="color:#ffa030">!</span>' : ''}</span>`).join(''))
+                    : s.weeks.map(w => `<span title="${escapeHtml(w.label)}${w.partial ? ' (in progress)' : ''} — ${w.flights} flight(s) with pictures, ${w.pics.toLocaleString()} picture(s)${w.empty ? `, ${w.empty} flight(s) of 5+ min with NO pictures` : ''} · ${w.full} fully caught, ${w.part} partly, ${w.none} not caught" style="width:52px;text-align:right;color:${w.partial ? '#888' : (w.idle ? '#c58bff' : (s.pads.length && w.full === s.pads.length ? '#5fff5f' : (w.full ? '#ffd27a' : '#ff5252')))}">${w.blind ? '⚠ ?' : (w.idle ? (w.empty ? 'no pics' : 'no fly') : pcPct(w.full, s.pads.length))}${w.empty ? '<span style="color:#ffa030">!</span>' : ''}</span>`).join(''))
                 + '</div>');
             if (!open) return;
             if (rec.err) { h.push(`<div style="padding:3px 10px 3px 30px;color:#ffa030;font-size:11px">${escapeHtml(rec.err)}</div>`); return; }
             h.push(`<div style="padding:3px 10px 3px 30px;color:#888;font-size:11px;border-top:1px dashed #1e2430">Macros counted (${s.macros.length} of ${rec.bankSize} mission(s) in the bank): ${s.macros.length ? s.macros.map(m => `<span style="color:#ccc" title="${m.snaps} snapshot(s)${m.noPad ? ` · ${m.noPad} look at no pad` : ''}${m.noLook ? ` · ${m.noLook} could not be placed` : ''}">${escapeHtml(m.name)}</span> (${m.pads})`).join(' · ') : '<span style="color:#ffa030">none — lower "covers N pads" or check the exclude list, then Run again</span>'}`
                 + (rec.flightErrs.length ? `<br><span style="color:#ffa030">Flights not read: ${escapeHtml(rec.flightErrs.slice(0, 8).join(' · '))}${rec.flightErrs.length > 8 ? ` · +${rec.flightErrs.length - 8} more (console)` : ''}</span>` : '')
+                + (rec.unusable.length ? `<br><span style="color:#ff5252">Flights whose pictures could not be used: ${escapeHtml(rec.unusable.slice(0, 6).join(' · '))}${rec.unusable.length > 6 ? ` · +${rec.unusable.length - 6} more (console)` : ''}</span>` : '')
                 + (rec.noLoc ? `<br>${rec.noLoc} picture(s) carry no position and cannot count.` : '') + '</div>');
             const nFull = v.weeks.filter(w => !w.partial).length;
             const list = c.show === 'all' ? s.pads : s.pads.filter(p => p.fullWeeks < nFull);
@@ -12314,6 +12558,7 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     else if (cmd === 'pc-abort') { if (pcRes) pcRes.aborted = true; setStatus('Pad capture stopping after the reads already started…'); }
                     else if (cmd === 'pc-sheets') pcCopySheets();
                     else if (cmd === 'pc-csv') pcDownloadCsv();
+                    else if (cmd === 'pc-html') pcDownloadHtml();
                     else if (cmd === 'pc-clear') { pcSeq++; pcRes = null; pcV = null; pcOpenSite = null; renderPanel(); }
                     else if (cmd === 'pc-forget') pcForgetCache();
                     else if (cmd === 'nv-clear') { nvSweepSeq++; nvSweep = null; nvOpenSite = null; renderPanel(); }

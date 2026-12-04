@@ -1,3 +1,9 @@
+## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.09 (latest only) — ✅ Pad Capture: ⬇ Report
+
+- **Fix: a site that flew and took pictures could read as "no pictures".** Found by checking the tool against the mission logs of five sites: four agreed, one did not (14 flights and 483 pictures in a week the tool called empty). A picture is now counted in the week its flight flew, whatever time is stamped in its file name. A week counts as "no pictures" only when the mission log itself shows no flight with pictures. If the log shows pictures and none can be used, the week is marked **could not be checked** in red — never silently counted as a miss. Stored picture positions from earlier runs are re-read once.
+- **⬇ Report** (feature #350) saves the run as one HTML page that opens anywhere with no login, written for people who do not work with the drones every day: a one-sentence bottom line, four headline numbers, the weekly trend, "in a typical week, out of every 100 pads" (fully photographed / never reached / whole site had no pictures / partly), the sites split into on track / needs attention / behind with a plain sentence on what is happening at each of the worst ones, this week so far, and recommended actions.
+- The detail for the operations team sits underneath, closed by default: every site week by week, the missions that keep missing pads, the list of never-photographed pads with the reason, and how it is counted.
+
 ## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.08 (latest only) — ✅ Pad Capture: says why a pad was not caught
 
 - Every missed pad-week now has a reason (feature #350): **site took no pictures** (not one picture on the whole site that week), **pad not visited**, **some shots missing**, or **right spot, facing the wrong way** (a picture was taken from the planned position but turned away from the planned heading).
