@@ -1,3 +1,11 @@
+## 2026-12-04 — 🌐 AIM Fleet Tools latest v1.14 (latest only) — ⛰ Base & Safe Zone Altitude
+
+- **New section on the landing page.** For every site (or only the sites picked in 📦 Fleet Data) it lists each base station and safe zone with its saved altitude, the ground elevation directly under it, and the difference (feature #351).
+- **Yellow over 5 ft, red over 10 ft**, above or below the ground. Both limits can be changed in the panel; the last run is re-coloured at once, nothing is read again.
+- **Exports:** 📋 Copy → Sheets, ⬇ CSV and ⬇ Report (one self-contained HTML page: totals, red list, yellow list, every base and safe zone by site, sites with no base or no safe zone, sites that could not be read).
+- Every row has 🎯 (fly the landing map there) and ↗ (open the site at that spot).
+- Read-only. A base or safe zone with no saved altitude, or where the ground elevation could not be read, is listed as "not checked" with the reason — it is never shown as fine.
+
 ## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.13 (latest only) — ✅ Pad Capture: more in the ⬇ Report
 
 - **Compare with another reported figure.** Type the other report's name, its done / planned numbers and what it counts as done; the report adds a side-by-side box for the last full week, including this report's own figure on the looser "at least one photo" bar (feature #350).
