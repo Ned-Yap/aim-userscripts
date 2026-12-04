@@ -1,3 +1,7 @@
+## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.10 (latest only) — ✅ Pad Capture: see each planned shot of a pad
+
+- **Click a pad** in an opened site to list every planned shot of it (mission and step number, planned heading) with what happened each week: taken, the nearest picture was N ft away, or a picture was taken at the spot but facing N° off. This answers "why is this pad 10 of 12 every week" (feature #350).
+
 ## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.09 (latest only) — ✅ Pad Capture: ⬇ Report
 
 - **Fix: a site that flew and took pictures could read as "no pictures".** Found by checking the tool against the mission logs of five sites: four agreed, one did not (14 flights and 483 pictures in a week the tool called empty). A picture is now counted in the week its flight flew, whatever time is stamped in its file name. A week counts as "no pictures" only when the mission log itself shows no flight with pictures. If the log shows pictures and none can be used, the week is marked **could not be checked** in red — never silently counted as a miss. Stored picture positions from earlier runs are re-read once.
