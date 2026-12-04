@@ -1,3 +1,12 @@
+## 2026-12-04 — 🌐 AIM Fleet Tools latest v1.16 (latest only) — 📅 Assets per Day
+
+- **New section on the landing page, above ✅ Pad Capture.** Pick a date range (blank = 1 January of this year to today) and it counts, for every day, which assets were photographed (feature #352).
+- **Counted from the pictures, not from mission names.** Each picture is matched to the asset its camera aimed at, so the count works for any period, whatever the missions were called at the time. Child assets count as their pad.
+- **One row per month, click a month for its days:** flights (per base when mission names carry "Base N"), asset flights (unique per day), asset flights (total), different assets, days flown, pictures.
+- **📋 Copy → Sheets** gives the monthly table plus one row per day. **⬇ CSV** lists every asset of every day.
+- **Long first run:** about 15 minutes per 1,000 flights. It can be stopped and run again; flights already read are kept (the picture cache now keeps 800 days instead of 100).
+- Pad Capture's stored pictures are read once more on its next run, because each picture now also stores where the camera aimed.
+
 ## 2026-12-04 — 🌐 AIM Fleet Tools latest v1.15 (latest only) — ⛰ Base & Safe Zone Altitude: fast, no empty rows
 
 - **The first version was very slow and left many rows "not checked".** It asked Percepto's terrain service for one point at a time, and that service refuses requests when they come quickly.

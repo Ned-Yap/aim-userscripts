@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.15
+// @version      1.16
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
@@ -161,7 +161,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.15';
+    const SCRIPT_VERSION = '1.16';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -262,6 +262,8 @@
             ba: { picked: true, prodOnly: true, warnFt: 5, redFt: 10, show: 'all' },
             // v1.07 (#350): ✅ Pad Capture — scope, full weeks back, macro rule (min pads / excluded + required name terms), caught tolerances (ft / °), pad reach (ft), pad list filter
             pc: { picked: true, prodOnly: true, weeks: 4, minPads: 4, exclude: 'mapping, demo, test', only: '', posFt: 50, hdgDeg: 20, padFt: 100, zoneFt: 10, show: 'missed',
+                // v1.16 (#352): 📅 Assets per Day — date range (blank = 1 Jan this year → today), aim-line length (ft) for pictures with no aim spot, min pictures per asset per flight
+                day: { from: '', to: '', rayFt: 300, minPics: 1 },
                 // v1.13: text the user adds to the ⬇ Report (never hard-coded — client figures and names stay in the user's own settings)
                 rep: { cmpName: '', cmpN: '', cmpD: '', cmpDef: '', impact: '', ownDown: '', ownAudit: '', ownPlan: '', ownNow: '', ownEmpty: '' } },
         };
@@ -314,6 +316,10 @@
                 [['weeks', 1, 12], ['minPads', 1, 200], ['posFt', 5, 500], ['hdgDeg', 1, 180], ['padFt', 0, 1000], ['zoneFt', 0, 200]].forEach(([k, lo, hi]) => { if (typeof s.pc[k] === 'number' && s.pc[k] >= lo && s.pc[k] <= hi) d.pc[k] = s.pc[k]; });
                 ['exclude', 'only'].forEach(k => { if (typeof s.pc[k] === 'string') d.pc[k] = s.pc[k]; });
                 if (s.pc.show === 'missed' || s.pc.show === 'all') d.pc.show = s.pc.show;
+                if (s.pc.day && typeof s.pc.day === 'object') {
+                    ['from', 'to'].forEach(k => { if (typeof s.pc.day[k] === 'string' && (s.pc.day[k] === '' || /^\d{4}-\d{2}-\d{2}$/.test(s.pc.day[k]))) d.pc.day[k] = s.pc.day[k]; });
+                    [['rayFt', 0, 2000], ['minPics', 1, 50]].forEach(([k, lo, hi]) => { if (typeof s.pc.day[k] === 'number' && s.pc.day[k] >= lo && s.pc.day[k] <= hi) d.pc.day[k] = s.pc.day[k]; });
+                }
                 if (s.pc.rep && typeof s.pc.rep === 'object') Object.keys(d.pc.rep).forEach(k => { if (typeof s.pc.rep[k] === 'string') d.pc.rep[k] = s.pc.rep[k].slice(0, 600); });
             }
             if (s.ba && typeof s.ba === 'object') {
@@ -4602,7 +4608,7 @@
     let buttonEl = null;
     let panelEl = null;
     // v0.31: every section starts COLLAPSED (user request) — open what you need.
-    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, sk: false, nv: false, fi: false, hc: false, pc: false, es: false, map: false, cov: false, kml: false, xref: false, mx: false, metrics: false, surveys: false };
+    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, xref: false, mx: false, metrics: false, surveys: false };
     // v0.25 (#257): 🚩 Fleet Issues front door. AIM Issues owns the engine +
     // panel (one copy of the merge/Slack/role rules); we ask it for a summary
     // and open it over tab-local DOM events on `document` (NOT the
@@ -9893,12 +9899,13 @@
     // The plan is TODAY's plan for all weeks: a pad added to a macro last week
     // shows as not caught in the weeks before that.
     // ==================================================================
-    const PC_DB = 'aim-fleet-padcap', PC_STORE = 'flights', PC_V = 2;   // v2: picture time checked against the flight's own time; unusable flights are never cached
-    const PC_IMG_ONLY = 'id,name,created_at,location,drone_heading,type';
+    const PC_DB = 'aim-fleet-padcap', PC_STORE = 'flights', PC_V = 3;   // v2: picture time checked against the flight's own time; unusable flights are never cached · v3: a pose also carries the picture's aim spot (target_location) when it has one
+    const PC_IMG_ONLY = 'id,name,created_at,location,drone_heading,type,target_location';
     const PC_SITE_CONCURRENCY = 2, PC_FLIGHT_CONCURRENCY = 4;
     const PC_FRESH_MS = 24 * 3600000;     // flights newer than this are re-read every run (uploads may still be arriving)
-    const PC_KEEP_MS = 100 * 86400000;     // cached flights older than this are dropped
+    const PC_KEEP_MS = 800 * 86400000;     // cached flights older than this are dropped (v1.16: was 100 d — 📅 Assets per Day reads a year or more back)
     const PC_IMG_PAGE_CAP = 60;           // 6,000 pictures per flight
+    let pcAimWarned = false;              // one console warning when target_location has an unexpected shape
     let pcImgOnly = null;                 // null = not tried · true = lean read works · false = server ignores it → full records
     let pcRes = null;                     // { at, running, seq, scope, weeks, sites: { sid: rec }, done, total, aborted, minPads, exclude, only }
     let pcSeq = 0;
@@ -9973,7 +9980,8 @@
         }
         return walk(base);
     }
-    // One flight → [[shutter ms, lat, lng, heading | null], …] (pictures with no position are counted, not kept)
+    // One flight → [[shutter ms, lat, lng, heading | null (, aim lat, aim lng)], …] (pictures with no position are counted, not kept)
+    // The aim spot (target_location) is appended only when the picture carries one — 📅 Assets per Day uses it; Pad Capture reads indexes 0–3 only.
     // A picture belongs to the week its FLIGHT flew in. The time in the picture's file name is used only when it falls
     // within 12 h of the flight's launch (a drone with a wrong clock stamps names days or years off — those pictures
     // used to drop out of every week and the site read as "no pictures"); otherwise the flight's own launch time is used.
@@ -9986,7 +9994,11 @@
             let t = fcNameTime(im && im.name);
             if (!fits(t)) { const c = im && im.created_at ? Date.parse(im.created_at) : NaN; t = fits(c) ? c : when; reTimed++; }
             if (!L || typeof L.lat !== 'number' || typeof L.lng !== 'number' || !isFinite(t)) { noLoc++; return; }
-            poses.push([t, +L.lat.toFixed(7), +L.lng.toFixed(7), typeof im.drone_heading === 'number' ? Math.round(im.drone_heading * 10) / 10 : null]);
+            const pose = [t, +L.lat.toFixed(7), +L.lng.toFixed(7), typeof im.drone_heading === 'number' ? Math.round(im.drone_heading * 10) / 10 : null];
+            const A = im.target_location;
+            if (A && typeof A.lat === 'number' && typeof A.lng === 'number' && isFinite(A.lat) && isFinite(A.lng) && (A.lat !== 0 || A.lng !== 0)) pose.push(+A.lat.toFixed(7), +A.lng.toFixed(7));
+            else if (A && !pcAimWarned) { pcAimWarned = true; console.warn(`${TAG} pad capture: a picture's target_location is not a { lat, lng } point — aim spots are ignored, pictures are placed by heading instead:`, A); }
+            poses.push(pose);
         });
         return { poses, noLoc, reTimed };
     }
@@ -10340,12 +10352,13 @@
             if ((rk === 'cmpN' || rk === 'cmpD') && val !== '') { const n = Number(val.replace(/,/g, '')); if (!isFinite(n) || n <= 0) { setStatus('Pad capture: the comparison figures must be numbers above 0 (or left empty)'); return; } val = String(n); }
             c.rep[rk] = val; saveCfg(); fdRenderKeepScroll(); return;   // report text only — the run is not stale
         }
+        else if (k.startsWith('day.')) { pdOpt(k.slice(4), t); return; }
         else if (PC_NUM[k]) {
             const n = Number(t.value); const [lo, hi, what] = PC_NUM[k];
             if (!isFinite(n) || n < lo || n > hi) { setStatus(`Pad capture: ${what} must be between ${lo} and ${hi}`); return; }
             c[k] = n;
         } else return;
-        saveCfg(); pcV = null;
+        saveCfg(); pcV = null; pdV = null;
         if (pcStale()) setStatus('Pad capture: that option is applied when reading — ▶ Run again to use it');
         fdRenderKeepScroll();
     }
@@ -10744,6 +10757,340 @@ render();var rt=null;window.addEventListener("resize",function(){clearTimeout(rt
                 + '</table></div>');
         });
         h.push('</div>');
+        return h.join('');
+    }
+
+    // ==================================================================
+    // 📅 ASSETS PER DAY (v1.16, #352) — for any date range: which assets (pads)
+    // were photographed on each day, counted from the pictures themselves. No
+    // mission plan is used, so it works for any period, whatever the missions
+    // were called or looked like at the time.
+    //   picture → asset: the spot the camera aimed at (the picture's
+    //     target_location) inside an asset polygon, or within "pad reach" of one.
+    //     A picture that carries no aim spot is placed by a line drawn from the
+    //     drone along its heading: the first asset polygon met within the "aim
+    //     line" length (a drone standing inside a polygon counts for it). The
+    //     panel says how many pictures were placed each way. Child assets fold
+    //     into their pad.
+    //   day = the local date (this computer's time zone) the FLIGHT launched.
+    //   "Asset flights (total)" = one per asset per flight.
+    //   "Asset flights (unique per day)" = one per asset per day.
+    // Sources (read-only): /map_objects/, /missions/ (read month by month — one
+    // pager call is capped), /images/?mission= (the Pad Capture reader + cache).
+    // Pad reach and the aim line are applied when reading; "min pictures" at render.
+    // ==================================================================
+    let pdRes = null;                     // { at, running, seq, scope, rng, sites: { sid: rec }, done, total, aborted, optKey }
+    let pdSeq = 0;
+    let pdV = null;                       // memoised view
+    let pdOpenMonth = null;               // 'YYYY-MM' whose days are listed
+    const PD_NUM = { rayFt: [0, 2000, 'aim line (ft)'], minPics: [1, 50, 'min pictures per asset'] };
+    const pdDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3]); return isNaN(d.getTime()) ? null : d; };
+    // The range to read: blank start = 1 January of this year, blank end = today. t1 is exclusive (the morning after the last day).
+    function pdRange() {
+        const d = ftCfg.pc.day; const now = new Date();
+        const from = pdDate(d.from) || new Date(now.getFullYear(), 0, 1);
+        const last = pdDate(d.to) || new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const end = new Date(last); end.setDate(end.getDate() + 1);
+        return { t0: from.getTime(), t1: end.getTime(), from: fdYmd(from), to: fdYmd(last) };
+    }
+    const pdOptKey = () => { const r = pdRange(); return JSON.stringify([r.from, r.to, ftCfg.pc.padFt, ftCfg.pc.day.rayFt]); };
+    const pdStale = () => !!(pdRes && !pdRes.running && pdRes.optKey !== pdOptKey());
+    const pdMonthLabel = (k) => { const d = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1); return d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); };
+    // One picture → [asset | null, 'T' (placed by its aim spot) | 'R' (placed by the heading line)]
+    function pdPadOf(rec, p, reachM, rayM) {
+        if (p.length > 5) return [pcPadAt(rec, { lat: p[4], lng: p[5] }, reachM), 'T'];
+        if (p[3] == null || !(rayM > 0)) return [pcPadAt(rec, { lat: p[1], lng: p[2] }, reachM), 'R'];
+        const x = (p[2] - rec.origin.lng) * rec.kx, y = (p[1] - rec.origin.lat) * 111320;
+        const dx = Math.sin(p[3] * FC_RAD) * rayM, dy = Math.cos(p[3] * FC_RAD) * rayM;
+        const ex = x + dx, ey = y + dy;
+        let inside = null, best = null, bt = Infinity;
+        for (const a of rec.assets) {
+            if (Math.max(x, ex) < a.x0 || Math.min(x, ex) > a.x1 || Math.max(y, ey) < a.y0 || Math.min(y, ey) > a.y1) continue;
+            if (pointInRingXY(x, y, a.xs, a.ys)) { if (!inside || a.area < inside.area) inside = a; continue; }
+            if (inside) continue;
+            for (let i = 0, j = a.xs.length - 1; i < a.xs.length; j = i++) {
+                const qx = a.xs[j], qy = a.ys[j], sx = a.xs[i] - qx, sy = a.ys[i] - qy;
+                const den = dx * sy - dy * sx; if (Math.abs(den) < 1e-9) continue;
+                const t = ((qx - x) * sy - (qy - y) * sx) / den, u = ((qx - x) * dy - (qy - y) * dx) / den;
+                if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && t < bt) { bt = t; best = a; }
+            }
+        }
+        return [inside || best, 'R'];
+    }
+    async function pdFetchSite(sid, rng, opts, isDead) {
+        const rec = { name: siteName(sid), client: clientOf(siteName(sid)), status: siteStatus(sid), err: null, assets: [], origin: null, kx: 1, padNames: {},
+            flights: [], empty: [], flightsCached: 0, flightErrs: [], unusable: [], noLoc: 0 };
+        // ---- assets ----
+        const setup = await fdFetchSetup(sid, true);
+        if (isDead()) throw new Error('aborted');
+        const ents = setup.entities || [];
+        const tree = buildAssetTree(ents);
+        ents.forEach(e => {
+            if (!e || e.type !== 3) return;
+            const ring = (entityCoords(e) || []).filter(p => p && typeof p.lat === 'number' && typeof p.lng === 'number');
+            if (ring.length < 3) return;
+            if (!rec.origin) { rec.origin = { lat: ring[0].lat, lng: ring[0].lng }; rec.kx = 111320 * Math.cos(rec.origin.lat * FC_RAD); }
+            const xs = ring.map(p => (p.lng - rec.origin.lng) * rec.kx), ys = ring.map(p => (p.lat - rec.origin.lat) * 111320);
+            const node = tree.byId.get(e.id); const rootId = node ? node.rootId : e.id; const root = tree.byId.get(rootId);
+            const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+            const pad = (root && root.name) || e.name || `asset ${rootId}`;
+            rec.assets.push({ id: e.id, rootId, pad, xs, ys, x0, x1, y0, y1, area: (x1 - x0) * (y1 - y0) });
+            if (rootId === e.id || rec.padNames[rootId] == null) rec.padNames[rootId] = pad;
+        });
+        if (!rec.assets.length) throw new Error('the site setup has no asset polygons — nothing to count');
+        // ---- flights, one calendar month per call (a single call stops at a few thousand flights) ----
+        const seen = new Map();
+        const stop = new Date(rng.t1 + 86400000);
+        let cur = new Date(rng.t0 - 86400000);
+        while (cur < stop) {
+            if (isDead()) throw new Error('aborted');
+            const nxt = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
+            (await fcFetchLog(sid, cur, nxt < stop ? nxt : stop, isDead)).forEach(r => { if (r && r.id != null) seen.set(String(r.id), r); });
+            cur = nxt;
+        }
+        const inRange = Array.from(seen.values()).filter(r => { const t = Date.parse(r.when); return isFinite(t) && t >= rng.t0 && t < rng.t1; });
+        // flew (5+ min in the air) but the log shows no pictures at all — reported, so a quiet day is not read as "nothing flew"
+        rec.empty = inRange.filter(r => !((r.image_count || 0) > 0) && Number(r.duration) >= 300000).map(r => Date.parse(r.when));
+        const rows = inRange.filter(r => (r.image_count || 0) > 0);
+        let cached = new Map();
+        try {
+            const all = await pcDbOp('readonly', st => st.getAll(IDBKeyRange.bound(`${sid}:`, `${sid}:\uffff`)));
+            (all || []).forEach(c => { if (c && c.v === PC_V && Array.isArray(c.poses)) cached.set(String(c.mid), c); });
+        } catch (e) { console.warn(`${TAG} assets per day: cache read for site ${sid} failed — reading every flight:`, e); cached = new Map(); }
+        const reachM = opts.padFt / FC_M2FT, rayM = opts.rayFt / FC_M2FT, now = Date.now();
+        const note = (r, when, poses) => {
+            const m = new Map(); let none = 0, byT = 0, byR = 0;
+            poses.forEach(p => { const got = pdPadOf(rec, p, reachM, rayM); if (got[1] === 'T') byT++; else byR++; if (!got[0]) { none++; return; } m.set(got[0].rootId, (m.get(got[0].rootId) || 0) + 1); });
+            const name = String(r.app_name || ''); const b = /\bbase\s*(\d+)/i.exec(name);
+            rec.flights.push({ id: r.id, t: when, day: fdYmd(new Date(when)), name, base: b ? `Base ${Number(b[1])}` : '', pics: poses.length, none, byT, byR, pads: Array.from(m) });
+        };
+        const queue = rows.slice();
+        const work = async () => {
+            while (queue.length) {
+                if (isDead()) throw new Error('aborted');
+                const r = queue.shift(); const when = Date.parse(r.when);
+                const c = cached.get(String(r.id));
+                if (c && c.n === r.image_count) { rec.flightsCached++; rec.noLoc += c.noLoc || 0; note(r, when, c.poses); cached.delete(String(r.id)); continue; }
+                try {
+                    const imgs = await pcFetchImages(sid, r.id, isDead);
+                    const got = pcPoses(imgs, when);
+                    rec.noLoc += got.noLoc;
+                    // the log says this flight has pictures, yet none could be used → say so (never a silent "no assets"), never cache it
+                    if (!got.poses.length) { rec.unusable.push(`${r.id}: log shows ${r.image_count} picture(s), ${imgs.length} returned, ${got.noLoc} without a position`); console.warn(`${TAG} assets per day: site ${sid} flight ${r.id} — log shows ${r.image_count} picture(s) but none could be used (${imgs.length} returned, ${got.noLoc} without a position)`, imgs[0]); }
+                    note(r, when, got.poses);
+                    if (got.poses.length && now - when > PC_FRESH_MS) {
+                        const put = { v: PC_V, sid: String(sid), mid: r.id, when, n: r.image_count, noLoc: got.noLoc, poses: got.poses };
+                        pcDbOp('readwrite', st => st.put(put, `${sid}:${r.id}`)).catch(e => console.warn(`${TAG} assets per day: could not cache flight ${r.id} — it is read again next run:`, e));
+                    }
+                } catch (e) {
+                    if (e && e.message === 'aborted') throw e;
+                    if (/401\/403|login page/.test(String(e && e.message))) throw e;
+                    rec.flightErrs.push(`${r.id}: ${(e && e.message) || e}`);
+                    console.warn(`${TAG} assets per day: site ${sid} flight ${r.id} pictures could not be read:`, e);
+                }
+                if (pdSeq === opts.seq && (rec.flights.length % 25) === 0) setStatus(`Assets per day… ${rec.name}: ${rec.flights.length}/${rows.length} flight(s) read${rec.flightsCached ? ` (${rec.flightsCached} from the cache)` : ''}`);
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(PC_FLIGHT_CONCURRENCY, rows.length) }, work));
+        return rec;
+    }
+    async function pdRun() {
+        if (pdRes && pdRes.running) return;
+        const rng = pdRange();
+        if (!(rng.t1 > rng.t0)) { setStatus('Assets per day: the end date is before the start date'); return; }
+        try { await fetchRawSites(false); } catch (e) { console.warn(`${TAG} assets per day: /sites/ failed:`, e); setStatus(`Assets per day: /sites/ failed — ${e.message}`); return; }
+        const ids = pcScopeIds();
+        if (!ids.length) { setStatus('Assets per day: no sites in scope (pick sites in 📦 Fleet Data or untick "picked only")'); return; }
+        fdNotePick();
+        const c = ftCfg.pc;
+        const seq = ++pdSeq;
+        const opts = { padFt: c.padFt, rayFt: c.day.rayFt, seq };
+        pdRes = { at: Date.now(), running: true, seq, scope: (c.picked && fdSelected.size) ? `picked (${ids.length})` : `all (${ids.length})`, rng, sites: {}, done: 0, total: ids.length, aborted: false, optKey: pdOptKey() };
+        pdV = null; pdOpenMonth = null;
+        renderPanel();
+        console.log(`${TAG} assets per day ${seq}: init — ${ids.length} site(s), ${rng.from} to ${rng.to}`);
+        const isDead = () => pdSeq !== seq || pdRes.aborted;
+        let cursor = 0;
+        const worker = async () => {
+            while (cursor < ids.length) {
+                if (isDead()) return;
+                const sid = ids[cursor++];
+                let rec;
+                try { rec = await pdFetchSite(sid, rng, opts, isDead); }
+                catch (e) {
+                    if (pdSeq !== seq) return;
+                    if (e && e.message === 'aborted') return;
+                    rec = { name: siteName(sid), client: clientOf(siteName(sid)), status: siteStatus(sid), err: (e && e.message) || String(e) };
+                    console.warn(`${TAG} assets per day: site ${sid} failed:`, e);
+                }
+                if (pdSeq !== seq) return;
+                pdRes.sites[sid] = rec; pdRes.done++; pdV = null;
+                setStatus(`Assets per day… ${pdRes.done}/${pdRes.total} · ${rec.name}${rec.err ? ' → FAILED' : ` → ${rec.flights.length} flight(s)${rec.flightsCached ? ` (${rec.flightsCached} cached)` : ''}`}`);
+                fdRenderKeepScroll();
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(PC_SITE_CONCURRENCY, ids.length) }, worker));
+        if (pdSeq !== seq) return;
+        pdRes.running = false; pdV = null;
+        const v = pdView();
+        setStatus(`Assets per day done — ${v.total.flights.toLocaleString()} flight(s), ${v.total.uniq.toLocaleString()} asset-day(s) on ${v.ok} site(s)${v.failed ? ` · ${v.failed} site(s) FAILED` : ''}${pdRes.aborted ? ' · STOPPED — partial' : ''}`);
+        console.log(`${TAG} assets per day ${seq}: ready — ${v.total.flights} flight(s), ${v.total.pics} picture(s), ${v.total.uniq} asset-day(s), ${v.ok} site(s), ${v.failed} failed`);
+        renderPanel();
+    }
+    function pdView() {
+        if (pdV) return pdV;
+        const minPics = ftCfg.pc.day.minPics;
+        const blank = () => ({ flights: 0, empty: 0, pics: 0, none: 0, af: 0, uniq: 0, bases: {} });
+        const v = { days: [], months: [], bases: [], ok: 0, failed: 0, failedNames: [], total: Object.assign(blank(), { assets: new Set(), byT: 0, byR: 0, cached: 0, flightErrs: 0, unusable: 0, noLoc: 0, daysFlown: 0 }) };
+        const days = new Map(); const baseSet = new Set(); const T = v.total;
+        const dayOf = (k) => { let D = days.get(k); if (!D) { D = Object.assign(blank(), { day: k, assets: new Map() }); days.set(k, D); } return D; };
+        if (pdRes) Object.keys(pdRes.sites).forEach(sid => {
+            const rec = pdRes.sites[sid];
+            if (rec.err) { v.failed++; v.failedNames.push(`${rec.name}: ${rec.err}`); return; }
+            v.ok++; T.cached += rec.flightsCached; T.flightErrs += rec.flightErrs.length; T.unusable += rec.unusable.length; T.noLoc += rec.noLoc;
+            rec.flights.forEach(f => {
+                const D = dayOf(f.day); const b = f.base || 'no base';
+                D.flights++; D.pics += f.pics; D.none += f.none; D.bases[b] = (D.bases[b] || 0) + 1; baseSet.add(b);
+                T.byT += f.byT; T.byR += f.byR;
+                f.pads.forEach(pr => {
+                    if (pr[1] < minPics) return;
+                    D.af++;
+                    const k = `${sid}|${pr[0]}`; let A = D.assets.get(k);
+                    if (!A) { A = { sid, site: rec.name, name: rec.padNames[pr[0]] || `asset ${pr[0]}`, flights: 0, pics: 0 }; D.assets.set(k, A); }
+                    A.flights++; A.pics += pr[1];
+                });
+            });
+            rec.empty.forEach(t => { dayOf(fdYmd(new Date(t))).empty++; });
+        });
+        const months = new Map();
+        Array.from(days.keys()).sort().forEach(k => {
+            const D = days.get(k); D.uniq = D.assets.size; v.days.push(D);
+            const mk = k.slice(0, 7); let M = months.get(mk);
+            if (!M) { M = Object.assign(blank(), { key: mk, label: pdMonthLabel(mk), assets: new Set(), daysFlown: 0 }); months.set(mk, M); v.months.push(M); }
+            [M, T].forEach(X => {
+                X.flights += D.flights; X.empty += D.empty; X.pics += D.pics; X.none += D.none; X.af += D.af; X.uniq += D.uniq; if (D.flights) X.daysFlown++;
+                Object.keys(D.bases).forEach(b => { X.bases[b] = (X.bases[b] || 0) + D.bases[b]; });
+                D.assets.forEach((A, ak) => X.assets.add(ak));
+            });
+        });
+        const real = Array.from(baseSet).filter(b => b !== 'no base').sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        v.bases = real.length ? real.concat(baseSet.has('no base') ? ['no base'] : []) : [];
+        pdV = v;
+        return v;
+    }
+    function pdOpt(k, t) {
+        const d = ftCfg.pc.day;
+        if (k === 'from' || k === 'to') {
+            const val = String(t.value || '');
+            if (val && !pdDate(val)) { setStatus('Assets per day: that is not a date'); return; }
+            d[k] = val;
+        } else if (PD_NUM[k]) {
+            const n = Number(t.value); const lim = PD_NUM[k];
+            if (!isFinite(n) || n < lim[0] || n > lim[1]) { setStatus(`Assets per day: ${lim[2]} must be between ${lim[0]} and ${lim[1]}`); return; }
+            d[k] = n;
+        } else return;
+        saveCfg(); pdV = null;
+        if (pdStale()) setStatus('Assets per day: that option is applied when reading — ▶ Run again to use it');
+        fdRenderKeepScroll();
+    }
+    function pdExport() {
+        const v = pdView(); const B = v.bases;
+        const monCols = ['Month'].concat(B.map(b => `${b} flights`), ['Flights with pictures', 'Asset flights (unique per day)', 'Asset flights (total)', 'Different assets in the month', 'Days flown', 'Pictures', 'Pictures on no asset', 'Flights with NO pictures (5+ min)']);
+        const monRow = (M, label) => [label].concat(B.map(b => M.bases[b] || 0), [M.flights, M.uniq, M.af, M.assets.size, M.daysFlown, M.pics, M.none, M.empty]);
+        const monRows = v.months.map(M => monRow(M, M.label)).concat([monRow(v.total, 'Total')]);
+        const dayCols = ['Date'].concat(B.map(b => `${b} flights`), ['Flights with pictures', 'Assets (unique that day)', 'Asset flights (total)', 'Pictures', 'Pictures on no asset', 'Flights with NO pictures (5+ min)']);
+        const dayRows = v.days.map(D => [D.day].concat(B.map(b => D.bases[b] || 0), [D.flights, D.uniq, D.af, D.pics, D.none, D.empty]));
+        const assetCols = ['Date', 'Site ID', 'Site', 'Asset', 'Flights that day', 'Pictures'];
+        const assetRows = [];
+        v.days.forEach(D => Array.from(D.assets.values()).sort((a, b) => a.site.localeCompare(b.site) || a.name.localeCompare(b.name, undefined, { numeric: true })).forEach(A => assetRows.push([D.day, A.sid, A.site, A.name, A.flights, A.pics])));
+        return { v, monCols, monRows, dayCols, dayRows, assetCols, assetRows };
+    }
+    const pdHow = () => `An asset counts for a flight when ${ftCfg.pc.day.minPics > 1 ? `${ftCfg.pc.day.minPics} or more pictures` : 'at least one picture'} of that flight aimed at it (aim spot inside the asset polygon or within ${ftCfg.pc.padFt} ft of it). Child assets count as their pad. A day is the local date the flight launched.`;
+    function pdCopySheets() {
+        if (!pdRes || pdRes.running) { setStatus('Assets per day: nothing to copy yet'); return; }
+        const x = pdExport(); if (!x.dayRows.length) { setStatus('Assets per day: nothing to copy — no flight in the range'); return; }
+        const esc = (s) => escapeHtml(String(s == null ? '' : s));
+        const th = (s) => `<th style="background:#1a2029;color:#7adfe6">${esc(s)}</th>`;
+        const table = (cols, rows, boldLast) => `<table border="1" style="border-collapse:collapse"><tr>${cols.map(th).join('')}</tr>${rows.map((r, ri) => `<tr${boldLast && ri === rows.length - 1 ? ' style="font-weight:bold"' : ''}>${r.map(val => `<td>${esc(val)}</td>`).join('')}</tr>`).join('')}</table>`;
+        const html = `<p><b>AIM Assets per Day</b> — ${esc(pdRes.rng.from)} to ${esc(pdRes.rng.to)} — ${esc(pdRes.scope)} — ran ${esc(new Date(pdRes.at).toLocaleString())}. ${esc(pdHow())}</p>`
+            + table(x.monCols, x.monRows, true) + '<br>' + table(x.dayCols, x.dayRows, false);
+        const tsv = (cols, rows) => [cols.join('\t')].concat(rows.map(r => r.join('\t'))).join('\n');
+        copyHtmlToClipboard(html, [tsv(x.monCols, x.monRows), tsv(x.dayCols, x.dayRows)].join('\n\n'), `Assets per day copied — ${x.monRows.length - 1} month(s), ${x.dayRows.length} day(s) for Sheets`);
+    }
+    function pdDownloadCsv() {
+        if (!pdRes || pdRes.running) { setStatus('Assets per day: nothing to export yet'); return; }
+        const x = pdExport(); if (!x.assetRows.length) { setStatus('Assets per day: nothing to export — no picture was matched to an asset'); return; }
+        const q = (val) => `"${String(val == null ? '' : val).replace(/"/g, '""')}"`;
+        const csv = [x.assetCols.map(q).join(',')].concat(x.assetRows.map(r => r.map(q).join(','))).join('\r\n');
+        fdDownload(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), `AIM_Assets_per_Day_${pdRes.rng.from}_to_${pdRes.rng.to}.csv`);
+        setStatus(`Assets per day CSV — ${x.assetRows.length.toLocaleString()} row(s), one per asset per day`);
+    }
+    function renderPdSection() {
+        if (!openSections.pd) return '';
+        const c = ftCfg.pc; const d = c.day; const h = [];
+        const running = !!(pdRes && pdRes.running);
+        const ids = rawSites ? pcScopeIds() : [];
+        const rng = pdRange();
+        const selCss = 'background:#0e1218;color:#ddd;border:1px solid #2a3140;border-radius:3px;font:inherit;padding:1px 3px;';
+        const dis = running ? 'disabled' : '';
+        h.push('<div style="padding:6px 10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;">'
+            + `<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;" title="Only the sites ticked in 📦 Fleet Data. Nothing picked → every site. Shared with ✅ Pad Capture."><input type="checkbox" data-pc-opt="picked" ${c.picked ? 'checked' : ''} ${dis}> picked only <span style="color:${fdSelected.size ? '#5fff5f' : '#888'}">(${fdSelected.size})</span></label>`
+            + `<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;" title="Skip sites whose /sites/ status is not Production. Shared with ✅ Pad Capture."><input type="checkbox" data-pc-opt="prodOnly" ${c.prodOnly ? 'checked' : ''} ${dis}> Production only</label>`
+            + `<span style="display:inline-flex;align-items:center;gap:4px" title="Launch dates, your local time. Blank start = 1 January of this year. Blank end = today. Applied when reading.">from <input type="date" data-pc-opt="day.from" value="${escapeHtml(d.from)}" ${dis} style="${selCss}color-scheme:dark"> to <input type="date" data-pc-opt="day.to" value="${escapeHtml(d.to)}" ${dis} style="${selCss}color-scheme:dark"></span>`
+            + `<span style="color:#888">${escapeHtml(rng.from)} → ${escapeHtml(rng.to)} · scope: ${rawSites ? `${ids.length} site(s)` : 'roster not loaded yet'}</span>`
+            + '</div>');
+        h.push('<div style="padding:4px 10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;"><span style="color:#7adfe6">Asset counted =</span>'
+            + `<label title="A picture whose aim spot falls outside every asset polygon still counts for the nearest asset within this many feet. Shared with ✅ Pad Capture. Applied when reading.">aim spot within <input type="number" data-pc-opt="padFt" min="${PC_NUM.padFt[0]}" max="${PC_NUM.padFt[1]}" step="1" value="${escapeHtml(String(c.padFt))}" ${dis} style="${selCss}width:44px"> ft of the asset</label>`
+            + `<label title="Only for pictures that carry no aim spot: a line this long is drawn from the drone along its heading, and the first asset it meets is the one photographed. 0 = such a picture counts only when the drone stands on / next to an asset. Applied when reading.">aim line <input type="number" data-pc-opt="day.rayFt" min="${PD_NUM.rayFt[0]}" max="${PD_NUM.rayFt[1]}" step="10" value="${escapeHtml(String(d.rayFt))}" ${dis} style="${selCss}width:50px"> ft</label>`
+            + `<label title="An asset counts for a flight only when the flight has this many pictures of it or more. Applies instantly — no re-run.">min <input type="number" data-pc-opt="day.minPics" min="${PD_NUM.minPics[0]}" max="${PD_NUM.minPics[1]}" step="1" value="${escapeHtml(String(d.minPics))}" style="${selCss}width:38px"> picture(s) per asset per flight</label>`
+            + '</div>');
+        h.push('<div style="padding:6px 10px;display:flex;gap:14px;flex-wrap:wrap;border-bottom:1px solid #222834;">'
+            + (running
+                ? `<span data-ft="pd-abort" style="cursor:pointer;color:#ff5252;font-weight:bold">■ Stop (${pdRes.done}/${pdRes.total})</span>`
+                : `<span data-ft="pd-run" style="cursor:pointer;color:#5fff5f;font-weight:bold" title="Reads each site's assets, its mission log for the range and the pictures of every flight. Flights read before (here or in Pad Capture) come from the cache, so a stopped run picks up where it left off. Read-only.">▶ ${pdRes ? 'Run again' : 'Run assets per day'}</span>`)
+            + '<span data-ft="pd-sheets" style="cursor:pointer;color:#7adfe6" title="The monthly table and one row per day on the clipboard — paste into Google Sheets / Excel">📋 Copy → Sheets</span>'
+            + '<span data-ft="pd-csv" style="cursor:pointer;color:#7adfe6" title="One row per asset per day: date, site, asset, flights that day, pictures">⬇ CSV (asset list)</span>'
+            + (pdRes && !running ? '<span data-ft="pd-clear" style="cursor:pointer;color:#888">✕ Clear</span>' : '')
+            + '</div>');
+        if (!pdRes) { h.push('<div style="padding:8px 10px;color:#888">No run yet. Counts, for every day in the range, which assets were photographed — from the pictures of each flight, not from mission names. Read-only. The first run reads every flight\'s pictures: allow about 15 minutes per 1,000 flights. It can be stopped and run again; flights already read are kept.</div>'); return h.join(''); }
+        const v = pdView(); const T = v.total; const B = v.bases;
+        if (pdStale()) h.push('<div style="padding:4px 10px;color:#ffa030;border-bottom:1px solid #222834;">Dates / reach / aim line changed since this run — ▶ Run again to apply them. The numbers below still use the old ones.</div>');
+        h.push(`<div style="padding:4px 10px;color:#aaa;border-bottom:1px solid #222834;">${running ? `Reading… ${pdRes.done}/${pdRes.total} site(s)` : `Ran ${new Date(pdRes.at).toLocaleString()} · ${escapeHtml(pdRes.scope)} · ${escapeHtml(pdRes.rng.from)} → ${escapeHtml(pdRes.rng.to)}${pdRes.aborted ? ' · <span style="color:#ff5252">STOPPED — partial</span>' : ''}`}`
+            + ` · ${T.flights.toLocaleString()} flight(s) with pictures${T.cached ? ` (${T.cached.toLocaleString()} from the cache)` : ''} · ${T.pics.toLocaleString()} picture(s)`
+            + (T.pics ? ` · <span title="How each picture was matched to an asset. Aim spot = the picture's own record of where the camera pointed (best). Heading line = no aim spot on the picture, so a line along the drone's heading was used (less exact).">${T.byT.toLocaleString()} placed by aim spot, <span style="color:${T.byR ? '#ffd27a' : '#888'}">${T.byR.toLocaleString()} by heading line</span></span>` : '')
+            + (T.none ? ` · <span style="color:#888" title="Pictures that aim at no asset (transit shots, pictures of ground between pads) — not counted for any asset">${T.none.toLocaleString()} picture(s) on no asset</span>` : '')
+            + (v.failed ? ` · <span style="color:#ffa030" title="${escapeHtml(v.failedNames.join('\n'))}">${v.failed} site(s) FAILED — not counted</span>` : '')
+            + (T.flightErrs ? ` · <span style="color:#ffa030" title="Their pictures could not be read, so the assets they photographed are missing. Run again — only these are read.">${T.flightErrs} flight(s) NOT read — counts are too low</span>` : '')
+            + (T.unusable ? ` · <span style="color:#ff5252;font-weight:bold" title="The mission log shows pictures for these flights, but the image library returned none that could be used. Their assets are missing from the counts. Details in the console.">${T.unusable} flight(s) have pictures that could NOT be used — counts are too low</span>` : '')
+            + (T.noLoc ? ` · <span style="color:#888">${T.noLoc.toLocaleString()} picture(s) carry no position</span>` : '')
+            + '</div>');
+        if (!v.days.length) { h.push(`<div style="padding:8px 10px;color:#888">${running ? 'waiting for the first site…' : 'No flight in the range on the read sites.'}</div>`); return h.join(''); }
+        // ---- THE ANSWER: one row per month (click → its days) ----
+        const td = 'padding:3px 8px;border-top:1px solid #1e2430;text-align:right;white-space:nowrap';
+        const heads = ['Month'].concat(B, ['Flights', 'Asset flights (unique per day)', 'Asset flights (total)', 'Different assets', 'Days flown', 'Pictures']);
+        const tips = { 'Flights': 'Flights whose log shows pictures', 'Asset flights (unique per day)': 'Each asset counted once per day it was photographed, added up over the month', 'Asset flights (total)': 'Each asset counted once per flight that photographed it', 'Different assets': 'How many different assets were photographed at least once in the month', 'Days flown': 'Days with at least one flight with pictures' };
+        const cells = (X, strong) => B.map(b => `<td style="${td};color:#aaa">${(X.bases[b] || 0).toLocaleString()}</td>`).join('')
+            + `<td style="${td}">${X.flights.toLocaleString()}${X.empty ? `<span style="color:#ffa030" title="${X.empty} more flight(s) of 5+ minutes whose log shows no pictures"> +${X.empty}</span>` : ''}</td>`
+            + `<td style="${td};color:#5fff5f;font-weight:bold">${X.uniq.toLocaleString()}</td><td style="${td}${strong ? ';font-weight:bold' : ''}">${X.af.toLocaleString()}</td>`
+            + (X.assets.size != null ? `<td style="${td}">${X.assets.size.toLocaleString()}</td><td style="${td};color:#aaa">${X.daysFlown}</td>` : '')
+            + `<td style="${td};color:#aaa">${X.pics.toLocaleString()}</td>`;
+        h.push('<div style="padding:6px 10px;border-bottom:1px solid #222834;overflow:auto">'
+            + `<div style="margin-bottom:4px"><span style="color:#fff;font-weight:bold;font-size:13px">${T.uniq.toLocaleString()} asset-day(s)</span> <span style="color:#888">— ${T.assets.size.toLocaleString()} different asset(s) photographed on ${T.daysFlown} day(s) · click a month for its days</span></div>`
+            + '<table style="border-collapse:collapse;font-size:12px"><tr style="color:#7adfe6">'
+            + heads.map((x, i) => `<th style="padding:3px 8px;text-align:${i ? 'right' : 'left'};font-weight:normal" ${tips[x] ? `title="${escapeHtml(tips[x])}"` : (i && i <= B.length ? 'title="Flights with pictures whose mission name carries this base"' : '')}>${escapeHtml(x)}</th>`).join('') + '</tr>');
+        v.months.forEach(M => {
+            const open = pdOpenMonth === M.key;
+            h.push(`<tr data-pd-month="${escapeHtml(M.key)}" style="cursor:pointer"><td style="${td};text-align:left"><span style="color:#888">${open ? '▾' : '▸'}</span> ${escapeHtml(M.label)}</td>${cells(M, false)}</tr>`);
+            if (!open) return;
+            v.days.filter(D => D.day.slice(0, 7) === M.key).forEach(D => {
+                const names = Array.from(D.assets.values()).map(A => A.name).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+                h.push(`<tr style="color:#bbb;background:#12161d" title="${escapeHtml(names.slice(0, 80).join(' · ') + (names.length > 80 ? ` · +${names.length - 80} more` : ''))}"><td style="${td};text-align:left;padding-left:26px">${escapeHtml(D.day)}</td>`
+                    + B.map(b => `<td style="${td};color:#888">${D.bases[b] || ''}</td>`).join('')
+                    + `<td style="${td}">${D.flights}${D.empty ? `<span style="color:#ffa030" title="${D.empty} more flight(s) of 5+ minutes whose log shows no pictures"> +${D.empty}</span>` : ''}</td><td style="${td};color:#5fff5f">${D.uniq}</td><td style="${td}">${D.af}</td><td style="${td}"></td><td style="${td}"></td><td style="${td};color:#888">${D.pics.toLocaleString()}</td></tr>`);
+            });
+        });
+        h.push(`<tr style="color:#fff"><td style="${td};text-align:left;font-weight:bold;border-top:1px solid #2a3140">Total</td>${cells(T, true)}</tr></table>`
+            + `<div style="color:#888;font-size:11px;margin-top:4px">${escapeHtml(pdHow())} Hover a day for its asset names; ⬇ CSV lists every asset of every day.</div></div>`);
         return h.join('');
     }
 
@@ -12924,6 +13271,8 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
             + renderPilotSection()
             + sectionHeader('hc', '⏱', 'Hours & Cycle', hcRes ? (hcRes.running ? `reading ${hcRes.done}/${hcRes.total}` : `${hcView().ok} site(s) · ${hcView().fleet.windows[0] ? Math.round(hcView().fleet.windows[0].hrs).toLocaleString() : 0} h in 18 months`) : 'flight hours 18 / 12 / 6 / 3 months + how long a full mission cycle takes')
             + renderHcSection()
+            + sectionHeader('pd', '📅', 'Assets per Day', pdRes ? (pdRes.running ? `reading ${pdRes.done}/${pdRes.total}` : `${pdView().total.uniq.toLocaleString()} asset-day(s) · ${pdRes.rng.from} → ${pdRes.rng.to}`) : 'which assets were photographed each day, counted from the pictures — any date range')
+            + renderPdSection()
             + sectionHeader('pc', '✅', 'Pad Capture', pcRes ? (pcRes.running ? `reading ${pcRes.done}/${pcRes.total}` : `${pcView().total.pads} pad(s) in macros · ${pcView().total.never} never fully caught`) : 'were all the pads inside our macros really captured, week by week?')
             + renderPcSection()
             + sectionHeader('sweep', '⚠', 'Overlap Sweep', `${ENV_LABEL} · thr ${ftCfg.thresholdFt} ft`)
@@ -13035,6 +13384,8 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                 if (skHoldEl) { skToggleHold(skHoldEl.getAttribute('data-sk-hold')); return; }
                 const hcSiteEl = ev.target.closest('[data-hc-site]');
                 if (hcSiteEl) { const hsid = hcSiteEl.getAttribute('data-hc-site'); hcOpenSite = hcOpenSite === hsid ? null : hsid; fdRenderKeepScroll(); return; }
+                const pdMonEl = ev.target.closest('[data-pd-month]');
+                if (pdMonEl) { const mk = pdMonEl.getAttribute('data-pd-month'); pdOpenMonth = pdOpenMonth === mk ? null : mk; fdRenderKeepScroll(); return; }
                 const pcPadEl = ev.target.closest('[data-pc-pad]');
                 if (pcPadEl) { const pk = pcPadEl.getAttribute('data-pc-pad'); pcOpenPad = pcOpenPad === pk ? null : pk; fdRenderKeepScroll(); return; }
                 const pcSiteEl = ev.target.closest('[data-pc-site]');
@@ -13080,6 +13431,11 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     else if (cmd === 'pc-html') pcDownloadHtml();
                     else if (cmd === 'pc-clear') { pcSeq++; pcRes = null; pcV = null; pcOpenSite = null; renderPanel(); }
                     else if (cmd === 'pc-forget') pcForgetCache();
+                    else if (cmd === 'pd-run') pdRun().catch(e => { console.warn(`${TAG} assets per day threw:`, e); setStatus(`Assets per day failed — ${e.message}`); if (pdRes) pdRes.running = false; pdV = null; renderPanel(); });
+                    else if (cmd === 'pd-abort') { if (pdRes) pdRes.aborted = true; setStatus('Assets per day stopping after the reads already started…'); }
+                    else if (cmd === 'pd-sheets') pdCopySheets();
+                    else if (cmd === 'pd-csv') pdDownloadCsv();
+                    else if (cmd === 'pd-clear') { pdSeq++; pdRes = null; pdV = null; pdOpenMonth = null; renderPanel(); }
                     else if (cmd === 'nv-clear') { nvSweepSeq++; nvSweep = null; nvOpenSite = null; renderPanel(); }
                     else if (cmd === 'fi-run') fiRunSweep().catch(e => { console.warn(`${TAG} anomaly report threw:`, e); setStatus(`Anomaly report failed — ${e.message}`); if (fiSweep) fiSweep.running = false; fiV = null; renderPanel(); });
                     else if (cmd === 'fi-abort') { if (fiSweep) fiSweep.aborted = true; setStatus('Anomaly report aborting after the in-flight sites…'); }
