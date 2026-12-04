@@ -1,3 +1,9 @@
+## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.12 (latest only) — ✅ Pad Capture: fix for the flight-zone check
+
+- **v1.11 flagged far too many shots** (2,314 on its first live run). Almost all of them (2,229) were shots whose planned altitude is a few feet outside the altitude band of the zone they sit in — and those are flown and photographed every week, so they are not shots the drone cannot take.
+- **⬇ Report is dark** (it still prints on white), and has a new **Why pads were missed** section: each reason with pads per week and its share of the misses, how many pads are short by the same photos every week, and where the no-picture flights happen.
+- Now only a **position** outside every FFZ and flight path counts, and a shot that was photographed in the latest week is never flagged. The altitude-band cases are shown as a grey count for whoever maintains the missions, and do not change any reason.
+
 ## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.11 (latest only) — ✅ Pad Capture: planned shots outside the flight zone
 
 - **Every planned shot is now checked against the site setup** (feature #350). A shot whose position sits outside every FFZ and off every flight path — or outside their altitude band — is flagged: the drone cannot fly there, so the shot is never taken until the mission or the FFZ is fixed.
