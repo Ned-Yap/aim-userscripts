@@ -1,3 +1,11 @@
+## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.13 (latest only) — ✅ Pad Capture: more in the ⬇ Report
+
+- **Compare with another reported figure.** Type the other report's name, its done / planned numbers and what it counts as done; the report adds a side-by-side box for the last full week, including this report's own figure on the looser "at least one photo" bar (feature #350).
+- **What this means.** An automatic sentence — how many pads went the whole period without one complete set of photos, and how many had no photo at all — plus your own one or two sentences.
+- **An owner per recommended action**, typed once in the panel.
+- **Up to 12 weeks back** for a longer trend. Older weeks are still judged against today's mission plan.
+- These texts are saved on your computer only and are left out of the report when empty.
+
 ## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.12 (latest only) — ✅ Pad Capture: fix for the flight-zone check
 
 - **v1.11 flagged far too many shots** (2,314 on its first live run). Almost all of them (2,229) were shots whose planned altitude is a few feet outside the altitude band of the zone they sit in — and those are flown and photographed every week, so they are not shots the drone cannot take.
