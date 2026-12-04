@@ -1,3 +1,13 @@
+## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.07 (latest only) — ✅ Pad Capture: is every pad in our macros really being captured?
+
+- **New section: ✅ Pad Capture** (feature #350). Tick the sites in 📦 Fleet Data, then ▶ Run pad capture.
+- **How many pads should be caught** = every pad that today's macro missions take snapshots of. A mission is a macro when it covers 4 or more pads (editable). A snapshot belongs to the pad it looks at; child assets count as their pad.
+- **How many were caught, per week** (Monday–Sunday, last 4 full weeks plus the week in progress). A pad is caught when **every** planned snapshot of it has a real picture taken from the planned position (within 50 ft, facing within 20° — both editable). 5 planned and 4 taken = partly caught, shown as 4/5.
+- Any flight counts — macro, micro or re-fly — because the test is the picture, not the mission name.
+- One row per week at the top; click a site for its pads (✓ / 3/5 / ✗ per week). 📋 Copy → Sheets and ⬇ CSV give one row per pad.
+- The first run reads every flight's pictures (a few minutes per site). Later runs only read new flights.
+- Read-only. Not yet run on a live site.
+
 ## 2026-12-03 — 🔎 AIM Mission Logs ⭐PROD v0.98 (was v0.97) — uses the Mission Log's own download; says why a mission's logs were refused
 
 - **Percepto's own reason is shown.** When a mission's logs can't be fetched, the message now includes what Percepto replied (for example a missing permission or no archive), not just "HTTP 400".
