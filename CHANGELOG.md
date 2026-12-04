@@ -1,3 +1,10 @@
+## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.11 (latest only) — ✅ Pad Capture: planned shots outside the flight zone
+
+- **Every planned shot is now checked against the site setup** (feature #350). A shot whose position sits outside every FFZ and off every flight path — or outside their altitude band — is flagged: the drone cannot fly there, so the shot is never taken until the mission or the FFZ is fixed.
+- A position inside an FFZ or on a flight path is fine. Outside both, it is flagged once it is more than the **flight-zone tolerance** away (10 ft by default, editable, applies without a re-run).
+- When the only shots a pad is missing are ones like that, the reason reads **planned from outside the flight zone** — a plan problem, not a drone miss. The run line shows how many shots and pads are affected; click a pad to see which steps.
+- 📋 Copy → Sheets adds a list of those shots (site, pad, mission, step, reason) and a count per pad. ⬇ Report shows them as "Mission plan needs fixing", adds a recommended action and lists them in the detail.
+
 ## 2026-12-03 — 🌐 AIM Fleet Tools latest v1.10 (latest only) — ✅ Pad Capture: see each planned shot of a pad
 
 - **Click a pad** in an opened site to list every planned shot of it (mission and step number, planned heading) with what happened each week: taken, the nearest picture was N ft away, or a picture was taken at the spot but facing N° off. This answers "why is this pad 10 of 12 every week" (feature #350).
