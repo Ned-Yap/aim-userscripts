@@ -1,3 +1,11 @@
+## 2026-12-04 — 🌐 AIM Fleet Tools latest v1.15 (latest only) — ⛰ Base & Safe Zone Altitude: fast, no empty rows
+
+- **The first version was very slow and left many rows "not checked".** It asked Percepto's terrain service for one point at a time, and that service refuses requests when they come quickly.
+- **Now the ground under every point is read in one pass** from the USGS 10 m elevation model (100 points per request), so the ground step takes seconds for the whole fleet.
+- **Percepto's own terrain still has the last word where it matters:** every row that comes out yellow or red is re-read from it. If it stops answering, those rows keep the USGS value and the panel shows ⚠.
+- **Each row says where its ground value came from** (panel: `*` = USGS; CSV / Sheets / report: a "Ground source" column). The report also states how far the two sources sit apart on the rows read through both.
+- A saved altitude of exactly 0 is called out as "looks like it was never set" (feature #351).
+
 ## 2026-12-04 — 🌐 AIM Fleet Tools latest v1.14 (latest only) — ⛰ Base & Safe Zone Altitude
 
 - **New section on the landing page.** For every site (or only the sites picked in 📦 Fleet Data) it lists each base station and safe zone with its saved altitude, the ground elevation directly under it, and the difference (feature #351).

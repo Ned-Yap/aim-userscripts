@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.14
+// @version      1.15
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
-// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
+// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -16,6 +16,7 @@
 // @connect      d2lb831xgi5b1q.cloudfront.net
 // @connect      server.arcgisonline.com
 // @connect      basemap.nationalmap.gov
+// @connect      api.opentopodata.org
 // @run-at       document-end
 // ==/UserScript==
 
@@ -160,7 +161,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.14';
+    const SCRIPT_VERSION = '1.15';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -8304,8 +8305,7 @@
     // read the LIVE /map_objects/ and, for each base station (type 8,
     // custom.relative_alt) and safe zone (type 98, custom.altitude), compare
     // the saved altitude with the terrain elevation directly under it
-    // (Percepto's own /location_altitude/, the shared fcDem cache — terrain
-    // never changes, so a re-run only reads the points it has not seen).
+    // (see "ground elevation (v1.15)" below for the sources).
     //   difference = saved − ground, rounded to 0.1 ft, THEN compared:
     //   more than warnFt (5) = YELLOW, more than redFt (10) = RED.
     // The limits are view settings — changing them re-colours the last run
@@ -8331,16 +8331,41 @@
         if (ftCfg.ba.prodOnly) ids = ids.filter(id => { const st = siteStatus(id); return !st || st === 'Production'; });
         return ids;
     }
-    // Terrain under a point. A failed read is retried (the service rate-limits); a point the
-    // service answered with no elevation is reported as such, never retried and never guessed.
-    async function baGround(ll) {
-        for (let attempt = 0; attempt < 3; attempt++) {
-            const v = await fcDemCached(ll);
-            if (v != null) return { m: v, err: '' };
-            if (fcDemSession[fcDemKey(ll)] !== undefined) return { m: null, err: 'the terrain service has no elevation at this point' };
-            if (attempt < 2) await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
-        }
-        return { m: null, err: 'ground elevation could not be read (3 tries) — run again' };
+    // ---- ground elevation (v1.15) ----
+    // Percepto's /location_altitude/ is one point per request and rate-limits hard, so a fleet
+    // run through it alone took minutes and left rows empty. Order now:
+    //   1. Percepto values already in the fcDem cache — free.
+    //   2. Every other point in ONE pass through USGS 10 m (Open-Topo-Data ned10m, 100 points
+    //      per request, ≤ 1 request / s) — a whole fleet in a few seconds.
+    //   3. Percepto, one point at a time, ONLY for rows that came out yellow / red or that
+    //      USGS could not answer — it is the terrain the app itself uses, so it has the last
+    //      word where it matters. Stops after BA_PCT_GIVE_UP failures in a row.
+    // Each row says which source its ground value came from.
+    const BA_OTD_URL = 'https://api.opentopodata.org/v1/ned10m';
+    const BA_OTD_BATCH = 100, BA_OTD_GAP_MS = 1100, BA_PCT_GAP_MS = 350, BA_PCT_GIVE_UP = 5;
+    const BA_SRC_PCT = 'Percepto', BA_SRC_USGS = 'USGS 10 m';
+    const baOtdSession = {};   // key → metres | null (asked, no data). Session only — never mixed into the Percepto cache.
+    const baSleep = (ms) => new Promise(r => setTimeout(r, ms));
+    function baOtdRequest(points) {
+        return new Promise((resolve) => {
+            if (typeof GM_xmlhttpRequest !== 'function') { console.warn(`${TAG} base altitude: GM_xmlhttpRequest not available — USGS lookup skipped`); resolve(null); return; }
+            const url = `${BA_OTD_URL}?locations=${encodeURIComponent(points.map(p => `${p.lat},${p.lng}`).join('|'))}`;
+            const fail = (why) => { console.warn(`${TAG} base altitude: USGS batch of ${points.length} failed — ${why}`); resolve(null); };
+            try {
+                GM_xmlhttpRequest({
+                    method: 'GET', url, timeout: 20000,
+                    onload: (r) => {
+                        if (r.status < 200 || r.status >= 300) { fail(`HTTP ${r.status}`); return; }
+                        try {
+                            const j = JSON.parse(r.responseText);
+                            if (!j || j.status !== 'OK' || !Array.isArray(j.results) || j.results.length !== points.length) { fail('unexpected answer'); return; }
+                            resolve(j.results.map(x => (x && typeof x.elevation === 'number' && isFinite(x.elevation)) ? x.elevation : null));
+                        } catch (e) { fail(`bad JSON (${e.message})`); }
+                    },
+                    onerror: () => fail('network error'), ontimeout: () => fail('timed out'),
+                });
+            } catch (e) { fail(e.message || String(e)); }
+        });
     }
     async function baRun() {
         if (baRes && baRes.running) return;
@@ -8348,36 +8373,36 @@
         const ids = baScopeIds();
         if (!ids.length) { setStatus('Base & safe zone: no sites in scope (pick sites in 📦 Fleet Data or untick "picked only")'); return; }
         const seq = ++baSeq;
-        baRes = { at: Date.now(), running: true, seq, scope: (ftCfg.ba.picked && fdSelected.size) ? `picked (${ids.length})` : `all (${ids.length})`,
-            sites: {}, order: ids.slice(), done: 0, total: ids.length, aborted: false };
+        const t0 = Date.now();
+        baRes = { at: t0, running: true, seq, scope: (ftCfg.ba.picked && fdSelected.size) ? `picked (${ids.length})` : `all (${ids.length})`,
+            sites: {}, order: ids.slice(), done: 0, total: ids.length, aborted: false, phase: 'reading sites', pctStopped: false, cmpFt: [] };
+        const dead = () => baSeq !== seq || baRes.aborted;
         renderPanel();
         console.log(`${TAG} base altitude ${seq}: start — ${ids.length} site(s)`);
+
+        // ---- 1. site setups (no elevation yet) ----
         let cursor = 0;
         const worker = async () => {
             while (cursor < ids.length) {
-                if (baSeq !== seq || baRes.aborted) return;
+                if (dead()) return;
                 const sid = ids[cursor++];
                 const rec = { name: siteName(sid), client: clientOf(siteName(sid)), status: siteStatus(sid), points: [], err: null };
                 try {
                     const live = await fdFetchSetup(sid, true);
-                    const ents = (Array.isArray(live.entities) ? live.entities : []).filter(e => e && (e.type === 8 || e.type === 98));
-                    for (const e of ents) {
-                        if (baSeq !== seq || baRes.aborted) return;   // a half-read site is not recorded
+                    (Array.isArray(live.entities) ? live.entities : []).forEach(e => {
+                        if (!e || (e.type !== 8 && e.type !== 98)) return;
                         const isBase = e.type === 8;
                         const cu = (e.custom && typeof e.custom === 'object') ? e.custom : {};
                         const stored = isBase ? cu.relative_alt : cu.altitude;
                         const dr = (isBase && cu.allocated_by_drone && typeof cu.allocated_by_drone === 'object') ? cu.allocated_by_drone : null;
                         const p = { kind: isBase ? 'Base' : 'Safe zone', name: e.name || `#${e.id}`, id: e.id, lat: null, lng: null,
-                            storedM: (typeof stored === 'number' && isFinite(stored)) ? stored : null, groundM: null, groundErr: '',
+                            storedM: (typeof stored === 'number' && isFinite(stored)) ? stored : null, groundM: null, groundErr: '', src: '',
                             drone: dr && dr.name ? String(dr.name) : '', active: (isBase && typeof cu.active === 'boolean') ? cu.active : null };
                         const ll = Array.isArray(e.coords) ? e.coords[0] : null;
-                        if (ll && typeof ll.lat === 'number' && typeof ll.lng === 'number' && isFinite(ll.lat) && isFinite(ll.lng)) {
-                            p.lat = ll.lat; p.lng = ll.lng;
-                            const g = await baGround(ll);
-                            p.groundM = g.m; p.groundErr = g.err;
-                        } else p.groundErr = 'no position saved on this entity';
+                        if (ll && typeof ll.lat === 'number' && typeof ll.lng === 'number' && isFinite(ll.lat) && isFinite(ll.lng)) { p.lat = ll.lat; p.lng = ll.lng; }
+                        else p.groundErr = 'no position saved on this entity';
                         rec.points.push(p);
-                    }
+                    });
                 } catch (e) {
                     rec.err = e.message || String(e);
                     console.warn(`${TAG} base altitude: site ${sid} failed:`, e);
@@ -8385,17 +8410,62 @@
                 if (baSeq !== seq) return;
                 baRes.sites[sid] = rec;
                 baRes.done++;
-                setStatus(`Base & safe zone… ${baRes.done}/${baRes.total} · ${rec.name}`);
-                if (baRes.done % 3 === 0 || baRes.done === baRes.total) fdRenderKeepScroll();
+                setStatus(`Base & safe zone: reading sites… ${baRes.done}/${baRes.total} · ${rec.name}`);
+                if (baRes.done % 5 === 0 || baRes.done === baRes.total) fdRenderKeepScroll();
             }
         };
         await Promise.all(Array.from({ length: Math.min(BA_CONCURRENCY, ids.length) }, worker));
         if (baSeq !== seq) return;
+
+        // ---- 2. ground: Percepto cache, then USGS in batches ----
+        const pts = [];
+        Object.values(baRes.sites).forEach(r => r.points.forEach(p => { if (p.lat != null) pts.push(p); }));
+        const need = [];
+        pts.forEach(p => {
+            const k = fcDemKey(p);
+            const cached = fcDemCache[k] != null ? fcDemCache[k] : fcDemSession[k];
+            if (cached != null) { p.groundM = cached; p.src = BA_SRC_PCT; }
+            else if (baOtdSession[k] != null) { p.groundM = baOtdSession[k]; p.src = BA_SRC_USGS; }
+            else if (baOtdSession[k] === undefined) need.push(p);
+        });
+        let usgsFailed = 0;
+        for (let i = 0; i < need.length && !dead(); i += BA_OTD_BATCH) {
+            const batch = need.slice(i, i + BA_OTD_BATCH);
+            baRes.phase = `ground elevation ${Math.min(i + BA_OTD_BATCH, need.length)}/${need.length}`;
+            setStatus(`Base & safe zone: ${baRes.phase}…`);
+            fdRenderKeepScroll();
+            if (i > 0) await baSleep(BA_OTD_GAP_MS);
+            let el = await baOtdRequest(batch);
+            if (!el && !dead()) { await baSleep(2500); el = await baOtdRequest(batch); }   // one retry (the public service allows ~1 request / s)
+            if (!el) { usgsFailed += batch.length; continue; }
+            batch.forEach((p, n) => { baOtdSession[fcDemKey(p)] = el[n]; if (el[n] != null) { p.groundM = el[n]; p.src = BA_SRC_USGS; } });
+        }
+
+        // ---- 3. Percepto has the last word on flagged / unanswered rows ----
+        const rank = (p) => (p.groundM == null ? 0 : (baJudge(p).sev === 'red' ? 1 : 2));
+        const confirm = pts.filter(p => p.src !== BA_SRC_PCT && typeof p.storedM === 'number' && (p.groundM == null || baJudge(p).sev !== 'ok')).sort((a, b) => rank(a) - rank(b));
+        let failRun = 0;
+        for (let i = 0; i < confirm.length && !dead(); i++) {
+            const p = confirm[i];
+            baRes.phase = `confirming flagged rows with Percepto ${i + 1}/${confirm.length}`;
+            setStatus(`Base & safe zone: ${baRes.phase}…`);
+            if (i % 5 === 0) fdRenderKeepScroll();
+            const v = await fcDemCached(p);
+            if (v != null) {
+                if (p.groundM != null) baRes.cmpFt.push(baRound1((p.groundM - v) * FT_PER_M));   // USGS − Percepto at the same spot
+                p.groundM = v; p.src = BA_SRC_PCT; failRun = 0;
+                await baSleep(BA_PCT_GAP_MS);
+            } else if (fcDemSession[fcDemKey(p)] !== undefined) { failRun = 0; await baSleep(BA_PCT_GAP_MS); }   // answered, no elevation there
+            else if (++failRun >= BA_PCT_GIVE_UP) { baRes.pctStopped = true; console.warn(`${TAG} base altitude: Percepto terrain refused ${BA_PCT_GIVE_UP} reads in a row — ${confirm.length - i - 1} flagged row(s) keep their USGS value`); break; }
+            else await baSleep(2000);
+        }
+        if (baSeq !== seq) return;
+        pts.forEach(p => { if (p.groundM == null && !p.groundErr) p.groundErr = usgsFailed ? 'ground elevation could not be read (USGS and Percepto both failed) — run again' : 'no terrain data at this point (outside USGS coverage, Percepto did not answer)'; });
         if (fcDemDirty) fcDemSave();
-        baRes.running = false;
+        baRes.running = false; baRes.phase = '';
         const t = baView().tot;
-        setStatus(`Base & safe zone done — ${t.red} red · ${t.yellow} yellow · ${t.ok} ok${t.na ? ` · ${t.na} not checked` : ''} on ${t.sites} site(s)${t.failed.length ? ` · ${t.failed.length} site(s) failed` : ''}${baRes.aborted ? ' · STOPPED EARLY' : ''}`);
-        console.log(`${TAG} base altitude ${seq}: done — ${t.points} point(s), ${t.red} red, ${t.yellow} yellow, ${t.na} not checked, ${t.failed.length} site(s) failed`);
+        setStatus(`Base & safe zone done in ${Math.round((Date.now() - t0) / 1000)} s — ${t.red} red · ${t.yellow} yellow · ${t.ok} ok${t.na ? ` · ${t.na} not checked` : ''} on ${t.sites} site(s)${t.failed.length ? ` · ${t.failed.length} site(s) failed` : ''}${baRes.aborted ? ' · STOPPED EARLY' : ''}`);
+        console.log(`${TAG} base altitude ${seq}: done in ${Math.round((Date.now() - t0) / 1000)} s — ${t.points} point(s), ${t.red} red, ${t.yellow} yellow, ${t.na} not checked, ${t.failed.length} site(s) failed; ground ${t.srcPct} Percepto / ${t.srcUsgs} USGS${baRes.pctStopped ? ' (Percepto stopped answering)' : ''}`);
         renderPanel();
     }
     // Severity of one base / safe zone under the CURRENT limits. Round first, then compare, so a
@@ -8406,10 +8476,10 @@
         if (typeof p.groundM !== 'number') return { dFt: null, sev: 'na', note: p.groundErr || 'ground elevation could not be read' };
         const dFt = baRound1((p.storedM - p.groundM) * FT_PER_M);
         const a = Math.abs(dFt);
-        return { dFt, sev: a > c.redFt ? 'red' : a > c.warnFt ? 'yellow' : 'ok', note: '' };
+        return { dFt, sev: a > c.redFt ? 'red' : a > c.warnFt ? 'yellow' : 'ok', note: p.storedM === 0 ? 'saved altitude is 0 — looks like it was never set' : '' };
     }
     function baView() {
-        const tot = { sites: 0, points: 0, red: 0, yellow: 0, ok: 0, na: 0, sitesFlagged: 0, failed: [], noBase: [], noSafe: [] };
+        const tot = { sites: 0, points: 0, red: 0, yellow: 0, ok: 0, na: 0, sitesFlagged: 0, srcPct: 0, srcUsgs: 0, failed: [], noBase: [], noSafe: [] };
         const rows = [];
         if (!baRes) return { rows, tot };
         Object.keys(baRes.sites).forEach(sid => {
@@ -8422,6 +8492,7 @@
             r.points.forEach(p => {
                 const j = baJudge(p);
                 tot.points++; tot[j.sev]++;
+                if (p.src === BA_SRC_PCT) tot.srcPct++; else if (p.src === BA_SRC_USGS) tot.srcUsgs++;
                 if (j.sev === 'red' || j.sev === 'yellow') flagged = true;
                 rows.push({ sid, site: r.name, client: r.client, status: r.status, p, j });
             });
@@ -8432,6 +8503,12 @@
         tot.failed.sort(byName); tot.noBase.sort(byName); tot.noSafe.sort(byName);
         return { rows, tot };
     }
+    // How far the two terrain sources sit apart, from the rows read through both.
+    function baCmpText() {
+        const d = (baRes && baRes.cmpFt) ? baRes.cmpFt.map(Math.abs).sort((a, b) => a - b) : [];
+        if (d.length < 3) return '';
+        return `USGS and Percepto terrain were both read at ${d.length} spot(s): they differ by ${baNum(d[Math.floor(d.length / 2)])} ft in the middle case and ${baNum(d[d.length - 1])} ft at most.`;
+    }
     function baShown(rows) {
         const s = ftCfg.ba.show;
         return s === 'red' ? rows.filter(x => x.j.sev === 'red') : s === 'flag' ? rows.filter(x => x.j.sev !== 'ok') : rows;
@@ -8440,13 +8517,13 @@
     // Every site is in the export: one row per base / safe zone, and one row for a site that has
     // neither or could not be read (so "missing" is never mistaken for "fine").
     function baExportRows() {
-        const cols = ['Site ID', 'Site', 'Client', 'Status', 'Type', 'Name', 'Entity ID', 'Docked drone', 'Lat', 'Lng', 'Saved altitude ft', 'Ground elevation ft', 'Difference ft (saved - ground)', 'Result', 'Saved altitude m', 'Ground elevation m', 'Note', 'Open'];
+        const cols = ['Site ID', 'Site', 'Client', 'Status', 'Type', 'Name', 'Entity ID', 'Docked drone', 'Lat', 'Lng', 'Saved altitude ft', 'Ground elevation ft', 'Difference ft (saved - ground)', 'Result', 'Saved altitude m', 'Ground elevation m', 'Note', 'Ground source', 'Open'];
         const v = baView();
         const rows = v.rows.map(x => [x.sid, x.site, x.client, x.status, x.p.kind, x.p.name, x.p.id != null ? x.p.id : '', x.p.drone,
             x.p.lat != null ? x.p.lat.toFixed(7) : '', x.p.lng != null ? x.p.lng.toFixed(7) : '',
             x.p.storedM != null ? baFt(x.p.storedM) : '', x.p.groundM != null ? baFt(x.p.groundM) : '', x.j.dFt != null ? x.j.dFt : '', BA_SEV_TXT[x.j.sev],
-            x.p.storedM != null ? Math.round(x.p.storedM * 100) / 100 : '', x.p.groundM != null ? Math.round(x.p.groundM * 100) / 100 : '', x.j.note, baOpenUrl(x.sid, x.p)]);
-        const blank = (sid, name, result, note) => { const r = baRes.sites[sid]; return [sid, name, r ? r.client : '', r ? r.status : '', '', '', '', '', '', '', '', '', '', result, '', '', note, siteSetupUrl(sid)]; };
+            x.p.storedM != null ? Math.round(x.p.storedM * 100) / 100 : '', x.p.groundM != null ? Math.round(x.p.groundM * 100) / 100 : '', x.j.note, x.p.src, baOpenUrl(x.sid, x.p)]);
+        const blank = (sid, name, result, note) => { const r = baRes.sites[sid]; return [sid, name, r ? r.client : '', r ? r.status : '', '', '', '', '', '', '', '', '', '', result, '', '', note, '', siteSetupUrl(sid)]; };
         v.tot.noBase.filter(s => v.tot.noSafe.some(z => z.sid === s.sid)).forEach(s => rows.push(blank(s.sid, s.name, 'NOTHING TO CHECK', 'no base station and no safe zone on this site')));
         v.tot.failed.forEach(s => rows.push(blank(s.sid, s.name, 'NOT CHECKED', `site could not be read: ${s.err}`)));
         return { cols, rows, v };
@@ -8459,7 +8536,7 @@
         const bg = { RED: '#f4c7c3', YELLOW: '#fff2cc', OK: '#d9ead3' };
         const html = `<p><b>AIM Base &amp; Safe Zone Altitude</b> — ${esc(new Date(baRes.at).toLocaleString())} — ${esc(baRes.scope)} — yellow over ${esc(ftCfg.ba.warnFt)} ft, red over ${esc(ftCfg.ba.redFt)} ft</p>`
             + `<table border="1" style="border-collapse:collapse"><tr>${cols.map(c => `<th style="background:#1a2029;color:#7adfe6">${esc(c)}</th>`).join('')}</tr>`
-            + rows.map(r => `<tr>${r.map((v, i) => i === 17 ? `<td><a href="${esc(v)}">open</a></td>` : i === 13 ? `<td style="background:${bg[v] || '#eeeeee'};font-weight:bold">${esc(v)}</td>` : `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</table>';
+            + rows.map(r => `<tr>${r.map((v, i) => i === 18 ? `<td><a href="${esc(v)}">open</a></td>` : i === 13 ? `<td style="background:${bg[v] || '#eeeeee'};font-weight:bold">${esc(v)}</td>` : `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</table>';
         const text = [cols.join('\t')].concat(rows.map(r => r.join('\t'))).join('\n');
         copyHtmlToClipboard(html, text, `Base & safe zone copied — ${rows.length} row(s) for Sheets`);
     }
@@ -8475,14 +8552,15 @@
     function baBuildHtml() {
         const v = baView(); const t = v.tot; const c = ftCfg.ba;
         const esc = (x) => escapeHtml(String(x == null ? '' : x));
-        const head = '<tr><th>Site</th><th>Type</th><th>Name</th><th class="n">Saved altitude (ft)</th><th class="n">Ground under it (ft)</th><th class="n">Difference (ft)</th><th>Result</th><th>Note</th></tr>';
+        const head = '<tr><th>Site</th><th>Type</th><th>Name</th><th class="n">Saved altitude (ft)</th><th class="n">Ground under it (ft)</th><th class="n">Difference (ft)</th><th>Result</th><th>Ground from</th><th>Note</th></tr>';
         const tr = (x) => `<tr><td><a href="${esc(baOpenUrl(x.sid, x.p))}" target="_blank" rel="noopener">${esc(x.site)}</a></td><td>${esc(x.p.kind)}</td><td>${esc(x.p.name)}${x.p.drone ? ` <span class="dim">· ${esc(x.p.drone)}</span>` : ''}</td>`
-            + `<td class="n">${baNum(baFt(x.p.storedM))}</td><td class="n">${baNum(baFt(x.p.groundM))}</td><td class="n b ${x.j.sev}">${baSigned(x.j.dFt)}</td><td><span class="pill ${x.j.sev}">${BA_SEV_TXT[x.j.sev]}</span></td><td class="dim">${esc(x.j.note)}</td></tr>`;
+            + `<td class="n">${baNum(baFt(x.p.storedM))}</td><td class="n">${baNum(baFt(x.p.groundM))}</td><td class="n b ${x.j.sev}">${baSigned(x.j.dFt)}</td><td><span class="pill ${x.j.sev}">${BA_SEV_TXT[x.j.sev]}</span></td><td class="dim">${esc(x.p.src)}</td><td class="dim">${esc(x.j.note)}</td></tr>`;
         const table = (rows) => `<table>${head}${rows.map(tr).join('')}</table>`;
         const pick = (sev) => v.rows.filter(x => x.j.sev === sev);
         const bySite = v.rows.slice().sort((a, b) => a.site.localeCompare(b.site) || a.p.kind.localeCompare(b.p.kind) || a.p.name.localeCompare(b.p.name));
         const siteList = (arr) => arr.map(s => `<a href="${esc(siteSetupUrl(s.sid))}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(' · ');
         const tile = (n, label, cls) => `<div class="tile"><div class="num ${cls || ''}">${n}</div><div class="lab">${label}</div></div>`;
+        const cmpTxt = baCmpText() ? ` ${esc(baCmpText())}` : '';
         const sec = (title, sev, emptyMsg) => { const rows = pick(sev); return `<h2>${title} <span class="dim">(${rows.length})</span></h2>${rows.length ? table(rows) : `<p class="dim">${emptyMsg}</p>`}`; };
         return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             + `<title>Base &amp; Safe Zone Altitude — ${esc(fdYmd(new Date(baRes.at)))}</title><style>`
@@ -8501,7 +8579,7 @@
             + '<h1>Base &amp; Safe Zone Altitude Check</h1>'
             + `<div class="dim">${esc(new Date(baRes.at).toLocaleString())} · ${esc(location.host)} · sites: ${esc(baRes.scope)}${ftCfg.ba.prodOnly ? ' · Production only' : ''}${baRes.aborted ? ' · <span class="red">stopped early — not every site was read</span>' : ''}</div>`
             + '<div class="tiles">' + tile(t.sites, 'sites checked') + tile(t.points, 'bases + safe zones') + tile(t.red, `red (over ${esc(c.redFt)} ft)`, 'red') + tile(t.yellow, `yellow (over ${esc(c.warnFt)} ft)`, 'yellow') + tile(t.ok, 'ok', 'ok') + (t.na ? tile(t.na, 'not checked', 'na') : '') + (t.failed.length ? tile(t.failed.length, 'sites not read', 'na') : '') + '</div>'
-            + `<div class="box"><b>How to read this.</b> For every base station and safe zone, the altitude saved in the site setup is compared with the terrain elevation at the same spot (Percepto's terrain service). Difference = saved altitude − ground: <b>+</b> means the saved altitude is above the terrain, <b>−</b> means it is below. More than ${esc(c.warnFt)} ft either way is yellow, more than ${esc(c.redFt)} ft is red. The terrain value is bare ground, so a base that stands on a raised platform or trailer shows a small difference that is real.</div>`
+            + `<div class="box"><b>How to read this.</b> For every base station and safe zone, the altitude saved in the site setup is compared with the terrain elevation at the same spot. Difference = saved altitude − ground: <b>+</b> means the saved altitude is above the terrain, <b>−</b> means it is below. More than ${esc(c.warnFt)} ft either way is yellow, more than ${esc(c.redFt)} ft is red. The terrain value is bare ground, so a base that stands on a raised platform or trailer shows a small difference that is real. <b>Ground from:</b> ${t.srcPct} value(s) are Percepto's own terrain and ${t.srcUsgs} are the USGS 10 m elevation model. Every yellow and red row is re-read from Percepto's terrain when it answers${baRes.pctStopped ? ' — <span class="yellow">in this run it stopped answering, so some flagged rows still show the USGS value</span>' : ''}.${cmpTxt}</div>`
             + sec('Red', 'red', 'None.')
             + sec('Yellow', 'yellow', 'None.')
             + (t.na ? sec('Not checked', 'na', '') : '')
@@ -8566,14 +8644,15 @@
             + `<span data-ft="ba-html" style="cursor:pointer;color:${ready ? '#7adfe6' : '#555'}" title="Self-contained HTML report to share (prints on white)">⬇ Report</span>`
             + (ready ? '<span data-ft="ba-clear" style="cursor:pointer;color:#888">✕ Clear</span>' : '')
             + '</div>');
-        if (!baRes) { h.push('<div style="padding:8px 10px;color:#888">Not run yet. Reads each site\'s live setup, then the ground elevation under every base station and safe zone — about 1–2 s per site. Read-only.</div>'); return h.join(''); }
+        if (!baRes) { h.push('<div style="padding:8px 10px;color:#888">Not run yet. Reads each site\'s live setup (about 1 s per site), then the ground under every base station and safe zone in one pass. Read-only.</div>'); return h.join(''); }
         const v = baView(); const t = v.tot;
         const names = (arr) => escapeHtml(arr.map(s => s.name).join('\n'));
-        h.push(`<div style="padding:4px 10px;color:#aaa;border-bottom:1px solid #222834;">${running ? `Running… ${baRes.done}/${baRes.total}` : `Ran ${new Date(baRes.at).toLocaleString()} · ${escapeHtml(baRes.scope)}${baRes.aborted ? ' · <span style="color:#ff5252">STOPPED EARLY</span>' : ''}`}`
+        h.push(`<div style="padding:4px 10px;color:#aaa;border-bottom:1px solid #222834;">${running ? `Running — ${escapeHtml(baRes.phase)}${baRes.phase === 'reading sites' ? ` ${baRes.done}/${baRes.total}` : ''}` : `Ran ${new Date(baRes.at).toLocaleString()} · ${escapeHtml(baRes.scope)}${baRes.aborted ? ' · <span style="color:#ff5252">STOPPED EARLY</span>' : ''}`}`
             + ` → <span style="color:${BA_SEV_COL.red};font-weight:bold">${t.red} red</span> · <span style="color:${BA_SEV_COL.yellow};font-weight:bold">${t.yellow} yellow</span> · <span style="color:${BA_SEV_COL.ok}">${t.ok} ok</span>`
             + (t.na ? ` · <span style="color:${BA_SEV_COL.na}" title="No saved altitude, no position, or the ground elevation could not be read — see the Note on the row">${t.na} not checked</span>` : '')
             + ` <span style="color:#888">· ${t.points} point(s) on ${t.sites} site(s)</span>`
             + (t.failed.length ? ` · <span style="color:#ffa030;cursor:help" title="${escapeHtml(t.failed.map(s => `${s.name}: ${s.err}`).join('\n'))}">${t.failed.length} site(s) failed</span>` : '')
+            + (!running && t.points ? ` · <span style="color:${baRes.pctStopped ? '#ffa030' : '#888'};cursor:help" title="${escapeHtml(`Where the ground value came from. Yellow / red rows are re-read from Percepto's own terrain when it answers.${baRes.pctStopped ? ' It stopped answering in this run, so some flagged rows still show the USGS value — run again later to confirm them.' : ''} ${baCmpText()}`)}">ground: ${t.srcPct} Percepto · ${t.srcUsgs} USGS${baRes.pctStopped ? ' ⚠' : ''}</span>` : '')
             + (t.noBase.length ? ` · <span style="color:#888;cursor:help" title="${names(t.noBase)}">${t.noBase.length} with no base</span>` : '')
             + (t.noSafe.length ? ` · <span style="color:#888;cursor:help" title="${names(t.noSafe)}">${t.noSafe.length} with no safe zone</span>` : '')
             + '</div>');
@@ -8582,7 +8661,7 @@
         const th = 'padding:3px 6px;text-align:left;color:#888;font-weight:normal;position:sticky;top:0;background:#141922;';
         const td = 'padding:3px 6px;border-top:1px solid #1e2430;';
         h.push('<div style="max-height:380px;overflow:auto"><table style="border-collapse:collapse;width:100%;font-size:11px">'
-            + `<tr><th style="${th}">Site</th><th style="${th}">Type</th><th style="${th}">Name</th><th style="${th}text-align:right" title="Altitude saved in the site setup">Saved ft</th><th style="${th}text-align:right" title="Terrain elevation directly under it">Ground ft</th><th style="${th}text-align:right" title="Saved − ground. + = saved altitude is above the terrain, − = below">Δ ft</th><th style="${th}"></th></tr>`);
+            + `<tr><th style="${th}">Site</th><th style="${th}">Type</th><th style="${th}">Name</th><th style="${th}text-align:right" title="Altitude saved in the site setup">Saved ft</th><th style="${th}text-align:right" title="Terrain elevation directly under it. * = USGS 10 m value (Percepto's terrain was not read for this row)">Ground ft</th><th style="${th}text-align:right" title="Saved − ground. + = saved altitude is above the terrain, − = below">Δ ft</th><th style="${th}"></th></tr>`);
         rows.forEach(x => {
             const col = BA_SEV_COL[x.j.sev];
             h.push('<tr class="aim-ft-row">'
@@ -8590,7 +8669,7 @@
                 + `<td style="${td}color:#aaa;white-space:nowrap">${escapeHtml(x.p.kind)}</td>`
                 + `<td style="${td}" title="${escapeHtml(x.p.drone ? `Docked drone: ${x.p.drone}` : '')}">${escapeHtml(x.p.name)}</td>`
                 + `<td style="${td}text-align:right;white-space:nowrap">${baNum(baFt(x.p.storedM))}</td>`
-                + `<td style="${td}text-align:right;white-space:nowrap">${baNum(baFt(x.p.groundM))}</td>`
+                + `<td style="${td}text-align:right;white-space:nowrap" title="${escapeHtml(x.p.src ? `Ground from: ${x.p.src}` : '')}">${baNum(baFt(x.p.groundM))}${x.p.src === BA_SRC_USGS ? '<span style="color:#888">*</span>' : ''}</td>`
                 + `<td style="${td}text-align:right;white-space:nowrap;font-weight:bold;color:${col}" title="${escapeHtml(x.j.note || BA_SEV_TXT[x.j.sev])}">${x.j.dFt != null ? baSigned(x.j.dFt) : '⚠ n/a'}</td>`
                 + `<td style="${td}white-space:nowrap">`
                 + (x.p.lat != null ? `<span data-ba-fly="${x.p.lat},${x.p.lng}" title="Fly the landing map here" style="cursor:pointer;color:#7adfe6">🎯</span> ` : '')
@@ -12851,7 +12930,7 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
             + renderSweepSection()
             + sectionHeader('sop', '🚩', 'SOP Sweep', sopSweep ? `${sopTotals().findings} finding(s) on ${sopTotals().sitesHit} site(s)${sopSweep.running ? ` · running ${sopSweep.done}/${sopSweep.total}` : ''}` : 'Site-Setup SOP checks across sites — FP ⨯ FP crossings')
             + renderSopSection()
-            + sectionHeader('ba', '⛰', 'Base & Safe Zone Altitude', baRes ? (baRes.running ? `reading ${baRes.done}/${baRes.total}` : `${baView().tot.red} red · ${baView().tot.yellow} yellow · ${baView().tot.points} point(s) on ${baView().tot.sites} site(s)`) : 'saved altitude vs the ground under it, every site — yellow over 5 ft, red over 10 ft')
+            + sectionHeader('ba', '⛰', 'Base & Safe Zone Altitude', baRes ? (baRes.running ? (baRes.phase === 'reading sites' ? `reading ${baRes.done}/${baRes.total}` : baRes.phase) : `${baView().tot.red} red · ${baView().tot.yellow} yellow · ${baView().tot.points} point(s) on ${baView().tot.sites} site(s)`) : 'saved altitude vs the ground under it, every site — yellow over 5 ft, red over 10 ft')
             + renderBaSection()
             + sectionHeader('nv', '🎬', 'Mission Review', nvSweep ? `${nvTotals().hits} of ${nvTotals().flown} flown flight(s) flagged${nvSweep.running ? ` · running ${nvSweep.done}/${nvSweep.total}` : ''}` : 'flag flown flights across sites — no video, images, landing — links to Mission Playback')
             + renderNvSection()
