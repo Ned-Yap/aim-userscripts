@@ -1,3 +1,12 @@
+## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.17 (latest only) — ⛰ Terrain Profile
+
+- **New section on the landing page, under ⛰ Base & Safe Zone Altitude.** For every site (or only the sites picked in 📦 Fleet Data) it shows how much the ground rises and falls, and how many fixed-altitude FFZs the site would need (feature #353).
+- **Same maths as the ⛰ Profiler in Site Setup Tools**, with the same defaults: the ground may change 25 ft inside one FFZ, 80–200 ft AGL, the site outline plus 500 ft. A site's number here matches what the Profiler shows when you open that site.
+- **Columns:** acres, relief, FFZs needed, how many of them already cover 95 % of the site, NFZ spots (small bumps and pits), FFZs on the site today, how many of today's FFZs sit over more ground change than the limit, and the worst one.
+- **Sort by** FFZs needed, ground relief, problem FFZs today, or site name. Click a site for its FFZ list (acres, ground range, floor and ceiling in ft MSL) and today's worst FFZs.
+- **📋 Copy → Sheets** and **⬇ CSV**. The last run is kept and is back after a reload.
+- A few seconds per site. Read-only. Elevation is the USGS 10 m model, so sites outside the United States are listed as failed with the reason.
+
 ## 2026-12-04 — 🌐 AIM Fleet Tools latest v1.16 (latest only) — 📅 Assets per Day
 
 - **New section on the landing page, above ✅ Pad Capture.** Pick a date range (blank = 1 January of this year to today) and it counts, for every day, which assets were photographed (feature #352).

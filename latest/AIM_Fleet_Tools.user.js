@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.16
+// @version      1.17
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
-// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
+// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -17,6 +17,8 @@
 // @connect      server.arcgisonline.com
 // @connect      basemap.nationalmap.gov
 // @connect      api.opentopodata.org
+// @connect      elevation.nationalmap.gov
+// @require      https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/vendor/lerc-2.0.0.js
 // @run-at       document-end
 // ==/UserScript==
 
@@ -42,6 +44,9 @@
 //   ⛰ Base & Safe Zone Altitude (#351): saved altitude of every base
 //     station / safe zone vs the ground elevation under it, all sites —
 //     yellow over 5 ft, red over 10 ft; Sheets / CSV / HTML report.
+//   ⛰ Terrain Profile (#353): per site, ground relief and how many
+//     fixed-altitude FFZs the terrain needs (USGS 3DEP, Site Setup Tools
+//     Profiler maths), plus today's FFZs that sit over too much relief.
 // GitHub PAT arrives over the AIM_CONTROL_CHANNEL TOKEN_VALUE broadcast
 // (the Control Panel's channel runs on the landing page — verified).
 // No hotkeys. Log tag: [AIM FLEET]
@@ -161,7 +166,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.16';
+    const SCRIPT_VERSION = '1.17';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -260,6 +265,8 @@
             hc: { picked: true, prodOnly: true, custom: false, start: '', end: '', unit: 'auto', minMin: 2, minRuns: 5, exclude: 'mapping, demo' },
             // v1.14 (#351): ⛰ Base & Safe Zone Altitude — scope, yellow / red limits (ft, saved altitude vs ground), row filter
             ba: { picked: true, prodOnly: true, warnFt: 5, redFt: 10, show: 'all' },
+            // v1.17 (#353): ⛰ Terrain Profile — scope, ground change per FFZ (Δ ft), AGL window, elevation cell, margin, profile area, sort
+            tp: { picked: true, prodOnly: true, deltaFt: 25, minAglFt: 80, maxAglFt: 200, cellFt: 33, marginFt: 500, maskMode: 'hull', sort: 'need' },
             // v1.07 (#350): ✅ Pad Capture — scope, full weeks back, macro rule (min pads / excluded + required name terms), caught tolerances (ft / °), pad reach (ft), pad list filter
             pc: { picked: true, prodOnly: true, weeks: 4, minPads: 4, exclude: 'mapping, demo, test', only: '', posFt: 50, hdgDeg: 20, padFt: 100, zoneFt: 10, show: 'missed',
                 // v1.16 (#352): 📅 Assets per Day — date range (blank = 1 Jan this year → today), aim-line length (ft) for pictures with no aim spot, min pictures per asset per flight
@@ -321,6 +328,13 @@
                     [['rayFt', 0, 2000], ['minPics', 1, 50]].forEach(([k, lo, hi]) => { if (typeof s.pc.day[k] === 'number' && s.pc.day[k] >= lo && s.pc.day[k] <= hi) d.pc.day[k] = s.pc.day[k]; });
                 }
                 if (s.pc.rep && typeof s.pc.rep === 'object') Object.keys(d.pc.rep).forEach(k => { if (typeof s.pc.rep[k] === 'string') d.pc.rep[k] = s.pc.rep[k].slice(0, 600); });
+            }
+            if (s.tp && typeof s.tp === 'object') {
+                ['picked', 'prodOnly'].forEach(k => { if (typeof s.tp[k] === 'boolean') d.tp[k] = s.tp[k]; });
+                [['deltaFt', 5, 300], ['cellFt', 10, 300], ['marginFt', 0, 5000]].forEach(([k, lo, hi]) => { if (typeof s.tp[k] === 'number' && s.tp[k] >= lo && s.tp[k] <= hi) d.tp[k] = s.tp[k]; });
+                if (typeof s.tp.minAglFt === 'number' && typeof s.tp.maxAglFt === 'number' && s.tp.minAglFt >= 0 && s.tp.maxAglFt > s.tp.minAglFt && s.tp.maxAglFt <= 400) { d.tp.minAglFt = s.tp.minAglFt; d.tp.maxAglFt = s.tp.maxAglFt; }
+                if (['hull', 'ffz-fp', 'ffz', 'rect'].includes(s.tp.maskMode)) d.tp.maskMode = s.tp.maskMode;
+                if (['need', 'relief', 'now', 'name'].includes(s.tp.sort)) d.tp.sort = s.tp.sort;
             }
             if (s.ba && typeof s.ba === 'object') {
                 ['picked', 'prodOnly'].forEach(k => { if (typeof s.ba[k] === 'boolean') d.ba[k] = s.ba[k]; });
@@ -4608,7 +4622,7 @@
     let buttonEl = null;
     let panelEl = null;
     // v0.31: every section starts COLLAPSED (user request) — open what you need.
-    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, xref: false, mx: false, metrics: false, surveys: false };
+    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, tp: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, xref: false, mx: false, metrics: false, surveys: false };
     // v0.25 (#257): 🚩 Fleet Issues front door. AIM Issues owns the engine +
     // panel (one copy of the merge/Slack/role rules); we ask it for a summary
     // and open it over tab-local DOM events on `document` (NOT the
@@ -8681,6 +8695,883 @@
                 + (x.p.lat != null ? `<span data-ba-fly="${x.p.lat},${x.p.lng}" title="Fly the landing map here" style="cursor:pointer;color:#7adfe6">🎯</span> ` : '')
                 + `<a href="${escapeHtml(baOpenUrl(x.sid, x.p))}" target="_blank" rel="noopener" title="Open the site in a new tab and jump to it" style="color:#7adfe6;text-decoration:none">↗</a></td>`
                 + '</tr>');
+        });
+        h.push('</table></div>');
+        return h.join('');
+    }
+
+    // ==================================================================
+    // ⛰ TERRAIN PROFILE (v1.17, #353) — which sites have the hardest ground,
+    // and how many fixed-altitude FFZs each one would need. For every site
+    // in scope:
+    //   1. LIVE /map_objects/ → the site outline (convex hull of FFZs, flight
+    //      paths, assets, bases, safe zones + margin — same "hull" area the
+    //      Site Setup Tools ⛰ Profiler uses by default).
+    //   2. ONE USGS 3DEP elevation raster for that area (LERC, feet).
+    //   3. The Site Setup Tools segmentation, copied verbatim (tpSegment):
+    //      ground is split into regions whose own highest − lowest ground
+    //      stays within Δ ft, small outliers become NFZ candidates.
+    //      regions = FFZs needed.
+    //   4. Every EXISTING FFZ: how much the ground changes inside it
+    //      (over Δ = over the design limit; over max AGL − min AGL = no
+    //      single altitude can hold the AGL window).
+    // Read-only: nothing is ever written to a site. The raster is dropped
+    // after each site (16 MB+ each) — changing a setting means a re-run.
+    // ==================================================================
+    const TP_URL = 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage';
+    const TP_MAX_PX = 2048;                 // per-axis request cap (same as Site Setup Tools)
+    const TP_CONCURRENCY = 2;
+    const TP_ABSORB_AC = 0.5;               // islands below this are silently absorbed   (Site Setup Tools default)
+    const TP_NFZ_MAX_AC = 5;                // absorbed islands up to this = NFZ candidate (Site Setup Tools default)
+    const TP_THIN_FT = 40;                  // an FFZ less than this tall (floor → ceiling) is "thin"
+    const TP_MAX_SPAN_MI = 60;              // wider than this = an entity is far off-site → refuse, say so
+    const TP_REGIONS_KEPT = 10;             // per-site region rows kept for the detail view
+    const TP_YELLOW_AT = 2, TP_RED_AT = 5;  // "FFZs for 95 %" colour steps
+    const TP_MASKS = [['hull', 'site outline'], ['ffz-fp', 'FFZs + flight paths'], ['ffz', 'FFZs only'], ['rect', 'whole rectangle']];
+    const TP_SORTS = [['need', 'FFZs needed'], ['relief', 'ground relief'], ['now', 'problem FFZs today'], ['name', 'site name']];
+    const KEY_TP = 'aim-ft-tp' + ENV_SUFFIX;   // last finished run (summary rows only) — written once per run
+    let tpRes = tpLoadLast();   // { at, running, seq, scope, th, sites: { sid: rec }, done, total, aborted }
+    let tpSeq = 0;
+    let tpOpenSite = null;
+    const tpYield = () => new Promise(res => setTimeout(res, 0));
+    const tpMercX = (lng) => lng * 20037508.342789244 / 180;
+    const tpMercY = (lat) => Math.log(Math.tan((90 + lat) * Math.PI / 360)) / (Math.PI / 180) * 20037508.342789244 / 180;
+    const tpInvMercY = (y) => (2 * Math.atan(Math.exp(y * Math.PI / 20037508.342789244)) - Math.PI / 2) * 180 / Math.PI;
+    const tpInt = (n) => (typeof n === 'number' && isFinite(n)) ? Math.round(n).toLocaleString() : '—';
+
+    function tpLoadLast() {
+        const s = loadJson(KEY_TP, null);
+        if (!s || typeof s !== 'object' || !s.sites || typeof s.sites !== 'object' || !s.th) return null;
+        s.running = false; s.seq = 0; s.restored = true;
+        return s;
+    }
+    function tpSaveLast() {
+        if (!tpRes || tpRes.running) return;
+        try { gmSet(KEY_TP, JSON.stringify({ at: tpRes.at, scope: tpRes.scope, th: tpRes.th, sites: tpRes.sites, done: tpRes.done, total: tpRes.total, aborted: !!tpRes.aborted })); }
+        catch (e) { console.warn(`${TAG} terrain profile: could not save the last run:`, e); }
+    }
+    function tpScopeIds() {
+        const all = rawSites ? Object.keys(rawSites) : [];
+        let ids = (ftCfg.tp.picked && fdSelected.size) ? all.filter(id => fdSelected.has(String(id))) : all.slice();
+        if (ftCfg.tp.prodOnly) ids = ids.filter(id => { const st = siteStatus(id); return !st || st === 'Production'; });
+        return ids;
+    }
+
+    // ---- elevation raster ----
+    function tpFetchLerc(url) {
+        return new Promise((resolve, reject) => {
+            if (typeof GM_xmlhttpRequest !== 'function') { reject(new Error('GM_xmlhttpRequest not available — check @grant')); return; }
+            try {
+                GM_xmlhttpRequest({
+                    method: 'GET', url, responseType: 'arraybuffer', timeout: 60000,
+                    onload: (r) => (r.status >= 200 && r.status < 300 && r.response) ? resolve(r.response) : reject(new Error(`USGS elevation HTTP ${r.status}`)),
+                    onerror: () => reject(new Error('USGS elevation network error')),
+                    ontimeout: () => reject(new Error('USGS elevation timed out (60 s)')),
+                });
+            } catch (e) { reject(e); }
+        });
+    }
+    // Raw ground grid (feet) for a geographic box. Pixel size is derived FROM the box
+    // aspect — exportImage silently adjusts the box when the two do not agree.
+    async function tpFetchDem(west, south, east, north, cellFt) {
+        const LercLib = (typeof Lerc !== 'undefined' && Lerc) || (typeof unsafeWindow !== 'undefined' && unsafeWindow.Lerc) || null;
+        if (!LercLib || typeof LercLib.decode !== 'function') throw new Error('elevation decoder missing (vendor @require failed — reinstall the script)');
+        const x1 = tpMercX(west), x2 = tpMercX(east);
+        const y1 = tpMercY(south), y2 = tpMercY(north);
+        const cosLat = Math.cos(((south + north) / 2) * Math.PI / 180);
+        const cellM = Math.max(3, cellFt / FT_PER_M);
+        const groundWm = (x2 - x1) * cosLat, groundHm = (y2 - y1) * cosLat;
+        let w = Math.round(groundWm / cellM), h = Math.round(groundHm / cellM);
+        if (w > TP_MAX_PX || h > TP_MAX_PX) { const s = TP_MAX_PX / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+        w = Math.max(32, w); h = Math.max(32, h);
+        const params = new URLSearchParams({
+            bbox: `${x1},${y1},${x2},${y2}`, bboxSR: '3857', imageSR: '3857',
+            size: `${w},${h}`, format: 'lerc', pixelType: 'F32',
+            noDataInterpretation: 'esriNoDataMatchAny',
+            interpolation: 'RSP_BilinearInterpolation', f: 'image',
+        });
+        const url = `${TP_URL}?${params.toString()}`;
+        let buf;
+        try { buf = await tpFetchLerc(url); }
+        catch (e) {
+            console.warn(`${TAG} terrain profile: elevation request failed (${e.message}) — one retry in 3 s`);
+            await new Promise(r => setTimeout(r, 3000));
+            buf = await tpFetchLerc(url);
+        }
+        let dec;
+        try { dec = LercLib.decode(buf); }
+        catch (e) { throw new Error(`elevation decode failed — ${e && e.message ? e.message : e}`); }
+        if (!dec || !dec.pixels || !dec.pixels[0]) throw new Error('elevation decode returned no pixels');
+        w = dec.width; h = dec.height;
+        const raw = dec.pixels[0];
+        const mask = dec.maskData || null;   // when present: 1 = valid
+        const n = w * h;
+        const vals = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            const v = raw[i];
+            vals[i] = ((mask ? mask[i] : 1) && isFinite(v) && v > -1000 && v < 9000) ? v * FT_PER_M : NaN;
+        }
+        return {
+            vals, w, h,
+            bounds: { south, west, north, east },
+            mercY1: y1, mercY2: y2, mercX1: x1, mercX2: x2,
+            cellXft: (groundWm / w) * FT_PER_M,
+            cellYft: (groundHm / h) * FT_PER_M,
+            cellAcres: ((groundWm / w) * (groundHm / h)) / 4046.8564224,
+        };
+    }
+    // 3×3 median despeckle (NaN-aware, yields every 48 rows) — Site Setup Tools terMedianFilter.
+    async function tpMedianFilter(vals, w, h) {
+        const out = new Float32Array(vals.length);
+        const buf = new Float32Array(9);
+        for (let y = 0; y < h; y++) {
+            if ((y & 47) === 47) await tpYield();
+            for (let x = 0; x < w; x++) {
+                const i = y * w + x;
+                if (isNaN(vals[i])) { out[i] = NaN; continue; }
+                let k = 0;
+                for (let dy = -1; dy <= 1; dy++) {
+                    const yy = y + dy;
+                    if (yy < 0 || yy >= h) continue;
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const xx = x + dx;
+                        if (xx < 0 || xx >= w) continue;
+                        const v = vals[yy * w + xx];
+                        if (!isNaN(v)) buf[k++] = v;
+                    }
+                }
+                for (let a = 1; a < k; a++) { const t = buf[a]; let b = a - 1; while (b >= 0 && buf[b] > t) { buf[b + 1] = buf[b]; b--; } buf[b + 1] = t; }
+                out[i] = buf[k >> 1];
+            }
+        }
+        return out;
+    }
+
+    // ---- site geometry → lattice ----
+    // GMs (type 19) and NFZs are left out on purpose: tower markers can sit miles off-site.
+    function tpSiteGeom(ents) {
+        const g = { ffz: [], asset: [], fpSegs: [], pts: [], fpCount: 0, minLat: Infinity, maxLat: -Infinity, minLng: Infinity, maxLng: -Infinity };
+        const ok = (c) => c && typeof c.lat === 'number' && typeof c.lng === 'number' && isFinite(c.lat) && isFinite(c.lng);
+        const add = (c) => {
+            g.pts.push(c);
+            if (c.lat < g.minLat) g.minLat = c.lat; if (c.lat > g.maxLat) g.maxLat = c.lat;
+            if (c.lng < g.minLng) g.minLng = c.lng; if (c.lng > g.maxLng) g.maxLng = c.lng;
+        };
+        (ents || []).forEach(e => {
+            if (!e) return;
+            if (e.type === 15) {
+                g.fpCount++;
+                (Array.isArray(e.arcs) ? e.arcs : []).forEach(a => {
+                    if (a && ok(a.point_a) && ok(a.point_b)) { g.fpSegs.push([a.point_a, a.point_b]); add(a.point_a); add(a.point_b); }
+                });
+                return;
+            }
+            if (e.type !== 16 && e.type !== 3 && e.type !== 8 && e.type !== 98) return;
+            const cs = (entityCoords(e) || []).filter(ok);
+            if (!cs.length) return;
+            cs.forEach(add);
+            if (e.type === 16 && cs.length >= 3) g.ffz.push({ name: e.name || `#${e.id}`, ring: cs });
+            if (e.type === 3 && cs.length >= 3) g.asset.push({ name: e.name || `#${e.id}`, ring: cs });
+        });
+        return g;
+    }
+    // Scanline fill of a lattice ring — calls visit(cellIndex) for every cell centre inside.
+    function tpScanRing(px, w, h, visit) {
+        if (!px || px.length < 3) return 0;
+        let mnY = Infinity, mxY = -Infinity;
+        for (const p of px) { if (p[1] < mnY) mnY = p[1]; if (p[1] > mxY) mxY = p[1]; }
+        const y0 = Math.max(0, Math.floor(mnY)), y1 = Math.min(h - 1, Math.ceil(mxY));
+        let n = 0;
+        for (let y = y0; y <= y1; y++) {
+            const cy = y + 0.5;
+            const xs = [];
+            for (let i = 0, j = px.length - 1; i < px.length; j = i++) {
+                const a = px[j], b = px[i];
+                if ((a[1] > cy) === (b[1] > cy)) continue;
+                xs.push(a[0] + (b[0] - a[0]) * (cy - a[1]) / (b[1] - a[1]));
+            }
+            xs.sort((q, r) => q - r);
+            for (let k = 0; k + 1 < xs.length; k += 2) {
+                const xA = Math.max(0, Math.round(xs[k])), xB = Math.min(w - 1, Math.round(xs[k + 1]) - 1);
+                for (let x = xA; x <= xB; x++) { visit(y * w + x); n++; }
+            }
+        }
+        return n;
+    }
+    // Monotone-chain convex hull + outward offset (Site Setup Tools terBHull / terBOffsetConvex).
+    function tpHull(pts) {
+        const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        if (P.length < 3) return P;
+        const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        const lower = [];
+        for (const p of P) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p); }
+        const upper = [];
+        for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p); }
+        lower.pop(); upper.pop();
+        return lower.concat(upper);
+    }
+    function tpOffsetConvex(hull, d) {
+        let cx = 0, cy = 0;
+        hull.forEach(p => { cx += p[0]; cy += p[1]; });
+        cx /= hull.length || 1; cy /= hull.length || 1;
+        if (hull.length < 3) {
+            const s = Math.max(d, 1);
+            return [[cx - s, cy - s], [cx + s, cy - s], [cx + s, cy + s], [cx - s, cy + s]];
+        }
+        const n = hull.length;
+        const lines = [];
+        for (let i = 0; i < n; i++) {
+            const a = hull[i], b = hull[(i + 1) % n];
+            let nx = b[1] - a[1], ny = -(b[0] - a[0]);
+            const len = Math.hypot(nx, ny) || 1;
+            nx /= len; ny /= len;
+            const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+            if ((mx + nx - cx) * (mx - cx) + (my + ny - cy) * (my - cy) < (mx - cx) * (mx - cx) + (my - cy) * (my - cy)) { nx = -nx; ny = -ny; }
+            lines.push({ px: a[0] + nx * d, py: a[1] + ny * d, dx: b[0] - a[0], dy: b[1] - a[1] });
+        }
+        const out = [];
+        for (let i = 0; i < n; i++) {
+            const l1 = lines[(i + n - 1) % n], l2 = lines[i];
+            const den = l1.dx * l2.dy - l1.dy * l2.dx;
+            if (Math.abs(den) < 1e-12) { out.push([l2.px, l2.py]); continue; }
+            const t = ((l2.px - l1.px) * l2.dy - (l2.py - l1.py) * l2.dx) / den;
+            out.push([l1.px + t * l1.dx, l1.py + t * l1.dy]);
+        }
+        return out;
+    }
+    // Cell mask of the area to profile. null = nothing to mask to (whole rectangle is profiled).
+    function tpSiteMask(dem, geom, th, toXY) {
+        if (th.maskMode === 'rect') return null;
+        const w = dem.w, h = dem.h;
+        const mask = new Uint8Array(w * h);
+        let filled = 0;
+        const fill = (px) => { filled += tpScanRing(px, w, h, (i) => { mask[i] = 1; }); };
+        const cellFt = Math.max(1, dem.cellXft);
+        if (th.maskMode === 'hull') {
+            if (geom.pts.length < 3) return null;
+            fill(tpOffsetConvex(tpHull(geom.pts.map(toXY)), Math.max(1, (th.marginFt || 0) / cellFt)));
+            return filled ? mask : null;
+        }
+        geom.ffz.forEach(f => fill(f.ring.map(toXY)));
+        if (th.maskMode === 'ffz') return filled ? mask : null;
+        // 'ffz-fp' — FFZs + asset pads + 400 ft corridors along the flight paths
+        geom.asset.forEach(a => fill(a.ring.map(toXY)));
+        const rCells = Math.max(1, 400 / cellFt);
+        const r = Math.ceil(rCells);
+        const disc = [];
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= rCells * rCells) disc.push([dx, dy]);
+        const step = Math.max(1, rCells / 2);
+        geom.fpSegs.forEach(([pa, pb]) => {
+            const a = toXY(pa), b = toXY(pb);
+            const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            const nSteps = Math.max(1, Math.ceil(len / step));
+            for (let i = 0; i <= nSteps; i++) {
+                const cx = Math.round(a[0] + (b[0] - a[0]) * i / nSteps);
+                const cy = Math.round(a[1] + (b[1] - a[1]) * i / nSteps);
+                for (const dq of disc) {
+                    const x = cx + dq[0], y = cy + dq[1];
+                    if (x >= 0 && x < w && y >= 0 && y < h && !mask[y * w + x]) { mask[y * w + x] = 1; filled++; }
+                }
+            }
+        });
+        return filled ? mask : null;
+    }
+
+    // ---- [AIM_TER_CORE] begin — tpSegment = Site Setup Tools terSegment (latest v4.513), copied verbatim
+    // (only terEnabled.floorP95 → th.floorP95 and the yield helper renamed). Change it THERE first, then re-copy,
+    // so a fleet row and the per-site ⛰ Profiler always give the same answer for the same settings. ----
+    // Core segmentation: banding → components → tiered absorption → stats.
+    // Async with cooperative yields — each full-grid pass is chunked.
+    async function tpSegment(dem, th) {
+        const { vals, w, h, cellAcres } = dem;
+        const n = w * h;
+        let mnFt = Infinity, mxFt = -Infinity;
+        for (let i = 0; i < n; i++) { const v = vals[i]; if (!isNaN(v)) { if (v < mnFt) mnFt = v; if (v > mxFt) mxFt = v; } }
+        if (!isFinite(mnFt)) throw new Error('DEM empty — no valid elevation in the requested area');
+        const base = Math.floor(mnFt);
+        const nb = Math.max(1, Math.ceil(mxFt) - base + 1);       // 1-ft bins
+        const hist = new Float64Array(nb);
+        for (let i = 0; i < n; i++) { const v = vals[i]; if (!isNaN(v)) hist[Math.min(nb - 1, Math.max(0, Math.floor(v) - base))]++; }
+        // Greedy band cover — optimal band COUNT for "every elevation in
+        // some ≤delta window": each band starts at the lowest uncovered
+        // occupied bin and spans deltaFt.
+        const deltaBins = Math.max(1, Math.round(th.deltaFt));
+        const bandLoFt = [];
+        const bandOfBin = new Int16Array(nb).fill(-1);
+        // v4.512 — BULK-FIRST band placement. Bands used to start at the
+        // single lowest cell, so one riverbank cell at -2 ft put the band
+        // edge at 18 ft and cut a site that is "mostly 5–25 ft" in half.
+        // Bands are still a uniform deltaFt grid (everything downstream
+        // assumes that), but the grid is SHIFTED to the offset that packs
+        // the most ground into the fewest bands (max Σ count²). The thin
+        // tails land in a neighbor band, show up as small islands, and the
+        // absorption pass below turns them into NFZ candidates.
+        let bestO = 0, bestScore = -1;
+        for (let o = 0; o < deltaBins; o++) {
+            let score = 0, acc = 0;
+            for (let k = 0; k < nb; k++) {
+                if (k >= o && (k - o) % deltaBins === 0) { score += acc * acc; acc = 0; }
+                acc += hist[k];
+            }
+            score += acc * acc;
+            if (score > bestScore) { bestScore = score; bestO = o; }
+        }
+        for (let start = bestO > 0 ? bestO - deltaBins : 0; start < nb; start += deltaBins) {
+            const k0 = Math.max(0, start), k1 = Math.min(nb - 1, start + deltaBins - 1);
+            let any = false;
+            for (let k = k0; k <= k1; k++) if (hist[k]) { any = true; break; }
+            if (!any) continue;
+            bandLoFt.push(base + start);
+            for (let k = k0; k <= k1; k++) bandOfBin[k] = bandLoFt.length - 1;
+        }
+        const bandIdx = new Int16Array(n).fill(-1);
+        for (let i = 0; i < n; i++) {
+            const v = vals[i];
+            if (!isNaN(v)) bandIdx[i] = bandOfBin[Math.min(nb - 1, Math.max(0, Math.floor(v) - base))];
+        }
+        // Connected components (4-connectivity, explicit stack).
+        const labels = new Int32Array(n).fill(-1);
+        const labelBand = [];
+        let nextLabel = 0;
+        const stack = [];
+        let ccWork = 0;
+        for (let seed = 0; seed < n; seed++) {
+            if ((seed & 0xFFFF) === 0xFFFF && ccWork > 200000) { ccWork = 0; await tpYield(); }
+            if (labels[seed] !== -1 || bandIdx[seed] < 0) continue;
+            ccWork++;
+            const bd = bandIdx[seed];
+            const lab = nextLabel++;
+            labelBand.push(bd);
+            stack.length = 0; stack.push(seed);
+            labels[seed] = lab;
+            while (stack.length) {
+                const i = stack.pop();
+                const x = i % w, y = (i / w) | 0;
+                if (x > 0 && labels[i - 1] === -1 && bandIdx[i - 1] === bd) { labels[i - 1] = lab; stack.push(i - 1); }
+                if (x < w - 1 && labels[i + 1] === -1 && bandIdx[i + 1] === bd) { labels[i + 1] = lab; stack.push(i + 1); }
+                if (y > 0 && labels[i - w] === -1 && bandIdx[i - w] === bd) { labels[i - w] = lab; stack.push(i - w); }
+                if (y < h - 1 && labels[i + w] === -1 && bandIdx[i + w] === bd) { labels[i + w] = lab; stack.push(i + w); }
+            }
+        }
+        // Tiered absorption with union-find. Every root smaller than
+        // nfzMaxAc wants to merge into its dominant (longest shared
+        // boundary) neighbor. Merging INTO A BIG region records an NFZ
+        // candidate when the island was ≥ absorbAc; small→small merges
+        // just coalesce (the combo may grow past the threshold and
+        // survive as a real region). Iterate to a fixed point.
+        const parent = new Int32Array(nextLabel);
+        for (let i = 0; i < nextLabel; i++) parent[i] = i;
+        const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+        const cellsOf = new Float64Array(nextLabel);
+        for (let i = 0; i < n; i++) if (labels[i] >= 0) cellsOf[labels[i]]++;
+        const absorbCells = th.absorbAc / cellAcres;
+        const nfzCells = Math.max(absorbCells, th.nfzMaxAc / cellAcres);
+        // v4.513 — COMPATIBLE MERGE. The band grid has hard edges: ground at
+        // 8–13 ft next to a region at -2–10 ft landed in the next band and
+        // became its own FFZ, and 9.4 ft specks inside a region topping out
+        // at 9 ft became NFZ candidates. The real rule is about a region's
+        // OWN spread: two touching pieces whose combined highest − lowest
+        // ground still fits the limit are ONE region, whatever band each
+        // fell in. Greedy, smallest piece first; the combined range is
+        // re-checked on every union, so no region can exceed the limit.
+        // Limit = deltaFt + 10 % slack (1 ft min) so a spot a foot over the
+        // line is not an "outlier". Only pieces that would BREAK the limit
+        // go on to the absorption pass (→ NFZ candidate or own region).
+        const mergeLimitFt = th.deltaFt + Math.max(1, th.deltaFt * 0.1);
+        {
+            const rMin = new Float32Array(nextLabel).fill(Infinity), rMax = new Float32Array(nextLabel).fill(-Infinity);
+            const mCells = Float64Array.from(cellsOf);
+            for (let i = 0; i < n; i++) { const l = labels[i]; if (l < 0) continue; const v = vals[i]; if (v < rMin[l]) rMin[l] = v; if (v > rMax[l]) rMax[l] = v; }
+            for (let pass = 0; pass < 8; pass++) {
+                const contact = new Map();
+                for (let y2 = 0; y2 < h; y2++) {
+                    if ((y2 & 63) === 63) await tpYield();
+                    for (let x2 = 0; x2 < w; x2++) {
+                        const i = y2 * w + x2;
+                        const la = labels[i];
+                        if (la < 0) continue;
+                        const ra = find(la);
+                        if (x2 < w - 1) { const lb = labels[i + 1]; if (lb >= 0) { const rb = find(lb); if (rb !== ra) { const k = ra < rb ? ra * nextLabel + rb : rb * nextLabel + ra; contact.set(k, (contact.get(k) || 0) + 1); } } }
+                        if (y2 < h - 1) { const lb = labels[i + w]; if (lb >= 0) { const rb = find(lb); if (rb !== ra) { const k = ra < rb ? ra * nextLabel + rb : rb * nextLabel + ra; contact.set(k, (contact.get(k) || 0) + 1); } } }
+                    }
+                }
+                const pairs = [];
+                contact.forEach((cnt, k) => {
+                    const a = Math.floor(k / nextLabel), b2 = k % nextLabel;
+                    if (Math.max(rMax[a], rMax[b2]) - Math.min(rMin[a], rMin[b2]) <= mergeLimitFt) pairs.push({ a, b: b2, cnt, small: Math.min(mCells[a], mCells[b2]) });
+                });
+                if (!pairs.length) break;
+                pairs.sort((p1, p2) => (p1.small - p2.small) || (p2.cnt - p1.cnt));
+                let merged = 0;
+                for (const pr of pairs) {
+                    const ra = find(pr.a), rb = find(pr.b);
+                    if (ra === rb) continue;
+                    const lo = Math.min(rMin[ra], rMin[rb]), hi = Math.max(rMax[ra], rMax[rb]);
+                    if (hi - lo > mergeLimitFt) continue;
+                    const sm = mCells[ra] <= mCells[rb] ? ra : rb, big = sm === ra ? rb : ra;   // root = the larger piece (keeps its band)
+                    parent[sm] = big;
+                    rMin[big] = lo; rMax[big] = hi; mCells[big] += mCells[sm];
+                    merged++;
+                }
+                if (!merged) break;
+            }
+        }
+        const candGrid = new Int16Array(n);          // 0 = none, else NFZ-candidate index + 1
+        const nfzCands = [];                          // {cells, acres, meanFt, targetRoot, cx, cy, dir}
+        for (let pass = 0; pass < 12; pass++) {
+            const rootCells = new Float64Array(nextLabel);
+            for (let i = 0; i < nextLabel; i++) rootCells[find(i)] += cellsOf[i];
+            // Boundary-contact tally between distinct roots + member-cell
+            // lists for small roots (needed to stamp candidate cells).
+            const contact = new Map();
+            const members = new Map();
+            for (let y2 = 0; y2 < h; y2++) {
+                if ((y2 & 63) === 63) await tpYield();
+                for (let x2 = 0; x2 < w; x2++) {
+                    const i = y2 * w + x2;
+                    const la = labels[i];
+                    if (la < 0) continue;
+                    const ra = find(la);
+                    if (rootCells[ra] < nfzCells) {
+                        let list = members.get(ra);
+                        if (!list) { list = []; members.set(ra, list); }
+                        list.push(i);
+                    }
+                    if (x2 < w - 1) {
+                        const lb = labels[i + 1];
+                        if (lb >= 0) { const rb = find(lb); if (rb !== ra) { const k = ra < rb ? ra * nextLabel + rb : rb * nextLabel + ra; contact.set(k, (contact.get(k) || 0) + 1); } }
+                    }
+                    if (y2 < h - 1) {
+                        const lb = labels[i + w];
+                        if (lb >= 0) { const rb = find(lb); if (rb !== ra) { const k = ra < rb ? ra * nextLabel + rb : rb * nextLabel + ra; contact.set(k, (contact.get(k) || 0) + 1); } }
+                    }
+                }
+            }
+            const bestN = new Map();
+            contact.forEach((cnt, k) => {
+                const a = Math.floor(k / nextLabel), b2 = k % nextLabel;
+                if (rootCells[a] < nfzCells) { const cur = bestN.get(a); if (!cur || cnt > cur.cnt) bestN.set(a, { o: b2, cnt }); }
+                if (rootCells[b2] < nfzCells) { const cur = bestN.get(b2); if (!cur || cnt > cur.cnt) bestN.set(b2, { o: a, cnt }); }
+            });
+            if (!bestN.size) break;
+            let merged = 0;
+            const smalls = [...bestN.keys()].sort((s1, s2) => rootCells[s1] - rootCells[s2]);
+            for (const s of smalls) {
+                if (find(s) !== s) continue;                  // got merged earlier this pass
+                const t = find(bestN.get(s).o);
+                if (t === s) continue;
+                const sCells = rootCells[s];
+                if (rootCells[t] >= nfzCells && sCells >= absorbCells) {
+                    // island absorbed into a real region → NFZ candidate
+                    const list = members.get(s) || [];
+                    const cId = nfzCands.length + 1;   // candGrid carries the candidate id (Phase 2 traces cells per candidate)
+                    let sum = 0, sx = 0, sy = 0, cMn = Infinity, cMx = -Infinity;
+                    for (const i of list) { candGrid[i] = cId; sum += vals[i]; sx += i % w; sy += (i / w) | 0; if (vals[i] < cMn) cMn = vals[i]; if (vals[i] > cMx) cMx = vals[i]; }
+                    nfzCands.push({
+                        cells: sCells, acres: sCells * cellAcres,
+                        minFt: cMn, maxFt: cMx,
+                        meanFt: list.length ? sum / list.length : NaN,
+                        targetRoot: t,
+                        cx: list.length ? sx / list.length : 0,
+                        cy: list.length ? sy / list.length : 0,
+                    });
+                }
+                parent[s] = t;
+                merged++;
+            }
+            if (!merged) break;
+        }
+        // Final relabel to compact region indexes + per-region histograms.
+        const regOf = new Map();
+        const regions = [];
+        const regGrid = new Int32Array(n).fill(-1);
+        for (let i = 0; i < n; i++) {
+            if ((i & 0x3FFFF) === 0x3FFFF) await tpYield();
+            const l = labels[i];
+            if (l < 0) continue;
+            const r = find(l);
+            let gi = regOf.get(r);
+            if (gi === undefined) {
+                gi = regions.length;
+                regOf.set(r, gi);
+                regions.push({ root: r, band: labelBand[r], cells: 0, statCells: 0, boxedCells: 0, boxedN: 0, sx: 0, sy: 0, hist: new Uint32Array(nb), histAll: new Uint32Array(nb) });
+            }
+            const rg = regions[gi];
+            regGrid[i] = gi;
+            rg.cells++;
+            rg.sx += i % w;
+            rg.sy += (i / w) | 0;
+            const bin = Math.min(nb - 1, Math.max(0, Math.floor(vals[i]) - base));
+            rg.histAll[bin]++;
+            // v4.512: NFZ-candidate cells are OUTLIERS TO BOX OUT — the drone
+            // never flies there, so they must not set the region's floor or
+            // ceiling. Stats come from the remaining ground only.
+            if (candGrid[i]) rg.boxedCells++;
+            else { rg.hist[bin]++; rg.statCells++; }
+        }
+        regions.forEach(rg => { if (!rg.statCells) { rg.hist = rg.histAll; rg.statCells = rg.cells; rg.boxedCells = 0; } });
+        // Resolve candidate targets to region indexes + bump/pit direction.
+        nfzCands.forEach(c => {
+            const gi = regOf.get(find(c.targetRoot));
+            c.region = (gi === undefined) ? -1 : gi;
+            if (c.region >= 0 && regions[c.region].boxedCells) regions[c.region].boxedN++;
+            if (c.region >= 0) {
+                const lo = bandLoFt[regions[c.region].band], hi2 = lo + th.deltaFt;
+                c.dir = c.meanFt > hi2 ? 'bump' : (c.meanFt < lo ? 'pit' : 'mixed');
+            } else c.dir = '?';
+        });
+        // Per-region stats + proposed altitudes.
+        const pct = (histArr, cells, p) => {
+            const target = cells * p;
+            let acc = 0;
+            for (let k = 0; k < histArr.length; k++) { acc += histArr[k]; if (acc >= target) return base + k + 0.5; }
+            return base + histArr.length - 0.5;
+        };
+        regions.forEach((rg, gi) => {
+            let lo = -1, hi2 = -1;
+            for (let k = 0; k < nb; k++) if (rg.hist[k]) { if (lo < 0) lo = k; hi2 = k; }
+            rg.minFt = base + lo; rg.maxFt = base + hi2 + 1;
+            rg.p5 = pct(rg.hist, rg.statCells, 0.05);
+            rg.p50 = pct(rg.hist, rg.statCells, 0.50);
+            rg.p95 = pct(rg.hist, rg.statCells, 0.95);
+            rg.boxedAcres = rg.boxedCells * cellAcres;
+            rg.acres = rg.cells * cellAcres;
+            rg.bandLo = bandLoFt[rg.band];
+            rg.bandHi = rg.bandLo + th.deltaFt;
+            let inBand = 0;
+            const bLo = Math.max(0, rg.bandLo - base), bHi = Math.min(nb - 1, rg.bandHi - base - 1);
+            for (let k = bLo; k <= bHi; k++) inBand += rg.hist[k];
+            rg.pctInBand = rg.statCells ? (inBand / rg.statCells) * 100 : 0;
+            const floorRef = th.floorP95 ? rg.p95 : rg.maxFt;
+            const ceilRef = th.floorP95 ? rg.p5 : rg.minFt;
+            rg.floorMSL = Math.ceil(floorRef + th.minAglFt);
+            rg.ceilMSL = Math.floor(ceilRef + th.maxAglFt);
+            rg.floorRef = floorRef; rg.ceilRef = ceilRef;
+            rg.bandHeight = rg.ceilMSL - rg.floorMSL;
+            rg.aglAtLow = rg.floorMSL - rg.minFt;    // AGL floor over the LOWEST ground
+            rg.aglAtHigh = rg.floorMSL - rg.maxFt;   // AGL floor over the HIGHEST ground
+            // v4.507: plain-English flags. "No altitude fits" is NOT a flag —
+            // terVerdict() owns that message (it replaces the altitude line).
+            rg.flags = [];
+            if (rg.bandHeight > 0) {
+                if (rg.bandHeight < 40) rg.flags.push(`thin: the FFZ would be only ${rg.bandHeight} ft tall, min to max (want 40+)`);
+                if (rg.aglAtLow > th.maxAglFt) rg.flags.push(`lowest spots end up ${Math.round(rg.aglAtLow)} ft above ground (max ${th.maxAglFt})`);
+                if (rg.aglAtHigh < th.minAglFt) rg.flags.push(`highest spots get only ${Math.round(rg.aglAtHigh)} ft above ground (min ${th.minAglFt})`);
+            }
+            rg.idx = gi;
+        });
+        // v4.513: a merged region can span past its root band, so "bump / pit"
+        // is judged against the region's own ground, not the band edges.
+        nfzCands.forEach(c => {
+            if (c.region < 0) return;
+            const rg = regions[c.region];
+            c.dir = c.minFt >= rg.maxFt - 1 || c.meanFt > rg.p50 ? 'bump' : 'pit';
+        });
+        const order = regions.map((rg, gi) => gi).sort((a, b2) => regions[b2].acres - regions[a].acres);
+        order.forEach((gi, rank) => { regions[gi].name = `R${rank + 1}`; regions[gi].rank = rank; });
+        let allCells = 0;
+        for (let k = 0; k < nb; k++) allCells += hist[k];
+        const bulkLoFt = Math.floor(pct(hist, allCells, 0.05)), bulkHiFt = Math.ceil(pct(hist, allCells, 0.95));
+        return { regions, order, regGrid, candGrid, nfzCands, bandLoFt, mnFt, mxFt, base, nb, bulkLoFt, bulkHiFt, mergeLimitFt };
+    }
+    // ---- [AIM_TER_CORE] end ----
+
+    // ---- one site ----
+    async function tpProfileSite(sid, th) {
+        const live = await fdFetchSetup(sid, false);
+        const ents = Array.isArray(live.entities) ? live.entities : [];
+        const geom = tpSiteGeom(ents);
+        const out = { ffzNow: geom.ffz.length, fpNow: geom.fpCount, assets: geom.asset.length };
+        if (geom.pts.length < 3) { out.skip = 'nothing to profile — no FFZ, flight path, asset, base or safe zone with a position'; return out; }
+        const midLat = (geom.minLat + geom.maxLat) / 2;
+        const spanMi = Math.max((geom.maxLat - geom.minLat) * 69.05, (geom.maxLng - geom.minLng) * 69.17 * Math.cos(midLat * Math.PI / 180));
+        if (spanMi > TP_MAX_SPAN_MI) throw new Error(`site spans ${Math.round(spanMi)} mi — an entity is probably far off-site (limit ${TP_MAX_SPAN_MI} mi)`);
+        const mLat = th.marginFt / 364000;
+        const mLng = th.marginFt / (364000 * Math.cos(midLat * Math.PI / 180));
+        const west = geom.minLng - mLng, south = geom.minLat - mLat, east = geom.maxLng + mLng, north = geom.maxLat + mLat;
+        const demRaw = await tpFetchDem(west, south, east, north, th.cellFt);
+        const w = demRaw.w, h = demRaw.h;
+        const ground = await tpMedianFilter(demRaw.vals, w, h);   // full ground, before the mask — existing FFZs are measured on this
+        demRaw.vals = null;
+        const dem = Object.assign({}, demRaw, { vals: ground });
+        const toXY = (c) => [(tpMercX(c.lng) - dem.mercX1) / (dem.mercX2 - dem.mercX1) * w, (dem.mercY2 - tpMercY(c.lat)) / (dem.mercY2 - dem.mercY1) * h];
+        // Existing FFZs — how much the ground changes inside each one.
+        const aglWindow = th.maxAglFt - th.minAglFt;
+        const cur = [];
+        geom.ffz.forEach(f => {
+            let lo = Infinity, hi = -Infinity;
+            const see = (i) => { const v = ground[i]; if (!isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } };
+            const px = f.ring.map(toXY);
+            if (!tpScanRing(px, w, h, see)) px.forEach(p => { const x = Math.floor(p[0]), y = Math.floor(p[1]); if (x >= 0 && x < w && y >= 0 && y < h) see(y * w + x); });   // smaller than one cell → its corners
+            if (isFinite(lo)) cur.push({ name: f.name, relief: Math.round(hi - lo), lo: Math.round(lo), hi: Math.round(hi) });
+        });
+        cur.sort((a, b) => b.relief - a.relief);
+        out.ffzMeasured = cur.length;
+        out.overD = cur.filter(f => f.relief > th.deltaFt).length;         // rounded first, then compared — "25 ft (limit 25)" never flags
+        out.overFit = cur.filter(f => f.relief > aglWindow).length;
+        out.worstFt = cur.length ? cur[0].relief : null;
+        out.worst = cur.slice(0, 5);
+        // Mask to the profile area, then segment.
+        const mask = tpSiteMask(dem, geom, th, toXY);
+        const maskLabel = (TP_MASKS.find(m => m[0] === th.maskMode) || [0, th.maskMode])[1];
+        if (mask) {
+            const vv = new Float32Array(ground);
+            let kept = 0;
+            for (let i = 0; i < vv.length; i++) { if (!mask[i]) vv[i] = NaN; else kept++; }
+            dem.vals = vv;
+            out.area = `${maskLabel} (${Math.round(kept / vv.length * 100)} % of the fetched rectangle)`;
+        } else {
+            out.area = th.maskMode === 'rect' ? 'whole rectangle' : `nothing to mask to (${maskLabel}) — whole rectangle profiled`;
+        }
+        const seg = await tpSegment(dem, th);
+        const regs = seg.order.map(gi => seg.regions[gi]);   // largest first
+        let acres = 0;
+        regs.forEach(rg => { acres += rg.acres; });
+        let acc = 0, need95 = 0;
+        for (const rg of regs) { acc += rg.acres; need95++; if (acc >= acres * 0.95) break; }
+        out.acres = Math.round(acres);
+        out.loFt = Math.round(seg.mnFt); out.hiFt = Math.round(seg.mxFt); out.relief = out.hiFt - out.loFt;
+        out.bulkRelief = seg.bulkHiFt - seg.bulkLoFt;
+        out.need = regs.length;
+        out.need95 = need95;
+        out.bigPct = (acres && regs.length) ? Math.round(regs[0].acres / acres * 100) : 0;
+        out.nfz = seg.nfzCands.length;
+        out.nfzAc = Math.round(seg.nfzCands.reduce((s, c) => s + c.acres, 0) * 10) / 10;
+        out.noFit = regs.filter(rg => rg.bandHeight <= 0).length;
+        out.thin = regs.filter(rg => rg.bandHeight > 0 && rg.bandHeight < TP_THIN_FT).length;
+        out.cellFt = Math.round(dem.cellXft);
+        out.grid = `${w}×${h}`;
+        out.bbox = [south, west, north, east].map(v => Math.round(v * 1e6) / 1e6);
+        out.regions = regs.slice(0, TP_REGIONS_KEPT).map(rg => {
+            const cx = (rg.sx / rg.cells + 0.5) / w, cy = (rg.sy / rg.cells + 0.5) / h;
+            return { name: rg.name, acres: Math.round(rg.acres * 10) / 10, lo: Math.round(rg.minFt), hi: Math.round(rg.maxFt), floor: rg.floorMSL, ceil: rg.ceilMSL, band: rg.bandHeight,
+                boxed: rg.boxedN || 0, flags: rg.flags.slice(0, 3),
+                lat: Math.round(tpInvMercY(dem.mercY2 - cy * (dem.mercY2 - dem.mercY1)) * 1e6) / 1e6, lng: Math.round((west + cx * (east - west)) * 1e6) / 1e6 };
+        });
+        return out;
+    }
+
+    async function tpRun() {
+        if (tpRes && tpRes.running) return;
+        try { await fetchRawSites(false); } catch (e) { console.warn(`${TAG} terrain profile: /sites/ failed:`, e); setStatus(`Terrain profile: /sites/ failed — ${e.message}`); return; }
+        const ids = tpScopeIds();
+        if (!ids.length) { setStatus('Terrain profile: no sites in scope (pick sites in 📦 Fleet Data or untick "picked only")'); return; }
+        const c = ftCfg.tp;
+        const th = { deltaFt: c.deltaFt, minAglFt: c.minAglFt, maxAglFt: c.maxAglFt, cellFt: c.cellFt, marginFt: c.marginFt, maskMode: c.maskMode, absorbAc: TP_ABSORB_AC, nfzMaxAc: TP_NFZ_MAX_AC, floorP95: false };
+        const seq = ++tpSeq;
+        const t0 = Date.now();
+        tpOpenSite = null;
+        tpRes = { at: t0, running: true, seq, scope: (c.picked && fdSelected.size) ? `picked (${ids.length})` : `all (${ids.length})`, th, sites: {}, done: 0, total: ids.length, aborted: false };
+        renderPanel();
+        console.log(`${TAG} terrain profile ${seq}: start — ${ids.length} site(s), Δ ${th.deltaFt} ft, AGL ${th.minAglFt}–${th.maxAglFt} ft, cell ${th.cellFt} ft, area ${th.maskMode}`);
+        let cursor = 0;
+        const worker = async () => {
+            while (cursor < ids.length) {
+                if (tpSeq !== seq || tpRes.aborted) return;
+                const sid = ids[cursor++];
+                const rec = { name: siteName(sid), client: clientOf(siteName(sid)), status: siteStatus(sid), err: null };
+                const ts = Date.now();
+                try { Object.assign(rec, await tpProfileSite(sid, th)); }
+                catch (e) {
+                    rec.err = /DEM empty/.test(String(e && e.message)) ? 'no elevation data for this area (outside USGS 3DEP coverage)' : (e && e.message ? e.message : String(e));
+                    console.warn(`${TAG} terrain profile: site ${sid} failed:`, e);
+                }
+                if (tpSeq !== seq) return;
+                tpRes.sites[sid] = rec;
+                tpRes.done++;
+                console.log(`${TAG} terrain profile: ${rec.name} — ${rec.err ? `FAILED (${rec.err})` : rec.skip ? 'skipped' : `${rec.need} FFZ(s) needed (${rec.need95} for 95 %), relief ${rec.relief} ft, ${rec.nfz} NFZ candidate(s), grid ${rec.grid} @ ${rec.cellFt} ft`} · ${Math.round((Date.now() - ts) / 100) / 10} s`);
+                setStatus(`Terrain profile: ${tpRes.done}/${tpRes.total} · ${rec.name}`);
+                fdRenderKeepScroll();
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(TP_CONCURRENCY, ids.length) }, worker));
+        if (tpSeq !== seq) return;
+        tpRes.running = false;
+        tpSaveLast();
+        const t = tpView().tot;
+        setStatus(`Terrain profile done in ${Math.round((Date.now() - t0) / 1000)} s — ${t.sites} site(s) profiled · ${t.need} FFZ(s) needed in all${t.failed.length ? ` · ${t.failed.length} site(s) failed` : ''}${t.skipped.length ? ` · ${t.skipped.length} with nothing to profile` : ''}${tpRes.aborted ? ' · STOPPED EARLY' : ''}`);
+        console.log(`${TAG} terrain profile ${seq}: done in ${Math.round((Date.now() - t0) / 1000)} s — ${t.sites} profiled, ${t.failed.length} failed, ${t.skipped.length} skipped`);
+        renderPanel();
+    }
+    function tpView() {
+        const tot = { sites: 0, need: 0, need95: 0, nfz: 0, overD: 0, overFit: 0, acres: 0, failed: [], skipped: [] };
+        const rows = [];
+        if (!tpRes) return { rows, tot };
+        Object.keys(tpRes.sites).forEach(sid => {
+            const r = tpRes.sites[sid];
+            if (r.err) { tot.failed.push({ sid, name: r.name, err: r.err }); return; }
+            if (r.skip) { tot.skipped.push({ sid, name: r.name, err: r.skip }); return; }
+            tot.sites++; tot.need += r.need; tot.need95 += r.need95; tot.nfz += r.nfz; tot.overD += r.overD; tot.overFit += r.overFit; tot.acres += r.acres;
+            rows.push({ sid, r });
+        });
+        const byName = (a, b) => a.r.name.localeCompare(b.r.name);
+        const sorts = {
+            need: (a, b) => (b.r.need95 - a.r.need95) || (b.r.need - a.r.need) || (b.r.relief - a.r.relief) || byName(a, b),
+            relief: (a, b) => (b.r.relief - a.r.relief) || (b.r.need95 - a.r.need95) || byName(a, b),
+            now: (a, b) => (b.r.overFit - a.r.overFit) || (b.r.overD - a.r.overD) || ((b.r.worstFt || 0) - (a.r.worstFt || 0)) || byName(a, b),
+            name: byName,
+        };
+        rows.sort(sorts[ftCfg.tp.sort] || sorts.need);
+        const nm = (a, b) => a.name.localeCompare(b.name);
+        tot.failed.sort(nm); tot.skipped.sort(nm);
+        return { rows, tot };
+    }
+    function tpExportRows() {
+        const th = tpRes.th;
+        const cols = ['Site ID', 'Site', 'Client', 'Status', 'Acres profiled', 'Lowest ground ft', 'Highest ground ft', 'Relief ft', 'Relief of the middle 90 % ft',
+            `FFZs needed (ground change <= ${th.deltaFt} ft each)`, 'FFZs needed for 95 % of the area', 'Largest FFZ % of the area', 'NFZ candidates', 'NFZ candidate acres',
+            `Needed FFZs under ${TP_THIN_FT} ft tall`, 'Needed FFZs where no altitude fits', 'FFZs today', `FFZs today with ground change over ${th.deltaFt} ft`,
+            `FFZs today with ground change over ${th.maxAglFt - th.minAglFt} ft (AGL window)`, 'Worst FFZ today: ground change ft', 'Worst FFZ today: name', 'Flight paths today', 'Assets', 'Cell ft', 'Area profiled', 'Note', 'Open'];
+        const v = tpView();
+        const rows = v.rows.map(x => { const r = x.r; return [x.sid, r.name, r.client, r.status, r.acres, r.loFt, r.hiFt, r.relief, r.bulkRelief, r.need, r.need95, r.bigPct, r.nfz, r.nfzAc, r.thin, r.noFit,
+            r.ffzNow, r.overD, r.overFit, r.worstFt != null ? r.worstFt : '', r.worst && r.worst[0] ? r.worst[0].name : '', r.fpNow, r.assets, r.cellFt, r.area, '', siteSetupUrl(x.sid)]; });
+        const blank = (s, what) => { const r = tpRes.sites[s.sid]; const a = new Array(cols.length).fill(''); a[0] = s.sid; a[1] = s.name; a[2] = r ? r.client : ''; a[3] = r ? r.status : ''; a[cols.length - 2] = `${what}: ${s.err}`; a[cols.length - 1] = siteSetupUrl(s.sid); return a; };
+        v.tot.skipped.forEach(s => rows.push(blank(s, 'NOT PROFILED')));
+        v.tot.failed.forEach(s => rows.push(blank(s, 'FAILED')));
+        return { cols, rows };
+    }
+    function tpCopySheets() {
+        if (!tpRes || tpRes.running) { setStatus('Terrain profile: run it first'); return; }
+        const { cols, rows } = tpExportRows();
+        if (!rows.length) { setStatus('Terrain profile: nothing to copy'); return; }
+        const esc = (v) => escapeHtml(String(v == null ? '' : v));
+        const th = tpRes.th;
+        const last = cols.length - 1;
+        const html = `<p><b>AIM Terrain Profile</b> — ${esc(new Date(tpRes.at).toLocaleString())} — ${esc(tpRes.scope)} — ground change per FFZ ${esc(th.deltaFt)} ft, AGL ${esc(th.minAglFt)}–${esc(th.maxAglFt)} ft, cell ${esc(th.cellFt)} ft</p>`
+            + `<table border="1" style="border-collapse:collapse"><tr>${cols.map(c => `<th style="background:#1a2029;color:#7adfe6">${esc(c)}</th>`).join('')}</tr>`
+            + rows.map(r => `<tr>${r.map((v, i) => i === last ? `<td><a href="${esc(v)}">open</a></td>` : `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</table>';
+        const text = [cols.join('\t')].concat(rows.map(r => r.join('\t'))).join('\n');
+        copyHtmlToClipboard(html, text, `Terrain profile copied — ${rows.length} row(s) for Sheets`);
+    }
+    function tpDownloadCsv() {
+        if (!tpRes || tpRes.running) { setStatus('Terrain profile: run it first'); return; }
+        const { cols, rows } = tpExportRows();
+        if (!rows.length) { setStatus('Terrain profile: nothing to export'); return; }
+        const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+        const csv = [cols.map(q).join(',')].concat(rows.map(r => r.map(q).join(','))).join('\r\n');
+        fdDownload(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), `AIM_Terrain_Profile_${fdYmd(new Date(tpRes.at))}.csv`);
+        setStatus(`Terrain profile CSV — ${rows.length} row(s)`);
+    }
+    function tpOpt(t) {
+        const k = t.getAttribute('data-tp-opt'); const c = ftCfg.tp;
+        const lim = { deltaFt: [5, 300], minAglFt: [0, 400], maxAglFt: [1, 400], cellFt: [10, 300], marginFt: [0, 5000] };
+        if (k === 'picked' || k === 'prodOnly') c[k] = !!t.checked;
+        else if (k === 'sort') { if (TP_SORTS.some(s => s[0] === t.value)) c.sort = t.value; }
+        else if (k === 'maskMode') { if (TP_MASKS.some(m => m[0] === t.value)) c.maskMode = t.value; setStatus('Terrain profile: area changed — takes effect on the next run'); }
+        else if (lim[k]) {
+            const n = Number(t.value);
+            if (String(t.value).trim() === '' || !isFinite(n) || n < lim[k][0] || n > lim[k][1]) { setStatus(`Terrain profile: that value must be between ${lim[k][0]} and ${lim[k][1]}`); fdRenderKeepScroll(); return; }
+            const mn = k === 'minAglFt' ? n : c.minAglFt, mx = k === 'maxAglFt' ? n : c.maxAglFt;
+            if (mx <= mn) { setStatus('Terrain profile: max AGL must be above min AGL'); fdRenderKeepScroll(); return; }
+            c[k] = n;
+            setStatus('Terrain profile: setting saved — takes effect on the next run');
+        } else return;
+        saveCfg(); fdRenderKeepScroll();
+    }
+    function tpFly(spec) {
+        const map = getLandingMap();
+        const a = String(spec || '').split(',').map(Number);
+        if (!map || a.some(n => !isFinite(n))) { setStatus('fly-to: map or position not available'); return; }
+        try {
+            if (a.length === 4 && typeof map.fitBounds === 'function') map.fitBounds([[a[0], a[1]], [a[2], a[3]]]);
+            else if (a.length === 2) map.setView([a[0], a[1]], Math.max(map.getZoom ? map.getZoom() : 4, 15));
+            else setStatus('fly-to: position not available');
+        } catch (e) { console.warn(`${TAG} terrain profile fly-to failed:`, e); }
+    }
+    function tpNeedColor(n) { return n >= TP_RED_AT ? '#ff5252' : n >= TP_YELLOW_AT ? '#ffd23f' : '#5fff5f'; }
+    function tpDetailHtml(sid, r, th, span) {
+        const h = [];
+        h.push(`<tr><td colspan="${span}" style="padding:6px 10px 10px 22px;background:#11151c;border-top:1px solid #1e2430;color:#aaa">`);
+        h.push(`<div>Profiled <b style="color:#ddd">${tpInt(r.acres)} ac</b> · area: ${escapeHtml(r.area || '')} · grid ${escapeHtml(r.grid || '')} at ${escapeHtml(String(r.cellFt))} ft cells${r.cellFt > th.cellFt * 1.3 ? ' <span style="color:#ffa030">(coarser than asked — the site is too large for the cell size)</span>' : ''}</div>`);
+        h.push(`<div>Ground ${tpInt(r.loFt)}–${tpInt(r.hiFt)} ft MSL (${tpInt(r.relief)} ft) · the middle 90 % of the ground spans ${tpInt(r.bulkRelief)} ft · largest FFZ would cover ${escapeHtml(String(r.bigPct))} % · ${r.nfz} NFZ candidate(s), ${escapeHtml(String(r.nfzAc))} ac</div>`);
+        if (r.regions && r.regions.length) {
+            const tdc = 'padding:2px 8px 2px 0;';
+            h.push(`<div style="margin-top:6px;color:#7adfe6">FFZs needed — ${r.need > r.regions.length ? `largest ${r.regions.length} of ${r.need}` : `all ${r.need}`}</div><table style="border-collapse:collapse;font-size:11px">`);
+            r.regions.forEach(g => {
+                const alt = g.band > 0 ? `${tpInt(g.floor)}–${tpInt(g.ceil)} ft MSL <span style="color:#888">(${g.band} ft tall)</span>` : `<span style="color:#ff5252">no single altitude keeps ${th.minAglFt}–${th.maxAglFt} ft AGL here</span>`;
+                h.push(`<tr><td style="${tdc}color:#ddd">${escapeHtml(g.name)}</td><td style="${tdc}text-align:right">${escapeHtml(g.acres.toLocaleString())} ac</td><td style="${tdc}">ground ${tpInt(g.lo)}–${tpInt(g.hi)} ft</td><td style="${tdc}">${alt}</td>`
+                    + `<td style="${tdc}color:#ffa030">${escapeHtml((g.flags || []).join(' · '))}${g.boxed ? `${(g.flags || []).length ? ' · ' : ''}<span style="color:#ff35d0">${g.boxed} NFZ spot(s) inside</span>` : ''}</td>`
+                    + `<td style="${tdc}"><span data-tp-fly="${g.lat},${g.lng}" title="Fly the landing map to the middle of this region" style="cursor:pointer;color:#7adfe6">🎯</span></td></tr>`);
+            });
+            h.push('</table>');
+        } else h.push('<div style="margin-top:6px;color:#888">Region list not kept for this run — run again to see it.</div>');
+        if (r.worst && r.worst.length && r.worst[0].relief > th.deltaFt) {
+            h.push(`<div style="margin-top:6px;color:#7adfe6">FFZs today with the most ground change <span style="color:#888">(${r.overD} of ${r.ffzMeasured} over ${th.deltaFt} ft)</span></div>`);
+            r.worst.filter(f => f.relief > th.deltaFt).forEach(f => h.push(`<div><span style="color:#ddd">${escapeHtml(f.name)}</span> — ground changes <b style="color:${f.relief > th.maxAglFt - th.minAglFt ? '#ff5252' : '#ffd23f'}">${tpInt(f.relief)} ft</b> inside it (${tpInt(f.lo)}–${tpInt(f.hi)} ft MSL)</div>`));
+        }
+        h.push('</td></tr>');
+        return h.join('');
+    }
+    function renderTpSection() {
+        if (!openSections.tp) return '';
+        const c = ftCfg.tp; const h = [];
+        const running = !!(tpRes && tpRes.running);
+        const dis = running ? 'disabled' : '';
+        const ids = rawSites ? tpScopeIds() : [];
+        const inCss = 'background:#11151c;color:#ddd;border:1px solid #333;border-radius:3px;padding:1px 3px;';
+        const num = (k, w, min, step, tip) => `<input type="number" data-tp-opt="${k}" min="${min}" step="${step}" value="${escapeHtml(String(c[k]))}" title="${escapeHtml(tip)}" style="${inCss}width:${w}px" ${dis}>`;
+        h.push('<div style="padding:6px 10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;">'
+            + `<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;" title="Only the sites ticked in 📦 Fleet Data. Nothing picked → every site."><input type="checkbox" data-tp-opt="picked" ${c.picked ? 'checked' : ''} ${dis}> picked only <span style="color:${fdSelected.size ? '#5fff5f' : '#888'}">(${fdSelected.size})</span></label>`
+            + `<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;" title="Skip sites whose /sites/ status is not Production (duplicates, OFFLINE copies)"><input type="checkbox" data-tp-opt="prodOnly" ${c.prodOnly ? 'checked' : ''} ${dis}> Production only</label>`
+            + `<span style="color:#888">scope: ${rawSites ? `${ids.length} site(s)` : 'roster not loaded yet'}</span>`
+            + '</div>');
+        h.push('<div style="padding:4px 10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;">'
+            + `<label>ground change per FFZ ${num('deltaFt', 46, 5, 5, 'Δ — the most the ground may rise or fall inside ONE fixed-altitude FFZ. Smaller = more FFZs. Same setting as the Site Setup Tools Profiler (default 25).')} ft</label>`
+            + `<label>AGL ${num('minAglFt', 46, 0, 5, 'Lowest height above ground the drone may fly')}–${num('maxAglFt', 46, 1, 5, 'Highest height above ground the drone may fly')} ft</label>`
+            + `<label>area <select data-tp-opt="maskMode" style="${inCss}" title="What ground counts. Site outline = convex hull of every FFZ, flight path, asset, base and safe zone, plus the margin." ${dis}>${TP_MASKS.map(o => `<option value="${o[0]}" ${c.maskMode === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`
+            + `<label>margin ${num('marginFt', 54, 0, 50, 'Extra ring around the site outline')} ft</label>`
+            + `<label>cell ${num('cellFt', 46, 10, 1, 'Elevation sample size. 33 ft = the native USGS 10 m grid. Very large sites are sampled coarser automatically (the row detail says so).')} ft</label>`
+            + '</div>');
+        const ready = tpRes && !running;
+        h.push('<div style="padding:6px 10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;">'
+            + (running
+                ? `<span data-ft="tp-abort" style="cursor:pointer;color:#ff5252;font-weight:bold">■ Stop (${tpRes.done}/${tpRes.total})</span>`
+                : '<span data-ft="tp-run" style="cursor:pointer;color:#5fff5f;font-weight:bold">▶ Run profile</span>')
+            + `<label>sort by <select data-tp-opt="sort" style="${inCss}">${TP_SORTS.map(o => `<option value="${o[0]}" ${c.sort === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`
+            + `<span data-ft="tp-sheets" style="cursor:pointer;color:${ready ? '#7adfe6' : '#555'}" title="Rich table on the clipboard — paste into Google Sheets / Excel">📋 Copy → Sheets</span>`
+            + `<span data-ft="tp-csv" style="cursor:pointer;color:${ready ? '#7adfe6' : '#555'}" title="One row per site, plus a row for every site that was not profiled or failed">⬇ CSV</span>`
+            + (ready ? '<span data-ft="tp-clear" style="cursor:pointer;color:#888">✕ Clear</span>' : '')
+            + '</div>');
+        if (!tpRes) { h.push('<div style="padding:8px 10px;color:#888">Not run yet. For each site it reads the live setup and one USGS elevation picture of the site, then works out how many fixed-altitude FFZs the ground would need. A few seconds per site. Read-only.</div>'); return h.join(''); }
+        const v = tpView(); const t = v.tot; const th = tpRes.th;
+        const changed = !running && (th.deltaFt !== c.deltaFt || th.minAglFt !== c.minAglFt || th.maxAglFt !== c.maxAglFt || th.cellFt !== c.cellFt || th.marginFt !== c.marginFt || th.maskMode !== c.maskMode);
+        h.push(`<div style="padding:4px 10px;color:#aaa;border-bottom:1px solid #222834;">${running ? `Running — ${tpRes.done}/${tpRes.total}` : `Ran ${new Date(tpRes.at).toLocaleString()} · ${escapeHtml(tpRes.scope)}${tpRes.aborted ? ' · <span style="color:#ff5252">STOPPED EARLY</span>' : ''}`}`
+            + ` → <b style="color:#ddd">${t.sites}</b> site(s) · <b style="color:#ddd">${tpInt(t.need)}</b> FFZ(s) needed in all <span style="color:#888">(${tpInt(t.need95)} cover 95 % of each site)</span> · ${tpInt(t.nfz)} NFZ candidate(s)`
+            + ` · today: <span style="color:${t.overFit ? '#ff5252' : '#888'}">${t.overFit} FFZ(s) no altitude fits</span> · <span style="color:${t.overD ? '#ffd23f' : '#888'}">${t.overD} over ${th.deltaFt} ft</span>`
+            + (t.failed.length ? ` · <span style="color:#ffa030;cursor:help" title="${escapeHtml(t.failed.map(s => `${s.name}: ${s.err}`).join('\n'))}">${t.failed.length} site(s) failed</span>` : '')
+            + (t.skipped.length ? ` · <span style="color:#888;cursor:help" title="${escapeHtml(t.skipped.map(s => `${s.name}: ${s.err}`).join('\n'))}">${t.skipped.length} with nothing to profile</span>` : '')
+            + `<div style="color:#888">Settings of this run: ground change ${th.deltaFt} ft · AGL ${th.minAglFt}–${th.maxAglFt} ft · cell ${th.cellFt} ft · ${escapeHtml((TP_MASKS.find(m => m[0] === th.maskMode) || [0, th.maskMode])[1])} + ${th.marginFt} ft${changed ? ' · <span style="color:#ffa030">settings changed since — run again</span>' : ''}</div>`
+            + '</div>');
+        if (!v.rows.length) { h.push(`<div style="padding:8px 10px;color:#888">${tpRes.done ? 'No site could be profiled — hover the failed / nothing-to-profile counts above.' : 'waiting for the first site…'}</div>`); return h.join(''); }
+        const thc = 'padding:3px 6px;text-align:left;color:#888;font-weight:normal;position:sticky;top:0;background:#141922;';
+        const td = 'padding:3px 6px;border-top:1px solid #1e2430;';
+        const R = 'text-align:right;white-space:nowrap;';
+        h.push('<div style="max-height:420px;overflow:auto"><table style="border-collapse:collapse;width:100%;font-size:11px">'
+            + `<tr><th style="${thc}">Site</th><th style="${thc}${R}" title="Ground that was profiled">Acres</th><th style="${thc}${R}" title="Highest ground minus lowest ground on the site">Relief ft</th>`
+            + `<th style="${thc}${R}" title="How many fixed-altitude FFZs the ground needs so that it changes no more than ${th.deltaFt} ft inside each one">FFZs needed</th>`
+            + `<th style="${thc}${R}" title="How many of those FFZs (largest first) already cover 95 % of the site — the rest are small pockets">for 95 %</th>`
+            + `<th style="${thc}${R}" title="Small bumps and pits (0.5–5 ac) that would be boxed out as NFZs instead of getting their own FFZ">NFZ spots</th>`
+            + `<th style="${thc}${R}" title="FFZs on the site today">FFZs today</th>`
+            + `<th style="${thc}${R}" title="FFZs today whose ground changes more than ${th.deltaFt} ft inside them (yellow), and — in red — more than ${th.maxAglFt - th.minAglFt} ft: no single altitude can hold ${th.minAglFt}–${th.maxAglFt} ft AGL there">over limit</th>`
+            + `<th style="${thc}${R}" title="The largest ground change inside any one FFZ on the site today">worst ft</th><th style="${thc}"></th></tr>`);
+        v.rows.forEach(x => {
+            const r = x.r; const open = tpOpenSite === String(x.sid);
+            const bad = r.noFit ? ` <span style="color:#ff5252" title="${r.noFit} needed FFZ(s) where no single altitude fits">⚠${r.noFit}</span>` : (r.thin ? ` <span style="color:#ffa030" title="${r.thin} needed FFZ(s) would be less than ${TP_THIN_FT} ft tall">△${r.thin}</span>` : '');
+            h.push(`<tr class="aim-ft-row" data-tp-open="${escapeHtml(String(x.sid))}" style="cursor:pointer" title="Click for the FFZ list">`
+                + `<td style="${td}">${open ? '▾' : '▸'} ${escapeHtml(r.name)}</td>`
+                + `<td style="${td}${R}">${tpInt(r.acres)}</td>`
+                + `<td style="${td}${R}" title="${tpInt(r.loFt)}–${tpInt(r.hiFt)} ft MSL">${tpInt(r.relief)}</td>`
+                + `<td style="${td}${R}font-weight:bold;color:${tpNeedColor(r.need95)}">${r.need}${bad}</td>`
+                + `<td style="${td}${R}color:${tpNeedColor(r.need95)}">${r.need95}</td>`
+                + `<td style="${td}${R}">${r.nfz}</td>`
+                + `<td style="${td}${R}color:#aaa">${r.ffzNow}</td>`
+                + `<td style="${td}${R}">${r.overD ? `<span style="color:#ffd23f">${r.overD}</span>` : '<span style="color:#555">0</span>'}${r.overFit ? ` <span style="color:#ff5252;font-weight:bold" title="No single altitude fits">(${r.overFit})</span>` : ''}</td>`
+                + `<td style="${td}${R}color:${r.worstFt == null ? '#555' : r.worstFt > th.maxAglFt - th.minAglFt ? '#ff5252' : r.worstFt > th.deltaFt ? '#ffd23f' : '#aaa'}">${r.worstFt == null ? '—' : tpInt(r.worstFt)}</td>`
+                + `<td style="${td}white-space:nowrap">`
+                + (r.bbox ? `<span data-tp-fly="${r.bbox.join(',')}" title="Fly the landing map to this site" style="cursor:pointer;color:#7adfe6">🎯</span> ` : '')
+                + `<a href="${escapeHtml(siteSetupUrl(x.sid))}" target="_blank" rel="noopener" title="Open the site setup in a new tab (run ⛰ Profiler there to see the regions on the map)" style="color:#7adfe6;text-decoration:none">↗</a></td>`
+                + '</tr>');
+            if (open) h.push(tpDetailHtml(x.sid, r, th, 10));
         });
         h.push('</table></div>');
         return h.join('');
@@ -13281,6 +14172,8 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
             + renderSopSection()
             + sectionHeader('ba', '⛰', 'Base & Safe Zone Altitude', baRes ? (baRes.running ? (baRes.phase === 'reading sites' ? `reading ${baRes.done}/${baRes.total}` : baRes.phase) : `${baView().tot.red} red · ${baView().tot.yellow} yellow · ${baView().tot.points} point(s) on ${baView().tot.sites} site(s)`) : 'saved altitude vs the ground under it, every site — yellow over 5 ft, red over 10 ft')
             + renderBaSection()
+            + sectionHeader('tp', '⛰', 'Terrain Profile', tpRes ? (tpRes.running ? `profiling ${tpRes.done}/${tpRes.total}` : `${tpView().tot.sites} site(s) · ${tpView().tot.need} FFZ(s) needed · ${tpView().tot.overD} FFZ(s) today over the limit`) : 'hardest ground first — relief and how many FFZs each site would need')
+            + renderTpSection()
             + sectionHeader('nv', '🎬', 'Mission Review', nvSweep ? `${nvTotals().hits} of ${nvTotals().flown} flown flight(s) flagged${nvSweep.running ? ` · running ${nvSweep.done}/${nvSweep.total}` : ''}` : 'flag flown flights across sites — no video, images, landing — links to Mission Playback')
             + renderNvSection()
             + sectionHeader('fi', '📈', 'Anomaly Report', fiSweep ? `${fiView().n} anomalies on ${fiView().sitesHit} site(s) · ${fiView().repeats.length} repeat asset(s)${fiSweep.running ? ` · running ${fiSweep.done}/${fiSweep.total}` : ''}` : 'Data View issues (emissions + more) across sites — trends, repeat assets, HTML report + CSV')
@@ -13332,7 +14225,7 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
 
             // Delegated — the body is rebuilt on every render, the root never is
             panelEl.addEventListener('click', (ev) => {
-                if (ev.target.closest('input[data-ft-class],input[data-ft-flag],select[data-es-opt],input[data-es-opt],select[data-sk-opt],input[data-sk-opt],input[data-sop-check],select[data-nv-days],input[data-nv-min],input[data-nv-date],input[data-nv-check],input[data-hc-opt],select[data-hc-opt],input[data-ba-opt],select[data-ba-opt],input[data-pc-opt],select[data-pc-opt],input[data-fi-opt],select[data-fi-opt],input[data-ft-view],input[data-kml-show],input[data-kml-fill],input[data-kml-color],input[data-fd-site],input[data-fd-clientsel],select[data-fd-pick],input[data-fd-dataset],select[data-fd-range],input[data-fd-date],input[data-kx-inc],select[data-kx-mode],input[data-kx-pad],input[data-fx-inc],input[data-fx-opt],input[data-fc-thr],input[data-pu-opt],input[data-pu-chk],select[data-pu-tz],select[data-pu-end],select[data-pu-rule],input[data-pu-rule],select[data-pu-bulk],#aim-ft-xr-picked')) return;   // checkbox/color/select → change handler
+                if (ev.target.closest('input[data-ft-class],input[data-ft-flag],select[data-es-opt],input[data-es-opt],select[data-sk-opt],input[data-sk-opt],input[data-sop-check],select[data-nv-days],input[data-nv-min],input[data-nv-date],input[data-nv-check],input[data-hc-opt],select[data-hc-opt],input[data-ba-opt],select[data-ba-opt],input[data-tp-opt],select[data-tp-opt],input[data-pc-opt],select[data-pc-opt],input[data-fi-opt],select[data-fi-opt],input[data-ft-view],input[data-kml-show],input[data-kml-fill],input[data-kml-color],input[data-fd-site],input[data-fd-clientsel],select[data-fd-pick],input[data-fd-dataset],select[data-fd-range],input[data-fd-date],input[data-kx-inc],select[data-kx-mode],input[data-kx-pad],input[data-fx-inc],input[data-fx-opt],input[data-fc-thr],input[data-pu-opt],input[data-pu-chk],select[data-pu-tz],select[data-pu-end],select[data-pu-rule],input[data-pu-rule],select[data-pu-bulk],#aim-ft-xr-picked')) return;   // checkbox/color/select → change handler
                 const clAll = ev.target.closest('[data-ft-clients]');
                 if (clAll) {
                     if (clAll.getAttribute('data-ft-clients') === 'all') {
@@ -13374,6 +14267,10 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                 if (sopFlyEl) { const [fsid, fidx] = sopFlyEl.getAttribute('data-sop-fly').split(':'); sopFly(fsid, Number(fidx)); return; }
                 const baFlyEl = ev.target.closest('[data-ba-fly]');
                 if (baFlyEl) { const [blat, blng] = baFlyEl.getAttribute('data-ba-fly').split(',').map(Number); baFly(blat, blng); return; }
+                const tpFlyEl = ev.target.closest('[data-tp-fly]');
+                if (tpFlyEl) { tpFly(tpFlyEl.getAttribute('data-tp-fly')); return; }
+                const tpOpenEl = ev.target.closest('[data-tp-open]');
+                if (tpOpenEl && !ev.target.closest('a')) { const tsid = tpOpenEl.getAttribute('data-tp-open'); tpOpenSite = tpOpenSite === tsid ? null : tsid; fdRenderKeepScroll(); return; }
                 const sopSiteEl = ev.target.closest('[data-sop-site]');
                 if (sopSiteEl && !ev.target.closest('a')) { const ssid = sopSiteEl.getAttribute('data-sop-site'); sopOpenSite = sopOpenSite === ssid ? null : ssid; fdRenderKeepScroll(); return; }
                 const skSiteEl = ev.target.closest('[data-sk-site]');
@@ -13408,6 +14305,11 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     else if (cmd === 'ba-csv') baDownloadCsv();
                     else if (cmd === 'ba-html') baDownloadHtml();
                     else if (cmd === 'ba-clear') { baSeq++; baRes = null; renderPanel(); }
+                    else if (cmd === 'tp-run') tpRun().catch(e => { console.warn(`${TAG} terrain profile threw:`, e); setStatus(`Terrain profile failed — ${e.message}`); if (tpRes) tpRes.running = false; renderPanel(); });
+                    else if (cmd === 'tp-abort') { if (tpRes) tpRes.aborted = true; setStatus('Terrain profile: stopping after the sites already being profiled…'); }
+                    else if (cmd === 'tp-sheets') tpCopySheets();
+                    else if (cmd === 'tp-csv') tpDownloadCsv();
+                    else if (cmd === 'tp-clear') { tpSeq++; tpRes = null; tpOpenSite = null; gmSet(KEY_TP, ''); renderPanel(); }
                     else if (cmd === 'sop-clear') { sopSweepSeq++; sopSweep = null; sopOpenSite = null; renderPanel(); }
                     else if (cmd === 'sk-run' || cmd === 'sk-retry' || cmd === 'sk-full') skRunFetch(cmd === 'sk-retry' ? 'retry' : (cmd === 'sk-run' && skData ? 'update' : 'full')).catch(e => { console.warn(`${TAG} sweep scheduler threw:`, e); setStatus(`Sweep scheduler failed — ${e.message}`); skRun = null; renderPanel(); });
                     else if (cmd === 'sk-abort') { if (skRun) skRun.aborted = true; setStatus('Sweep scheduler stopping after the reads already started…'); }
@@ -13691,6 +14593,7 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                 if (t.hasAttribute && t.hasAttribute('data-fi-opt')) { fiOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-hc-opt')) { hcOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-ba-opt')) { baOpt(t); return; }
+                if (t.hasAttribute && t.hasAttribute('data-tp-opt')) { tpOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-pc-opt')) { pcOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-nv-check')) { const k = t.getAttribute('data-nv-check'); if (NV_CHECKS.some(c => c.key === k)) { ftCfg.nvChecks[k] = !!t.checked; saveCfg(); fdRenderKeepScroll(); } return; }
                 if (t.hasAttribute && t.hasAttribute('data-nv-days')) { if (t.value === 'custom') { ftCfg.nvCustom = true; saveCfg(); setStatus('Mission review: pick the start / end dates — takes effect on the next run'); renderPanel(); return; } const v = Number(t.value); if (NV_DAY_OPTS.some(o => o[0] === v)) { ftCfg.nvDays = v; ftCfg.nvCustom = false; saveCfg(); setStatus(`Mission review window: ${v} day(s) — takes effect on the next run`); renderPanel(); } return; }
