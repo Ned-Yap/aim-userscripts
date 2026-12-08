@@ -1,3 +1,13 @@
+## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.18 (latest only) — ⛰ Terrain Profile: how the layout would fly + 🗺 Map report
+
+- **The profile now scores how a large-FFZ layout would fly, not only how many FFZs it needs** (feature #354).
+- **New settings.** Fly 100–200 ft above ground, and a new box: shortest FFZ, floor to ceiling (default 40 ft, never below 20). The ground change allowed inside one FFZ is worked out from these three (100–200 with 40 ft gives 60 ft). A saved 80–200 / 25 ft setup from v1.17 is replaced by these defaults once.
+- **New columns.** Islands (an FFZ fully inside one other FFZ, which cannot be saved as a closed ring today), FFZ changes per trip (straight flight from the base to each asset that is not empty), and extra distance (going round the NFZ spots). The CSV and Sheets copy also carry the FFZ boundary length.
+- **New sorts:** FFZ changes per trip (the new default), FFZs needed, islands, NFZ spots, extra distance, ground relief, problem FFZs today, site name.
+- **🗺 Map report.** One HTML file. Site list on the left (sortable either way), a map you can zoom and move in the middle, the FFZ list of the picked site on the right. Shows the FFZ colours, NFZ spots in pink, every asset (empty ones dimmed), base and safe zones, and today's flight paths for reference. Satellite, dark and topography backgrounds. The file needs internet for the map and holds site names, so keep it internal.
+- The map pictures are kept only until the page is reloaded: after a reload, run the profile again before writing the report.
+- "Worst ft" left the table; it is in the row detail and the CSV.
+
 ## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.17 (latest only) — ⛰ Terrain Profile
 
 - **New section on the landing page, under ⛰ Base & Safe Zone Altitude.** For every site (or only the sites picked in 📦 Fleet Data) it shows how much the ground rises and falls, and how many fixed-altitude FFZs the site would need (feature #353).
