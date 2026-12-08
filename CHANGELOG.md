@@ -1,3 +1,7 @@
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.30 (latest only) — ⛰ Terrain Profile: infrastructure summary fits the panel
+
+- **Fix: the infrastructure table was cut off on the right** (feature #354), hiding the "reached" percentages. Each layer is now its own block: name with the reached percentage, amount on the map and today's percentage, a bar, and the split into inside an FFZ / within 200 ft / not reached.
+
 ## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.29 (latest only) — ⛰ Terrain Profile: honest reach numbers for infrastructure
 
 - **Fix: the "within 200 ft" percentage did not match the map** (feature #354). The report drew everything of a layer on the site's map but only counted the part inside the site outline, so a pipeline running off toward the edge was drawn and not counted. Now everything on the map is counted.
