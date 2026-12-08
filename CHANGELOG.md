@@ -1,3 +1,9 @@
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.22 (latest only) — ⛰ Terrain Profile: no FFZ under 20 ft tall
+
+- **Fix: the pad-height layout could plan an FFZ too thin to build** (feature #354). A group of pads could spread onto ground so low that its 200 ft ceiling dropped to its floor. On the first fleet run 4 of 245 planned FFZs were under 20 ft tall, one of them 0 ft.
+- A group now stops at ground that would leave its FFZ under 20 ft tall, and the layout is grown again. Every pad stays captured; the low ground goes to a neighbouring FFZ where one can take it.
+- Any FFZ still under 20 ft is flagged in the report's FFZ list.
+
 ## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.21 (latest only) — ⛰ Terrain Profile: pad-height layout
 
 - **New layout: the fewest FFZs that put the most pads at capture height** (feature #354). The ground-step layout gave few FFZs but left most pads too far below the FFZ floor. This one starts from the pads.
