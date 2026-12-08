@@ -1,3 +1,11 @@
+## 2026-12-08 — 🗺️ AIM Site Setup Tools latest v4.514 (latest only) — Site Setup Analyzer: 3D KML now correct on AGL sites
+
+- **Fix: FFZs and flight paths vanished in Google Earth with Terrain on, on AGL (non mountain-terrain) sites** (feature #355). The 3D export wrote every FFZ and flight path height as absolute MSL. On an AGL site the saved number is a height above ground, so a 90 ft floor was drawn 90 ft above sea level, under the terrain.
+  - AGL site: FFZ boxes, flight path walls and vertical buffers are now drawn as heights above Google Earth's own ground.
+  - MSL (mountain terrain) site: no change.
+  - The placemark details were wrong the same way on AGL sites ("90 ft MSL" and a negative AGL). They now show the saved height as AGL and work out MSL from the ground elevation.
+  - The KML header states which altitude reference was used. If the site's AGL / MSL setting cannot be read, the export still runs as MSL and a warning toast says so.
+
 ## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.23 (latest only) — ⛰ Terrain Profile: NFZ spots in the pad-height layout
 
 - **High spots inside an FFZ become NFZ spots** (feature #354). Ground that is too close to an FFZ's floor used to be left out of the FFZ as a hole, which cannot be saved. A spot up to 5 acres that lies fully inside one FFZ is now an NFZ spot (pink on the map) and the FFZ keeps its shape around it. Two FFZs of the same pad group that were only separated by such a spot join into one.
