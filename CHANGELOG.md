@@ -1,3 +1,15 @@
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.27 (latest only) — ⛰ Terrain Profile: power lines and KML layers per site
+
+- **Infrastructure per site in the 🗺 Map report** (feature #354). Each site's map now shows the site's power lines (distribution and transmission, from the per-site files Map Styler uses) and the KML layers that are **switched ON in the 📎 KML section when you make the report**, such as risers, water lines and pipelines, in their current colours. Each layer has its own checkbox in the report. Switch a layer off in Fleet Tools to leave it out; no new run is needed.
+- **How much of each layer the drone can reach.** For every layer the site summary shows how much lies in the site and what share is inside an FFZ or within 200 ft of an FFZ or flight path, for the Built site layout and for today's setup side by side.
+- A site with no power-line file says so, so an empty map is not read as "no power lines". Power-line files are not read on QA (they are keyed by production site id).
+- Layers are cut to the profiled area of each site, so the report stays small.
+
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.26 (latest only) — ⛰ Terrain Profile: vertices per site in the Built site summary
+
+- **Vertex counts per site** (feature #354). The Built site summary of each site now has a small table: vertices in FFZs, NFZs and flight paths, the total, and today's FFZ and flight path vertices next to them. A three-way flight path counts as 4 points; today's NFZs are not read.
+- The Built site list has a Vertices column, the sort menu has "Built site: vertices in all", and the CSV and panel detail carry the same numbers.
+
 ## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.25 (latest only) — ⛰ Terrain Profile: Built site fixes from the first fleet run
 
 - **Flight paths are only drawn where they are clear** (feature #354). A flight path is dropped, and another spot tried, when it would pass over any FFZ, over or within 15 ft of an asset, across another flight path, or meet an FFZ edge at under 15°. On the first fleet run 45 passed over an FFZ and 23 over an asset.
