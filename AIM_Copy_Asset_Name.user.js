@@ -2,7 +2,7 @@
 // @name         AIM Copy Asset Name
 // @name:en      AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.408
+// @version      4.409
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Copy_Asset_Name.user.js
 // @description  Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -91,7 +91,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.408';
+    const SCRIPT_VERSION = '4.409';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -18250,14 +18250,9 @@
                 details.push(`<b>Height AGL:</b> ${(item.custom.relative_alt * KML_FT).toFixed(0)} ft / ${item.custom.relative_alt.toFixed(1)} m`);
             }
         }
-        if (minAltM != null) {
-            const aglM = groundM != null ? (minAltM - groundM) : null;
-            details.push(fmtAltLineKMLOptionalAgl('Min Altitude', aglM, minAltM));
-        }
-        if (maxAltM != null) {
-            const aglM = groundM != null ? (maxAltM - groundM) : null;
-            details.push(fmtAltLineKMLOptionalAgl('Max Altitude', aglM, maxAltM));
-        }
+        const altRef = opts && opts.altRef;
+        if (minAltM != null) details.push(kmlStoredAltLine('Min Altitude', minAltM, groundM, altRef));
+        if (maxAltM != null) details.push(kmlStoredAltLine('Max Altitude', maxAltM, groundM, altRef));
         if (item.is_unshielded) details.push('<b><font color="#ff6060">⚠ Unshielded</font></b>');
         parts.push(details.join('<br><br>'));
         return `<![CDATA[${parts.join('<br><br>')}]]>`;
@@ -18275,6 +18270,27 @@
         const aglPart = `<b><font color="#00008B">${aglFt.toLocaleString('en-US', { maximumFractionDigits: 0 })} ft</font></b> / ${aglM.toLocaleString('en-US', { maximumFractionDigits: 1 })} m AGL`;
         return `<b>${label} (AGL):</b> ${aglPart} | <b>(MSL):</b> ${mslPart}`;
     }
+    // One altitude line from a STORED value. What the stored number means
+    // depends on the site (see siteAltMode): MSL site = absolute MSL metres,
+    // AGL site = height above ground. On an AGL site the stored value IS
+    // the AGL figure and MSL is derived (ground + stored) — the old code
+    // treated every site as MSL, so AGL sites printed "90 ft MSL" and a
+    // negative AGL.
+    function kmlStoredAltLine(label, storedM, groundM, altRef) {
+        const num = (m, unit) => `<b><font color="#00008B">${(m * KML_FT).toLocaleString('en-US', { maximumFractionDigits: 0 })} ft</font></b> / ${m.toLocaleString('en-US', { maximumFractionDigits: 1 })} m ${unit}`;
+        if (altRef === 'agl') {
+            if (groundM == null) return `<b>${label}:</b> ${num(storedM, 'AGL')}`;
+            return `<b>${label} (AGL):</b> ${num(storedM, 'AGL')} | <b>(MSL):</b> ${num(groundM + storedM, 'MSL')}`;
+        }
+        return fmtAltLineKMLOptionalAgl(label, groundM != null ? (storedM - groundM) : null, storedM);
+    }
+    // KML altitudeMode for a stored FFZ / FP altitude. AGL site → heights
+    // above Google Earth's own terrain; MSL (mountain terrain) site →
+    // absolute. Emitting `absolute` for an AGL site puts a 90 ft floor at
+    // 90 ft above SEA LEVEL — underground, invisible with Terrain on.
+    function kmlStoredAltMode(altRef) {
+        return altRef === 'agl' ? 'relativeToGround' : 'absolute';
+    }
     // FP arc description — per-segment ground elevation + altitudes.
     function kmlArcDescription(fp, arc, idx, opts) {
         const parts = [`<b>Parent Path:</b> <a href="#pm_${fp.id};flyto">${xmlEscape(fp.name)}</a>`];
@@ -18287,13 +18303,12 @@
         if (typeof arc.distance === 'number') {
             details.push(`<b>Segment Length:</b> ${(arc.distance * KML_FT).toFixed(0)} ft / ${arc.distance.toFixed(1)} m`);
         }
+        const altRef = opts && opts.altRef;
         if (typeof arc.min_alt === 'number') {
-            const aglM = groundM != null ? (arc.min_alt - groundM) : null;
-            details.push(fmtAltLineKMLOptionalAgl('Min Altitude', aglM, arc.min_alt));
+            details.push(kmlStoredAltLine('Min Altitude', arc.min_alt, groundM, altRef));
         }
         if (typeof arc.max_alt === 'number') {
-            const aglM = groundM != null ? (arc.max_alt - groundM) : null;
-            details.push(fmtAltLineKMLOptionalAgl('Max Altitude', aglM, arc.max_alt));
+            details.push(kmlStoredAltLine('Max Altitude', arc.max_alt, groundM, altRef));
         }
         if (arc.wait_until_approved === true) {
             details.push('<b><font color="#ff9800">⚠ Approval Required</font></b>');
@@ -18324,7 +18339,7 @@
     // FFZ polygon in 3D = full extruded BOX = bottom cap + top cap +
     // one rectangular wall per edge. All in a MultiGeometry so Google
     // Earth renders the solid 3D volume. Matches Python output structure.
-    function kmlFreezoneGeometry(item, mode) {
+    function kmlFreezoneGeometry(item, mode, altRef) {
         if (!Array.isArray(item.coords) || item.coords.length < 3) return '';
         const ring = closeRing(item.coords);
         if (mode === '3D') {
@@ -18332,18 +18347,19 @@
             if (r.minAlt == null) return ''; // Python skips FFZ without min_alt
             const minA = r.minAlt;
             const maxA = r.maxAlt != null ? r.maxAlt : minA + 37; // ~120 ft default span if missing
+            const am = kmlStoredAltMode(altRef);
             const faces = [];
             // Bottom cap at min_alt
-            faces.push(`<Polygon><altitudeMode>absolute</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, minA)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
+            faces.push(`<Polygon><altitudeMode>${am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, minA)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
             // Top cap at max_alt
-            faces.push(`<Polygon><altitudeMode>absolute</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, maxA)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
+            faces.push(`<Polygon><altitudeMode>${am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, maxA)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
             // One wall polygon per edge: rectangle p1-p2 (bottom) ↔ p2-p1 (top)
             const coords = item.coords; // unclosed (not the ring)
             for (let i = 0; i < coords.length; i++) {
                 const p1 = coords[i];
                 const p2 = coords[(i + 1) % coords.length];
                 const wall = `${p1.lng},${p1.lat},${minA} ${p2.lng},${p2.lat},${minA} ${p2.lng},${p2.lat},${maxA} ${p1.lng},${p1.lat},${maxA} ${p1.lng},${p1.lat},${minA}`;
-                faces.push(`<Polygon><altitudeMode>absolute</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${wall}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
+                faces.push(`<Polygon><altitudeMode>${am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${wall}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
             }
             return `<MultiGeometry>${faces.join('')}</MultiGeometry>`;
         }
@@ -18366,12 +18382,12 @@
     // spanning min_alt → max_alt over the arc footprint. NOT a flat
     // line — gives the FP visible height in Google Earth so users can
     // see the vertical envelope. 2D = ground-clamped LineString.
-    function kmlArcGeometry(arc, mode) {
+    function kmlArcGeometry(arc, mode, altRef) {
         if (!arc || !arc.point_a || !arc.point_b) return '';
         const p1 = arc.point_a, p2 = arc.point_b;
         if (mode === '3D' && typeof arc.min_alt === 'number' && typeof arc.max_alt === 'number') {
             const wall = `${p1.lng},${p1.lat},${arc.min_alt} ${p2.lng},${p2.lat},${arc.min_alt} ${p2.lng},${p2.lat},${arc.max_alt} ${p1.lng},${p1.lat},${arc.max_alt} ${p1.lng},${p1.lat},${arc.min_alt}`;
-            return `<MultiGeometry><Polygon><altitudeMode>absolute</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${wall}</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>`;
+            return `<MultiGeometry><Polygon><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${wall}</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>`;
         }
         return `<LineString><altitudeMode>clampToGround</altitudeMode><coordinates>${kmlCoords([p1, p2], 0)}</coordinates></LineString>`;
     }
@@ -18385,18 +18401,24 @@
         return `<Point><altitudeMode>clampToGround</altitudeMode><coordinates>${c.lng},${c.lat},0</coordinates></Point>`;
     }
     // V-Buffer geometry for an FFZ — same polygon shape, offset below min_alt.
-    function kmlVBufferZone(item) {
+    // On an AGL site the buffer height is floored at 0 (a floor under 50 ft
+    // AGL would otherwise put the buffer below ground).
+    function kmlVBufferAlt(minAltM, altRef) {
+        const alt = minAltM - (KML_BUFFER_OFFSET_FT / KML_FT);
+        return altRef === 'agl' ? Math.max(0, alt) : alt;
+    }
+    function kmlVBufferZone(item, altRef) {
         if (!Array.isArray(item.coords) || item.coords.length < 3) return '';
         if (!item.restrictions || item.restrictions.minAlt == null) return '';
         const ring = closeRing(item.coords);
-        const alt = item.restrictions.minAlt - (KML_BUFFER_OFFSET_FT / KML_FT);
-        return `<Polygon><altitudeMode>absolute</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, alt)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
+        const alt = kmlVBufferAlt(item.restrictions.minAlt, altRef);
+        return `<Polygon><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, alt)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
     }
     // V-Buffer geometry for an FP segment — same line, offset below min_alt.
-    function kmlVBufferArc(arc) {
+    function kmlVBufferArc(arc, altRef) {
         if (!arc || !arc.point_a || !arc.point_b || typeof arc.min_alt !== 'number') return '';
-        const alt = arc.min_alt - (KML_BUFFER_OFFSET_FT / KML_FT);
-        return `<LineString><altitudeMode>absolute</altitudeMode><coordinates>${kmlCoords([arc.point_a, arc.point_b], alt)}</coordinates></LineString>`;
+        const alt = kmlVBufferAlt(arc.min_alt, altRef);
+        return `<LineString><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><coordinates>${kmlCoords([arc.point_a, arc.point_b], alt)}</coordinates></LineString>`;
     }
     // Asset style by health state, parsed from the subtype string
     // (e.g. "battery - empty", "v-well - unreachable") + the is_unshielded
@@ -18448,7 +18470,12 @@
             });
             if (demCount > 0) siteDatumM = demSum / demCount;
         }
-        const opts = { siteDatumM };
+        // Altitude reference of the stored FFZ/FP values: 'msl' | 'agl' |
+        // 'unknown'. Read from the cache siteAltMode() fills — the Analyzer
+        // modal awaits it before any Copy / Download. 'unknown' falls back
+        // to the old absolute output and says so in the document header.
+        const altRef = (siteAltModeCache[siteID] && siteAltModeCache[siteID].mode) || 'unknown';
+        const opts = { siteDatumM, altRef };
 
         // Bucket entities by type for folder construction
         const byType = { 3: [], 4: [], 8: [], 15: [], 16: [], 19: { general: [], tower: [], hazard: [] }, 98: [] };
@@ -18467,7 +18494,7 @@
         xml.push('<?xml version="1.0" encoding="UTF-8"?>');
         xml.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
         xml.push(`<Document><name>${xmlEscape(siteName || `Site ${siteID}`)} (${mode})</name>`);
-        xml.push(`<description><![CDATA[Generated by AIM Site Setup Tools v${SCRIPT_VERSION} · ${new Date().toISOString().slice(0, 10)}<br>Site datum: ${(siteDatumM * KML_FT).toFixed(1)} ft / ${siteDatumM.toFixed(1)} m MSL]]></description>`);
+        xml.push(`<description><![CDATA[Generated by AIM Site Setup Tools v${SCRIPT_VERSION} · ${new Date().toISOString().slice(0, 10)}<br>Site datum: ${(siteDatumM * KML_FT).toFixed(1)} ft / ${siteDatumM.toFixed(1)} m MSL<br>Altitude reference: ${altRef === 'agl' ? 'AGL site — FFZ / flight path heights are above ground' : altRef === 'msl' ? 'MSL (mountain terrain) site — FFZ / flight path heights are absolute' : 'UNKNOWN (site config unreadable) — heights drawn as absolute MSL, wrong if this is an AGL site'}]]></description>`);
         xml.push(buildKmlStyles(mode));
 
         // Folder structure ports the Python tool's exact layout —
@@ -18492,7 +18519,7 @@
                 const arcs = Array.isArray(e.arcs) ? e.arcs : [];
                 xml.push(`<Folder id="fp_${e.id}"><name>${xmlEscape(e.name)}</name>`);
                 arcs.forEach((arc, i) => {
-                    const geom = kmlArcGeometry(arc, mode);
+                    const geom = kmlArcGeometry(arc, mode, altRef);
                     if (!geom) return;
                     const pmName = mode === '3D' ? `${e.name} - Segment ${arc.id != null ? arc.id : (i + 1)}` : e.name;
                     xml.push(`<Placemark id="arc_${arc.id != null ? arc.id : i}"><name>${xmlEscape(pmName)}</name><description>${kmlArcDescription(e, arc, i, opts)}</description><styleUrl>#flightpath_style</styleUrl>${geom}</Placemark>`);
@@ -18505,7 +18532,7 @@
         if (include.ffzs && byType[16].length > 0) {
             xml.push('<Folder><name>Freezone</name>');
             byType[16].forEach(e => {
-                const geom = kmlFreezoneGeometry(e, mode);
+                const geom = kmlFreezoneGeometry(e, mode, altRef);
                 if (!geom) return;
                 xml.push(`<Placemark id="pm_${e.id}"><name>${xmlEscape(e.name)}</name><description>${kmlDescription(e, opts)}</description><styleUrl>#freezone_style</styleUrl>${geom}</Placemark>`);
             });
@@ -18628,7 +18655,7 @@
             if (ffzWithMin.length > 0) {
                 xml.push('<Folder><name>Freezone Vertical Buffers</name>');
                 ffzWithMin.forEach(e => {
-                    const geom = kmlVBufferZone(e);
+                    const geom = kmlVBufferZone(e, altRef);
                     if (!geom) return;
                     xml.push(`<Placemark id="vbuffer_pm_${e.id}"><name>${xmlEscape(e.name)} - VBuffer</name><styleUrl>#verticalbuffer_style</styleUrl>${geom}</Placemark>`);
                 });
@@ -18639,7 +18666,7 @@
                 xml.push('<Folder><name>Flight Path Vertical Buffers</name>');
                 fpWithArcs.forEach(e => {
                     e.arcs.forEach((arc, i) => {
-                        const geom = kmlVBufferArc(arc);
+                        const geom = kmlVBufferArc(arc, altRef);
                         if (!geom) return;
                         xml.push(`<Placemark id="vbuffer_arc_${arc.id != null ? arc.id : i}"><name>${xmlEscape(e.name)} - Segment ${arc.id != null ? arc.id : (i + 1)} - VBuffer</name><styleUrl>#verticalbuffer_style</styleUrl>${geom}</Placemark>`);
                     });
@@ -31854,14 +31881,30 @@
         //  Cheap enough at 200ms × 15 = 3s max wasted poll.)
 
         box.querySelector('#aim-ai-kml-cancel').onclick = closeSiteAnalyzer;
-        box.querySelector('#aim-ai-kml-copy').onclick = () => {
+        // The 3D geometry depends on the site's altitude reference (AGL vs
+        // MSL). Resolve it before building; if it can't be read, say so —
+        // the export still runs but as absolute MSL.
+        const ensureAltRef = async (opts) => {
+            let m = 'unknown';
+            try { m = (await siteAltMode(siteID)).mode; }
+            catch (e) { console.warn(`${TAG} altitude mode lookup failed for KML export:`, e); }
+            if (m === 'unknown') {
+                delete siteAltModeCache[siteID]; // don't latch a failed read — retry next export
+                if (opts.mode === '3D') showToast('⚠ Could not read AGL/MSL site mode — 3D heights drawn as MSL (wrong on an AGL site)', 'rgba(255,170,60,0.6)');
+            }
+            return m;
+        };
+        ensureAltRef({ mode: '2D' }).then(() => { try { updateStats(); } catch (e) { console.warn(`${TAG} KML stats refresh failed:`, e); } });
+        box.querySelector('#aim-ai-kml-copy').onclick = async () => {
             const opts = readOpts();
+            await ensureAltRef(opts);
             const kml = buildSiteKML(siteID, opts);
             if (!kml) { showToast('Failed to build KML'); return; }
             copyToClipboard(kml, `Copied ${opts.mode} KML to clipboard (${(new Blob([kml]).size / 1024).toFixed(0)} KB)`);
         };
-        box.querySelector('#aim-ai-kml-dl').onclick = () => {
+        box.querySelector('#aim-ai-kml-dl').onclick = async () => {
             const opts = readOpts();
+            await ensureAltRef(opts);
             const kml = buildSiteKML(siteID, opts);
             if (!kml) { showToast('Failed to build KML'); return; }
             // Filename: mirror the in-KML document name, e.g.

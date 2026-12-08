@@ -1,3 +1,11 @@
+## 2026-12-08 — 🗺️ AIM Site Setup Tools ⭐PROD v4.409 — Site Setup Analyzer: 3D KML now correct on AGL sites
+
+- **Fix: FFZs and flight paths vanished in Google Earth with Terrain on, on AGL (non mountain-terrain) sites** (feature #355). Backported from latest v4.514 — nothing else from latest ships.
+  - AGL site: FFZ boxes, flight path walls and vertical buffers are drawn as heights above Google Earth's own ground. MSL (mountain terrain) site: no change.
+  - Placemark details on AGL sites show the saved height as AGL and work out MSL from the ground elevation.
+  - The KML header states which altitude reference was used. If the site's AGL / MSL setting cannot be read, the export still runs as MSL and a warning toast says so.
+  - Update via Tampermonkey dashboard → Check for userscript updates.
+
 ## 2026-12-08 — 🗺️ AIM Site Setup Tools latest v4.514 (latest only) — Site Setup Analyzer: 3D KML now correct on AGL sites
 
 - **Fix: FFZs and flight paths vanished in Google Earth with Terrain on, on AGL (non mountain-terrain) sites** (feature #355). The 3D export wrote every FFZ and flight path height as absolute MSL. On an AGL site the saved number is a height above ground, so a 90 ft floor was drawn 90 ft above sea level, under the terrain.
