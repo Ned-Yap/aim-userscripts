@@ -1,3 +1,20 @@
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.24 (latest only) — ⛰ Terrain Profile: "Built site" tab in the map report
+
+- **New tab in the 🗺 Map report: Built site** (feature #354). It shows an approximation of each site as it would be drawn in Site Setup, made from the pad-height layout:
+  - FFZ outlines are smoothed and trimmed to about 60 corners. An outline only ever cuts inward, keeps every pad inside and never crosses itself.
+  - Every captured pad sits fully inside its FFZ with 15 ft of room around it. Where a pad straddled two FFZs, its whole footprint goes to its own FFZ.
+  - Sharp points are cut off: any corner sharper than 100° goes when that costs no more than about 10 acres, and every corner that costs under about 1 acre goes regardless of the corner count. A long thin point that is too big to drop whole gets its tip cut off where it is 300 ft wide.
+  - Neighbouring FFZ outlines are never closer than the new **gap** setting (default 30 ft, editable). Next to a pad the neighbouring FFZ gives up the whole gap. Two pads of different FFZs closer than the gap are put into the same FFZ when its floor still gives both the capture height; when it does not, the gap wins and the pads are flagged.
+  - An FFZ that surrounds something gets a slot cut to the outside so it is a C shape, when a short slot is enough.
+  - Any ground inside a finished outline that is too close to the FFZ floor is boxed as an NFZ (15 ft buffer). An NFZ box stays inside its FFZ and at least 15 ft off every pad; one that cannot is flagged. High ground on or near an FFZ's edge is not boxed at all: the FFZ is cut back around it.
+  - FFZs are joined by one-segment flight paths **where trips actually cross** from one FFZ to the next. Trips counted: the base to every pad, and every pad to its 3 nearest pads. Crossings within 1,000 ft share one connector, and each connector shows how many trips use it (thicker line = busier). On top of that comes a web for DAA and low-battery events: along two FFZs that face each other no point is further than 1,500 ft from a flight path across, also across gaps up to about 800 ft wide (new **way across within … ft** setting, 0 = trips only), and where three FFZs meet they get one three-way flight path. These extra ones are drawn dashed. Yellow = level, orange = the two FFZs share no altitude.
+- **Every flight path is checked** against the ground under it (one altitude must fit both FFZs and stay 90–200 ft above that ground), 15 ft from every asset, and 15° or more to the FFZ edge it lands on. Ones that fail are orange and say why.
+- **⬇ KML of this site** button in that tab. The file is made in the browser when you click, so the report itself does not carry a large KML.
+- The tab counts what it could not do cleanly: pads left outside an outline, FFZs that still overlap, NFZs on an FFZ edge, FFZs no connector reaches, extra FFZs from cut necks. The list view and the sort menu gain entities to draw, FP connectors and FFZ corners.
+- **Pad-height layout: pads that sit next to each other always share an FFZ.** Pads closer together than the FFZ gap are grouped as one before the FFZs are laid out, so a height step can no longer fall between two neighbouring pads. FFZ counts can shift by one or two on some sites.
+- **Sloping pads:** a pad whose own ground varies more than 20 ft is flagged (count per site, note on the pad).
+- Panel detail row and CSV: built-site counts per site.
+
 ## 2026-12-08 — 🗺️ AIM Site Setup Tools ⭐PROD v4.409 — Site Setup Analyzer: 3D KML now correct on AGL sites
 
 - **Fix: FFZs and flight paths vanished in Google Earth with Terrain on, on AGL (non mountain-terrain) sites** (feature #355). Backported from latest v4.514 — nothing else from latest ships.
