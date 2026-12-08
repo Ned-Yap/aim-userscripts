@@ -1,3 +1,11 @@
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.23 (latest only) — ⛰ Terrain Profile: NFZ spots in the pad-height layout
+
+- **High spots inside an FFZ become NFZ spots** (feature #354). Ground that is too close to an FFZ's floor used to be left out of the FFZ as a hole, which cannot be saved. A spot up to 5 acres that lies fully inside one FFZ is now an NFZ spot (pink on the map) and the FFZ keeps its shape around it. Two FFZs of the same pad group that were only separated by such a spot join into one.
+- A spot on the edge of an FFZ is left out of its shape, because an NFZ cannot stick out of an FFZ. A spot larger than the limit is counted as "too big for an NFZ" and warned about in the report.
+- **"Never under … ft over any ground" now defaults to 90 ft** (was 80). **New setting "NFZ up to … ac"** (default 5, 0 = no NFZs). Both are editable.
+- **A pad is placed by the highest ground on it**, so a pad that sits on two elevations goes into the higher FFZ. Capture height is measured from that highest ground.
+- Report and panel: NFZ spots are counted per site, listed and clickable in the map report, and the trips now show how many straight lines cross an NFZ spot and the extra distance to go round them. Three new CSV columns.
+
 ## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.22 (latest only) — ⛰ Terrain Profile: no FFZ under 20 ft tall
 
 - **Fix: the pad-height layout could plan an FFZ too thin to build** (feature #354). A group of pads could spread onto ground so low that its 200 ft ceiling dropped to its floor. On the first fleet run 4 of 245 planned FFZs were under 20 ft tall, one of them 0 ft.

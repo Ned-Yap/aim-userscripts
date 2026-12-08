@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.22
+// @version      1.23
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
@@ -169,7 +169,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.22';
+    const SCRIPT_VERSION = '1.23';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -269,7 +269,7 @@
             // v1.14 (#351): ⛰ Base & Safe Zone Altitude — scope, yellow / red limits (ft, saved altitude vs ground), row filter
             ba: { picked: true, prodOnly: true, warnFt: 5, redFt: 10, show: 'all' },
             // v1.17 (#353): ⛰ Terrain Profile — scope, ground change per FFZ (Δ ft), AGL window, elevation cell, margin, profile area, sort
-            tp: { v: 2, picked: true, prodOnly: true, capFt: 110, capLoFt: 90, hardFt: 80, bandFt: 40, minAglFt: 100, maxAglFt: 200, cellFt: 33, marginFt: 500, maskMode: 'hull', sort: 'fly' },   // v1.18: Δ is derived = (max − min) − bandFt
+            tp: { v: 2, picked: true, prodOnly: true, capFt: 110, capLoFt: 90, nearFt: 90, nfzAc: 5, bandFt: 40, minAglFt: 100, maxAglFt: 200, cellFt: 33, marginFt: 500, maskMode: 'hull', sort: 'fly' },   // v1.18: Δ is derived = (max − min) − bandFt
             // v1.07 (#350): ✅ Pad Capture — scope, full weeks back, macro rule (min pads / excluded + required name terms), caught tolerances (ft / °), pad reach (ft), pad list filter
             pc: { picked: true, prodOnly: true, weeks: 4, minPads: 4, exclude: 'mapping, demo, test', only: '', posFt: 50, hdgDeg: 20, padFt: 100, zoneFt: 10, show: 'missed',
                 // v1.16 (#352): 📅 Assets per Day — date range (blank = 1 Jan this year → today), aim-line length (ft) for pictures with no aim spot, min pictures per asset per flight
@@ -334,7 +334,7 @@
             }
             if (s.tp && typeof s.tp === 'object') {
                 ['picked', 'prodOnly'].forEach(k => { if (typeof s.tp[k] === 'boolean') d.tp[k] = s.tp[k]; });
-                [['cellFt', 10, 300], ['marginFt', 0, 5000], ['capFt', 100, 200], ['capLoFt', 50, 150], ['hardFt', 30, 150]].forEach(([k, lo, hi]) => { if (typeof s.tp[k] === 'number' && s.tp[k] >= lo && s.tp[k] <= hi) d.tp[k] = s.tp[k]; });
+                [['cellFt', 10, 300], ['marginFt', 0, 5000], ['capFt', 100, 200], ['capLoFt', 50, 150], ['nearFt', 30, 150], ['nfzAc', 0, 50]].forEach(([k, lo, hi]) => { if (typeof s.tp[k] === 'number' && s.tp[k] >= lo && s.tp[k] <= hi) d.tp[k] = s.tp[k]; });
                 // v1.18: the AGL window + shortest FFZ are only taken from a v2 save — a v1.17 save held 80–200 / Δ 25, which is not the unshielded rule set
                 if (s.tp.v === 2 && typeof s.tp.minAglFt === 'number' && typeof s.tp.maxAglFt === 'number' && typeof s.tp.bandFt === 'number' && s.tp.minAglFt >= 0 && s.tp.maxAglFt <= 400 && s.tp.bandFt >= 20 && s.tp.maxAglFt - s.tp.minAglFt - s.tp.bandFt >= 5) { d.tp.minAglFt = s.tp.minAglFt; d.tp.maxAglFt = s.tp.maxAglFt; d.tp.bandFt = s.tp.bandFt; }
                 if (['hull', 'ffz-fp', 'ffz', 'rect'].includes(s.tp.maskMode)) d.tp.maskMode = s.tp.maskMode;
@@ -9528,13 +9528,13 @@
         const W = th.capFt - th.capLoFt;
         if (!pads.length) return null;
         if (W < 2) throw new Error('capture window is too narrow for a pad-height layout');
-        const sorted = pads.slice().sort((a, b) => a.gnd - b.gnd);
-        const pmin = sorted[0].gnd;
+        const sorted = pads.slice().sort((a, b) => a.gndP - b.gndP);
+        const pmin = sorted[0].gndP;
         const cands = [];
-        { const m = new Map(); let k = -1, start = -Infinity; sorted.forEach(p => { if (p.gnd > start + W) { k++; start = p.gnd; } m.set(p, k); }); cands.push(m); }
+        { const m = new Map(); let k = -1, start = -Infinity; sorted.forEach(p => { if (p.gndP > start + W) { k++; start = p.gndP; } m.set(p, k); }); cands.push(m); }
         for (let j = 1; j < 5; j++) {
             const o = W * j / 5, m = new Map(), ids = new Map();
-            sorted.forEach(p => { const b = Math.floor((p.gnd - pmin + o) / W); if (!ids.has(b)) ids.set(b, ids.size); m.set(p, ids.get(b)); });
+            sorted.forEach(p => { const b = Math.floor((p.gndP - pmin + o) / W); if (!ids.has(b)) ids.set(b, ids.size); m.set(p, ids.get(b)); });
             cands.push(m);
         }
         const q = new Int32Array(n);
@@ -9542,7 +9542,7 @@
             let nb = 0;
             m.forEach(b => { if (b + 1 > nb) nb = b + 1; });
             const lowPad = new Array(nb).fill(Infinity);
-            pads.forEach(p => { const b = m.get(p); if (p.gnd < lowPad[b]) lowPad[b] = p.gnd; });
+            pads.forEach(p => { const b = m.get(p); if (p.gndP < lowPad[b]) lowPad[b] = p.gndP; });
             const hiOK = lowPad.map(v => v + th.capFt - th.hardFt), loOK = lowPad.map(v => v + th.capFt - th.maxAglFt);
             // v1.22: one growth pass. Run again with a higher low-ground limit for any group whose FFZ came out
             // shorter than TP_MIN_BAND_FT (it spread onto ground so low that its 200 ft ceiling met its floor).
@@ -9584,7 +9584,7 @@
             let missed = 0;
             pads.forEach(p => {
                 const id = grid[p.cell];
-                if (id >= 0 && comps[id].band === m.get(p)) { const cp = comps[id]; cp.pads++; if (p.gnd < cp.padLo) cp.padLo = p.gnd; if (p.gnd > cp.padHi) cp.padHi = p.gnd; p._c = id; }
+                if (id >= 0 && comps[id].band === m.get(p)) { const cp = comps[id]; cp.pads++; if (p.gndP < cp.padLo) cp.padLo = p.gndP; if (p.gndP > cp.padHi) cp.padHi = p.gndP; p._c = id; }
                 else { missed++; p._c = -1; }
             });
             return { grid, comps, missed, covered };
@@ -9603,9 +9603,70 @@
             }
             return res;
         };
+        // v1.23: NFZ spots. A patch of ground no group could cover (too high, or too low) that lies fully inside the
+        // FFZs of ONE pad group and is no larger than th.nfzMaxAc becomes an NFZ spot: the FFZ keeps its shape around
+        // it. If the patch sat between two FFZs of the same group, they join into one FFZ. A patch that touches the
+        // outside or another group's FFZ stays left out (an NFZ cannot stick out of an FFZ); a larger one is a "hole".
+        const spots = (res) => {
+            const g = res.grid, comps = res.comps;
+            const none = new Int16Array(n);   // 0 = none, else NFZ spot index + 1 (same meaning as seg.candGrid)
+            const par = comps.map((cp, i) => i);
+            const find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+            const agg = comps.map(cp => ({ lo: cp.lo, padLo: cp.padLo }));
+            const seen = new Uint8Array(n), maxCells = (th.nfzMaxAc || 0) / cellAcres;
+            const nfz = [];
+            let holes = 0, holeCells = 0;
+            for (let i = 0; i < n; i++) {
+                if (seen[i] || g[i] >= 0 || isNaN(vals[i])) continue;
+                let s0 = 0, e = 0, outside = false, lo = Infinity, hi = -Infinity, sx = 0, sy = 0;
+                const owners = [];
+                q[e++] = i; seen[i] = 1;
+                const look = (nn) => {
+                    if (isNaN(vals[nn])) { outside = true; return; }
+                    if (g[nn] >= 0) { const o = find(g[nn]); if (!owners.includes(o)) owners.push(o); return; }
+                    if (!seen[nn]) { seen[nn] = 1; q[e++] = nn; }
+                };
+                while (s0 < e) {
+                    const c = q[s0++], x = c % w, y = (c / w) | 0, v = vals[c];
+                    if (v < lo) lo = v; if (v > hi) hi = v; sx += x; sy += y;
+                    if (x > 0) look(c - 1); else outside = true;
+                    if (x + 1 < w) look(c + 1); else outside = true;
+                    if (y > 0) look(c - w); else outside = true;
+                    if (y + 1 < h) look(c + w); else outside = true;
+                }
+                if (outside || !owners.length) continue;
+                if (!owners.every(o => comps[o].band === comps[owners[0]].band)) continue;
+                if (e > maxCells) { if (owners.length === 1) { holes++; holeCells += e; } continue; }
+                const root = owners[0];
+                if (owners.length > 1) {
+                    const mLo = Math.min(...owners.map(o => agg[o].lo)), mPad = Math.min(...owners.map(o => agg[o].padLo));
+                    if (Math.floor(mLo + th.maxAglFt) - Math.round(mPad + th.capFt) < TP_MIN_BAND_FT) continue;   // joined, the FFZ would be too thin
+                    owners.forEach(o => { par[o] = root; });
+                    agg[root].lo = mLo; agg[root].padLo = mPad;
+                }
+                const id = nfz.length + 1;
+                for (let k = 0; k < e; k++) { g[q[k]] = root; none[q[k]] = id; }
+                nfz.push({ comp: root, cells: e, acres: e * cellAcres, lo, hi, cx: sx / e, cy: sy / e, sx, sy });
+            }
+            // rebuild the FFZ list (joined FFZs become one; an NFZ spot counts into its FFZ's area, not its ground range)
+            const newIdx = new Int32Array(comps.length).fill(-1), out = [];
+            comps.forEach((cp, i) => {
+                const r = find(i);
+                if (newIdx[r] < 0) { newIdx[r] = out.length; out.push({ idx: out.length, band: cp.band, cells: 0, lo: Infinity, hi: -Infinity, sx: 0, sy: 0, pads: 0, padLo: Infinity, padHi: -Infinity, boxed: 0 }); }
+                const t = out[newIdx[r]];
+                t.cells += cp.cells; t.sx += cp.sx; t.sy += cp.sy; t.pads += cp.pads;
+                if (cp.lo < t.lo) t.lo = cp.lo; if (cp.hi > t.hi) t.hi = cp.hi;
+                if (cp.padLo < t.padLo) t.padLo = cp.padLo; if (cp.padHi > t.padHi) t.padHi = cp.padHi;
+            });
+            let added = 0;
+            nfz.forEach(z => { z.comp = newIdx[find(z.comp)]; const t = out[z.comp]; t.cells += z.cells; t.sx += z.sx; t.sy += z.sy; t.boxed++; added += z.cells; z.dir = (z.lo + z.hi) / 2 > t.padLo ? 'bump' : 'dip'; });
+            if (out.length !== comps.length || nfz.length) for (let i = 0; i < n; i++) if (g[i] >= 0) g[i] = newIdx[find(g[i])];
+            pads.forEach(p => { if (p._c >= 0) p._c = newIdx[find(p._c)]; });
+            return { grid: g, comps: out, missed: res.missed, covered: res.covered + added, none, nfz, holes, holeCells };
+        };
         let best = null, bestOf = null;
         for (const m of cands) {
-            const r = await grow(m);
+            const r = spots(await grow(m));
             if (!best || r.missed < best.missed || (r.missed === best.missed && (r.comps.length < best.comps.length || (r.comps.length === best.comps.length && r.covered > best.covered)))) { best = r; bestOf = pads.map(p => p._c); }
         }
         pads.forEach((p, i) => { p.comp = bestOf[i]; });
@@ -9620,7 +9681,8 @@
         const got = pads.length - best.missed;
         let acc = 0, need90 = 0;
         for (const ci of order) { if (acc >= pads.length * 0.9) break; acc += best.comps[ci].pads; need90++; }
-        return { grid: best.grid, comps: best.comps, order, missed: best.missed, got, need90: acc >= pads.length * 0.9 ? need90 : null, coveredAc: best.covered * cellAcres, none: new Uint8Array(n) };
+        return { grid: best.grid, comps: best.comps, order, missed: best.missed, got, need90: acc >= pads.length * 0.9 ? need90 : null, coveredAc: best.covered * cellAcres, none: best.none,
+            nfz: best.nfz, holes: best.holes, holeAc: best.holeCells * cellAcres };
     }
 
     // ---- one site ----
@@ -9705,11 +9767,12 @@
             if (cx < 0 || cx >= w || cy < 0 || cy >= h) return;
             const gi = seg.regGrid[cy * w + cx];
             if (gi < 0) return;
-            let sum = 0, cnt = 0;
-            const see = (i) => { const v = ground[i]; if (!isNaN(v)) { sum += v; cnt++; } };
+            let sum = 0, cnt = 0, top = -Infinity;
+            const see = (i) => { const v = ground[i]; if (!isNaN(v)) { sum += v; cnt++; if (v > top) top = v; } };
             if (!tpScanRing(a.ring.map(toXY), w, h, see)) see(cy * w + cx);   // pad smaller than one cell → the cell under its middle
             if (!cnt) return;
             a.gnd = sum / cnt; a.cell = cy * w + cx;
+            a.gndP = top;   // v1.23: the pad-height layout places a pad by its HIGHEST ground (user rule: a pad on two elevations counts as the higher one, for safety)
             a.reach = Math.round(seg.regions[gi].floorMSL - a.gnd);
             if (a.empty) return;   // drawn, never counted
             padsScored++; padSum += a.reach;
@@ -9734,18 +9797,19 @@
         // v1.21: pad-height layout (fewest FFZs for the most pads). Its failure must not fail the site.
         let pl = null, regsP = [], flP = null;
         try {
-            const padList = geom.asset.filter(a => !a.empty && a.cell != null);
+            const padList = geom.asset.filter(a => !a.empty && a.cell != null && a.gndP != null);
             pl = await tpPadLayout(dem, padList, th);
             if (pl) {
                 const segP = { regGrid: pl.grid, candGrid: pl.none, regions: pl.comps };
                 const topoP = tpTopology(segP, dem, dem.vals);
                 flP = tpFlight(segP, dem, geom, toXY);
-                padList.forEach(a => { a.reachP = a.comp >= 0 ? Math.round(pl.comps[a.comp].floorMSL - a.gnd) : null; });
+                padList.forEach(a => { a.reachP = a.comp >= 0 ? Math.round(pl.comps[a.comp].floorMSL - a.gndP) : null; });
                 regsP = pl.order.map(ci => { const cp = pl.comps[ci]; return { name: cp.name, pads: cp.pads, acres: Math.round(cp.acres * 10) / 10, lo: Math.round(cp.lo), hi: Math.round(cp.hi), floor: cp.floorMSL, ceil: cp.ceilMSL, band: cp.bandHeight,
-                    boxed: 0, flags: cp.bandHeight < TP_MIN_BAND_FT ? [`only ${cp.bandHeight} ft tall, under the ${TP_MIN_BAND_FT} ft minimum`] : [], island: topoP.islandOf[ci] >= 0 ? pl.comps[topoP.islandOf[ci]].name : '', lat: gLat(cp.sy / cp.cells + 0.5), lng: gLng(cp.sx / cp.cells + 0.5) }; });
+                    boxed: cp.boxed || 0, flags: cp.bandHeight < TP_MIN_BAND_FT ? [`only ${cp.bandHeight} ft tall, under the ${TP_MIN_BAND_FT} ft minimum`] : [], island: topoP.islandOf[ci] >= 0 ? pl.comps[topoP.islandOf[ci]].name : '', lat: gLat(cp.sy / cp.cells + 0.5), lng: gLng(cp.sx / cp.cells + 0.5) }; });
                 Object.assign(out, { pNeed: pl.comps.length, pNeed90: pl.need90, pPads: padList.length, pMissed: pl.missed, pIslands: topoP.islands, pEdgeMi: Math.round(topoP.boundFt / 5280 * 10) / 10,
                     pAcres: Math.round(pl.coveredAc), pThin: pl.comps.filter(cp => cp.bandHeight < th.bandFt).length, pOne: pl.comps.filter(cp => cp.pads === 1).length,
-                    pChg: flP.note ? null : flP.chg, pChgMax: flP.note ? null : flP.chgMax, pExtraPct: flP.note ? null : flP.extraPct, pExtraFt: flP.note ? null : flP.extraFt, pCut: flP.note ? null : flP.cut });
+                    pChg: flP.note ? null : flP.chg, pChgMax: flP.note ? null : flP.chgMax, pExtraPct: flP.note ? null : flP.extraPct, pExtraFt: flP.note ? null : flP.extraFt, pCut: flP.note ? null : flP.cut,
+                    pNfz: pl.nfz.length, pNfzAc: Math.round(pl.nfz.reduce((t, z) => t + z.acres, 0) * 10) / 10, pHoles: pl.holes, pHoleAc: Math.round(pl.holeAc), pBlocked: flP.note ? null : flP.blocked, pExtraWorstFt: flP.note ? null : flP.extraWorstFt });
                 out.pRegions = regsP.slice(0, TP_REGIONS_KEPT);
             } else out.pNote = 'no pads to plan around';
         } catch (e) { console.warn(`${TAG} terrain profile: pad-height layout failed for site ${sid}:`, e); out.pNote = `pad-height layout failed — ${e && e.message ? e.message : e}`; pl = null; }
@@ -9758,7 +9822,7 @@
             if (fl.perAsset) fl.perAsset.forEach(o => chgOf.set(o.a, o.chg));
             tpArt[sid] = {
                 img: tpRegionPng(seg, w, h), bounds: [[south, west], [north, east]], regions: allRegs,
-                pad: pl ? { img: tpRegionPng({ regGrid: pl.grid, candGrid: pl.none, regions: pl.comps }, w, h), regions: regsP, nfz: [] } : null,
+                pad: pl ? { img: tpRegionPng({ regGrid: pl.grid, candGrid: pl.none, regions: pl.comps }, w, h), regions: regsP, nfz: pl.nfz.map(z => ({ lat: gLat(z.cy + 0.5), lng: gLng(z.cx + 0.5), acres: Math.round(z.acres * 10) / 10, dir: z.dir, lo: Math.round(z.lo), hi: Math.round(z.hi), reg: pl.comps[z.comp].name })) } : null,
                 nfz: seg.nfzCands.map(c => ({ lat: gLat(c.cy + 0.5), lng: gLng(c.cx + 0.5), acres: Math.round(c.acres * 10) / 10, dir: c.dir, lo: Math.round(c.minFt), hi: Math.round(c.maxFt), reg: c.region >= 0 ? seg.regions[c.region].name : '' })),
                 assets: geom.asset.map(a => ({ name: a.name, lat: r6(a.c.lat), lng: r6(a.c.lng), empty: a.empty, reach: a.reach != null ? a.reach : null, reachP: a.reachP != null ? a.reachP : null, chgP: chgP.has(a) ? chgP.get(a) : null, ring: a.ring.map(c => [r5(c.lat), r5(c.lng)]), base: a.empty ? null : baseLL(a), chg: chgOf.has(a) ? chgOf.get(a) : null })),
                 bases: geom.base.map(b => ({ name: b.name, lat: r6(b.lat), lng: r6(b.lng) })),
@@ -9776,7 +9840,7 @@
         const ids = tpScopeIds();
         if (!ids.length) { setStatus('Terrain profile: no sites in scope (pick sites in 📦 Fleet Data or untick "picked only")'); return; }
         const c = ftCfg.tp;
-        const th = { deltaFt: c.maxAglFt - c.minAglFt - c.bandFt, bandFt: c.bandFt, capFt: c.capFt, capLoFt: c.capLoFt, hardFt: c.hardFt, minAglFt: c.minAglFt, maxAglFt: c.maxAglFt, cellFt: c.cellFt, marginFt: c.marginFt, maskMode: c.maskMode, absorbAc: TP_ABSORB_AC, nfzMaxAc: TP_NFZ_MAX_AC, floorP95: false, fresh: !!tpFreshNext };
+        const th = { deltaFt: c.maxAglFt - c.minAglFt - c.bandFt, bandFt: c.bandFt, capFt: c.capFt, capLoFt: c.capLoFt, hardFt: c.nearFt, minAglFt: c.minAglFt, maxAglFt: c.maxAglFt, cellFt: c.cellFt, marginFt: c.marginFt, maskMode: c.maskMode, absorbAc: Math.min(TP_ABSORB_AC, c.nfzAc), nfzMaxAc: c.nfzAc, floorP95: false, fresh: !!tpFreshNext };
         tpFreshNext = false;
         const seq = ++tpSeq;
         const t0 = Date.now();
@@ -9848,12 +9912,12 @@
         const th = tpRes.th;
         const cols = ['Site ID', 'Site', 'Client', 'Status', 'Acres profiled', 'Lowest ground ft', 'Highest ground ft', 'Relief ft', 'Relief of the middle 90 % ft',
             `FFZs needed (ground change <= ${th.deltaFt} ft each)`, 'FFZs needed for 95 % of the area', 'Largest FFZ % of the area', 'NFZ candidates', 'NFZ candidate acres',
-            `By pad height: FFZs for all pads (${th.capLoFt}–${th.capFt} ft)`, 'By pad height: FFZs for 90 % of the pads', 'By pad height: pads not captured', 'By pad height: FFZs that serve one pad', 'By pad height: islands', 'By pad height: FFZ changes per trip', 'By pad height: acres covered', `Ground steps: pads over ${th.capFt} ft capture height`, 'Pads measured (not empty)', 'Worst pad: lowest reachable height ft', 'Average pad: lowest reachable height ft', 'Islands (FFZ fully inside one other FFZ)', 'FFZ changes per trip from the base (average)', 'FFZ changes per trip (most)', 'Assets scored (not empty)', 'Straight trips that cross an NFZ spot', 'Extra distance round NFZ spots %', 'Extra distance per trip ft', 'FFZ boundary length mi',
+            `By pad height: FFZs for all pads (${th.capLoFt}–${th.capFt} ft)`, 'By pad height: FFZs for 90 % of the pads', 'By pad height: pads not captured', 'By pad height: FFZs that serve one pad', 'By pad height: islands', 'By pad height: NFZ spots', 'By pad height: NFZ spot acres', 'By pad height: areas inside an FFZ too big for an NFZ', 'By pad height: FFZ changes per trip', 'By pad height: acres covered', `Ground steps: pads over ${th.capFt} ft capture height`, 'Pads measured (not empty)', 'Worst pad: lowest reachable height ft', 'Average pad: lowest reachable height ft', 'Islands (FFZ fully inside one other FFZ)', 'FFZ changes per trip from the base (average)', 'FFZ changes per trip (most)', 'Assets scored (not empty)', 'Straight trips that cross an NFZ spot', 'Extra distance round NFZ spots %', 'Extra distance per trip ft', 'FFZ boundary length mi',
             `Needed FFZs under ${th.bandFt} ft tall`, 'Needed FFZs where no altitude fits', 'FFZs today', `FFZs today with ground change over ${th.deltaFt} ft`,
             `FFZs today with ground change over ${th.maxAglFt - th.minAglFt} ft (AGL window)`, 'Worst FFZ today: ground change ft', 'Worst FFZ today: name', 'Flight paths today', 'Assets', 'Cell ft', 'Area profiled', 'Note', 'Open'];
         const v = tpView();
         const e = (n) => (n == null ? '' : n);
-        const rows = v.rows.map(x => { const r = x.r; return [x.sid, r.name, r.client, r.status, r.acres, r.loFt, r.hiFt, r.relief, r.bulkRelief, r.need, r.need95, r.bigPct, r.nfz, r.nfzAc, e(r.pNeed), e(r.pNeed90), e(r.pMissed), e(r.pOne), e(r.pIslands), e(r.pChg), e(r.pAcres), e(r.padsOver), e(r.padsScored), e(r.padWorst), e(r.padAvg), e(r.islands), e(r.chg), e(r.chgMax), e(r.trips), e(r.blocked), e(r.extraPct), e(r.extraFt), e(r.edgeMi), r.thin, r.noFit,
+        const rows = v.rows.map(x => { const r = x.r; return [x.sid, r.name, r.client, r.status, r.acres, r.loFt, r.hiFt, r.relief, r.bulkRelief, r.need, r.need95, r.bigPct, r.nfz, r.nfzAc, e(r.pNeed), e(r.pNeed90), e(r.pMissed), e(r.pOne), e(r.pIslands), e(r.pNfz), e(r.pNfzAc), e(r.pHoles), e(r.pChg), e(r.pAcres), e(r.padsOver), e(r.padsScored), e(r.padWorst), e(r.padAvg), e(r.islands), e(r.chg), e(r.chgMax), e(r.trips), e(r.blocked), e(r.extraPct), e(r.extraFt), e(r.edgeMi), r.thin, r.noFit,
             r.ffzNow, r.overD, r.overFit, r.worstFt != null ? r.worstFt : '', r.worst && r.worst[0] ? r.worst[0].name : '', r.fpNow, r.assets, r.cellFt, r.area, '', siteSetupUrl(x.sid)]; });
         const blank = (s, what) => { const r = tpRes.sites[s.sid]; const a = new Array(cols.length).fill(''); a[0] = s.sid; a[1] = s.name; a[2] = r ? r.client : ''; a[3] = r ? r.status : ''; a[cols.length - 2] = `${what}: ${s.err}`; a[cols.length - 1] = siteSetupUrl(s.sid); return a; };
         v.tot.skipped.forEach(s => rows.push(blank(s, 'NOT PROFILED')));
@@ -9977,19 +10041,20 @@
                 + (padL ? `<div><b>${m.need95 == null ? '—' : m.need95}</b><span>capture 90 % of pads</span></div>` : '')
                 + `<div><b>${m.chg == null ? '—' : dec(m.chg)}</b><span>FFZ changes per trip</span></div>`
                 + `<div><b class="${m.islands ? 'warn' : ''}">${m.islands}</b><span>islands</span></div>`
-                + (padL ? '' : `<div><b>${m.nfz}</b><span>NFZ spots</span></div>`)
+                + `<div><b>${m.nfz}</b><span>NFZ spots</span></div>`
                 + `<div><b>${m.extraPct == null ? '—' : `+${dec(m.extraPct)} %`}</b><span>extra distance</span></div>`
                 + `<div><b class="${m.padsOver ? 'bad' : ''}">${m.padsOver == null ? '—' : m.padsOver}</b><span>${padL ? 'pads missed' : `pads over ${th.capFt} ft`}</span></div></div>`);
-            if (padL) h.push(`<p><b>${m.padsScored - m.padsOver} of ${m.padsScored}</b> pads sit at ${th.capLoFt}–${th.capFt} ft under the floor of their FFZ. Each FFZ's floor is set from its own pads. Its shape stops where the ground would be closer than ${th.hardFt} ft to that floor, so some ground is left uncovered (no colour on the map). ${num(m.acres)} acres are covered. ${m.one} FFZ${m.one === 1 ? ' serves' : 's serve'} a single pad.</p>`);
+            if (padL) h.push(`<p><b>${m.padsScored - m.padsOver} of ${m.padsScored}</b> pads sit at ${th.capLoFt}–${th.capFt} ft under the floor of their FFZ, measured from the highest ground on the pad. Each FFZ's floor is set from its own pads. Ground closer than ${th.hardFt} ft to that floor is too high for the FFZ: a spot of it up to ${th.nfzAc} acres fully inside the FFZ is an NFZ spot (pink), anything else is left out of the shape (no colour on the map). ${num(m.acres)} acres are covered. ${m.one} FFZ${m.one === 1 ? ' serves' : 's serve'} a single pad.</p>`);
             else if (m.padsOver != null) h.push(`<p><b class="${m.padsOver ? 'bad' : ''}">${m.padsOver} of ${m.padsScored}</b> pads cannot be captured at ${th.capFt} ft or lower (red on the map). An FFZ has one floor, 100 ft above its highest ground, so a pad on lower ground in the same FFZ is further below it. Worst pad: the drone cannot get lower than <b>${num(m.padWorst)} ft</b>. Average pad: ${num(m.padAvg)} ft.</p>`);
             h.push(`<p>Ground ${num(m.loFt)}–${num(m.hiFt)} ft MSL, <b>${num(m.relief)} ft</b> from lowest to highest, over ${num(m.acres)} acres.</p>`);
             if (m.chg != null) {
                 h.push(`<p>A straight flight from the base to an asset changes FFZ <b>${dec(m.chg)}</b> times on average and <b>${m.chgMax}</b> at most, over ${num(m.trips)} assets (empty assets are drawn but not counted).`
-                    + (padL ? '' : (m.blocked ? ` <b>${m.blocked}</b> of those straight lines cross an NFZ spot.` : ' No straight line crosses an NFZ spot.'))
-                    + (m.extraPct != null ? (padL ? ` Going round the uncovered ground adds ${num(m.extraFt)} ft per trip on average.` : ` Going round the NFZ spots adds ${num(m.extraFt)} ft per trip on average (${num(m.extraWorstFt)} ft at worst).`) : '')
+                    + (m.blocked ? ` <b>${m.blocked}</b> of those straight lines cross an NFZ spot.` : ' No straight line crosses an NFZ spot.')
+                    + (m.extraPct != null ? (padL ? ` Going round the NFZ spots and the uncovered ground adds ${num(m.extraFt)} ft per trip on average${m.extraWorstFt != null ? ` (${num(m.extraWorstFt)} ft at worst)` : ''}.` : ` Going round the NFZ spots adds ${num(m.extraFt)} ft per trip on average (${num(m.extraWorstFt)} ft at worst).`) : '')
                     + (m.cut ? ` <span class="warn">${m.cut} asset(s) sit inside an NFZ spot or are walled off by them.</span>` : '') + '</p>');
             } else h.push(`<p class="warn">${esc(m.flyNote || 'Trips not scored.')}</p>`);
             if (m.islands) h.push(`<p class="warn">${m.islands} FFZ${m.islands === 1 ? ' is an island' : 's are islands'}: fully inside one other FFZ. That FFZ would have to be a closed ring around it, which cannot be saved today. It has to be left open on one side (a C shape).</p>`);
+            if (padL && m.holes) h.push(`<p class="warn">${m.holes} area${m.holes === 1 ? '' : 's'} of too-high or too-low ground fully inside an FFZ ${m.holes === 1 ? 'is' : 'are'} larger than ${th.nfzAc} acres, too big for an NFZ. The FFZ would have to be a closed ring around ${m.holes === 1 ? 'it' : 'each'}, which cannot be saved today.</p>`);
             h.push(padL ? '<h3>FFZs, most pads first</h3>' : '<h3>FFZs, largest first</h3>');
             a.regions.forEach((r, i) => {
                 h.push(`<div class="reg" data-reg="${i}"><i style="background:${PAL[i % PAL.length]}"></i><div><b>${esc(r.name)}</b>${r.pads != null ? ` · ${r.pads} pad${r.pads === 1 ? '' : 's'}` : ''} · ${num(r.acres)} ac · ground ${num(r.lo)}–${num(r.hi)} ft <span>(${num(r.hi - r.lo)} ft apart)</span>`
@@ -10174,8 +10239,8 @@
         const th = tpRes.th;
         const sites = have.map(x => {
             const r = x.r;
-            const mp = (r.pNeed != null && tpArt[x.sid].pad) ? { need: r.pNeed, need95: r.pNeed90, ffzNow: r.ffzNow, padsOver: r.pMissed, padsScored: r.pPads, one: r.pOne, islands: r.pIslands || 0, nfz: 0,
-                chg: r.pChg != null ? r.pChg : null, chgMax: r.pChgMax, trips: r.trips, blocked: 0, cut: r.pCut || 0, extraPct: r.pExtraPct != null ? r.pExtraPct : null, extraFt: r.pExtraFt, extraWorstFt: null,
+            const mp = (r.pNeed != null && tpArt[x.sid].pad) ? { need: r.pNeed, need95: r.pNeed90, ffzNow: r.ffzNow, padsOver: r.pMissed, padsScored: r.pPads, one: r.pOne, islands: r.pIslands || 0, nfz: r.pNfz || 0, holes: r.pHoles || 0,
+                chg: r.pChg != null ? r.pChg : null, chgMax: r.pChgMax, trips: r.trips, blocked: r.pBlocked || 0, cut: r.pCut || 0, extraPct: r.pExtraPct != null ? r.pExtraPct : null, extraFt: r.pExtraFt, extraWorstFt: r.pExtraWorstFt != null ? r.pExtraWorstFt : null,
                 edgeMi: r.pEdgeMi, relief: r.relief, acres: r.pAcres, loFt: r.loFt, hiFt: r.hiFt, flyNote: r.flyNote || '' } : null;
             return { sid: String(x.sid), name: r.name, art: tpArt[x.sid], mp, m: {
                 need: r.need, need95: r.need95, ffzNow: r.ffzNow, padsOver: r.padsScored ? r.padsOver : null, padsScored: r.padsScored || 0, padWorst: r.padWorst, padAvg: r.padAvg, islands: r.islands || 0, nfz: r.nfz, chg: r.chg != null ? r.chg : null, chgMax: r.chgMax, trips: r.trips, blocked: r.blocked || 0, cut: r.cut || 0,
@@ -10183,7 +10248,7 @@
             } };
         });
         let html;
-        try { html = tpReportHtml({ when: new Date(tpRes.at).toLocaleString(), th: { minAglFt: th.minAglFt, maxAglFt: th.maxAglFt, bandFt: th.bandFt, deltaFt: th.deltaFt, capFt: th.capFt, capLoFt: th.capLoFt, hardFt: th.hardFt }, pal: TP_PAL, sites }); }
+        try { html = tpReportHtml({ when: new Date(tpRes.at).toLocaleString(), th: { minAglFt: th.minAglFt, maxAglFt: th.maxAglFt, bandFt: th.bandFt, deltaFt: th.deltaFt, capFt: th.capFt, capLoFt: th.capLoFt, hardFt: th.hardFt, nfzAc: th.nfzMaxAc }, pal: TP_PAL, sites }); }
         catch (e) { console.warn(`${TAG} terrain profile: map report failed:`, e); setStatus(`Terrain profile: map report failed — ${e.message}`); return; }
         fdDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), `AIM_Terrain_Profile_Map_${fdYmd(new Date(tpRes.at))}.html`);
         const missing = v.rows.length - have.length;
@@ -10193,7 +10258,7 @@
 
     function tpOpt(t) {
         const k = t.getAttribute('data-tp-opt'); const c = ftCfg.tp;
-        const lim = { capFt: [100, 200], capLoFt: [50, 150], hardFt: [30, 150], bandFt: [TP_MIN_BAND_FT, 300], minAglFt: [0, 400], maxAglFt: [1, 400], cellFt: [10, 300], marginFt: [0, 5000] };
+        const lim = { capFt: [100, 200], capLoFt: [50, 150], nearFt: [30, 150], nfzAc: [0, 50], bandFt: [TP_MIN_BAND_FT, 300], minAglFt: [0, 400], maxAglFt: [1, 400], cellFt: [10, 300], marginFt: [0, 5000] };
         if (k === 'picked' || k === 'prodOnly') c[k] = !!t.checked;
         else if (k === 'sort') { if (TP_SORTS.some(s => s[0] === t.value)) c.sort = t.value; }
         else if (k === 'maskMode') { if (TP_MASKS.some(m => m[0] === t.value)) c.maskMode = t.value; setStatus('Terrain profile: area changed — takes effect on the next run'); }
@@ -10228,7 +10293,7 @@
         h.push(`<div>Profiled <b style="color:#ddd">${tpInt(r.acres)} ac</b> · area: ${escapeHtml(r.area || '')} · grid ${escapeHtml(r.grid || '')} at ${escapeHtml(String(r.cellFt))} ft cells${r.cellFt > th.cellFt * 1.3 ? ' <span style="color:#ffa030">(coarser than asked — the site is too large for the cell size)</span>' : ''}</div>`);
         h.push(`<div>Ground ${tpInt(r.loFt)}–${tpInt(r.hiFt)} ft MSL (${tpInt(r.relief)} ft) · the middle 90 % of the ground spans ${tpInt(r.bulkRelief)} ft · largest FFZ would cover ${escapeHtml(String(r.bigPct))} % · ${r.nfz} NFZ candidate(s), ${escapeHtml(String(r.nfzAc))} ac</div>`);
         if (r.pNeed != null) {
-            h.push(`<div style="color:#7adfe6;margin-top:4px">By pad height — ${r.pNeed} FFZ(s) put ${r.pPads - r.pMissed} of ${r.pPads} pad(s) at ${th.capLoFt}–${th.capFt} ft <span style="color:#888">(${r.pNeed90 == null ? 'even all of them do not reach' : `the ${r.pNeed90} largest capture`} 90 % of the pads · ${r.pOne} serve one pad · ${r.pIslands} island(s) · ${tpInt(r.pAcres)} ac covered)</span></div>`);
+            h.push(`<div style="color:#7adfe6;margin-top:4px">By pad height — ${r.pNeed} FFZ(s) put ${r.pPads - r.pMissed} of ${r.pPads} pad(s) at ${th.capLoFt}–${th.capFt} ft <span style="color:#888">(${r.pNeed90 == null ? 'even all of them do not reach' : `the ${r.pNeed90} largest capture`} 90 % of the pads · ${r.pOne} serve one pad · ${r.pIslands} island(s) · ${r.pNfz || 0} NFZ spot(s), ${r.pNfzAc || 0} ac · ${r.pHoles || 0} area(s) too big for an NFZ · ${tpInt(r.pAcres)} ac covered)</span></div>`);
             if (r.pRegions && r.pRegions.length) {
                 h.push('<table style="border-collapse:collapse;font-size:11px">');
                 r.pRegions.forEach(g => h.push(`<tr><td style="padding:2px 8px 2px 0;color:#ddd">${escapeHtml(g.name)}</td><td style="padding:2px 8px 2px 0;text-align:right">${g.pads} pad(s)</td><td style="padding:2px 8px 2px 0;text-align:right">${escapeHtml(g.acres.toLocaleString())} ac</td><td style="padding:2px 8px 2px 0">ground ${tpInt(g.lo)}–${tpInt(g.hi)} ft</td><td style="padding:2px 8px 2px 0">${tpInt(g.floor)}–${tpInt(g.ceil)} ft MSL <span style="color:${g.band < th.bandFt ? '#ffa030' : '#888'}">(${g.band} ft tall)</span>${g.island ? ` · <span style="color:#ffa030">island inside ${escapeHtml(g.island)}</span>` : ''}</td><td><span data-tp-fly="${g.lat},${g.lng}" style="cursor:pointer;color:#7adfe6">🎯</span></td></tr>`));
@@ -10273,7 +10338,8 @@
         h.push('<div style="padding:4px 10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;">'
             + `<label>fly ${num('minAglFt', 46, 0, 5, 'Lowest height above ground the drone may fly. Unshielded: 100 ft preferred, 80 ft is the hard floor.')}–${num('maxAglFt', 46, 1, 5, 'Highest height above ground the drone may fly. Unshielded: 200 ft.')} ft above ground</label>`
             + `<label>capture ${num('capLoFt', 46, 50, 5, 'Lowest acceptable height over a pad (capture window, goal 100 ft)')}–${num('capFt', 46, 100, 5, 'Highest acceptable height over a pad. In the ground-step layout a pad where the FFZ floor sits higher than this is counted as “too high”.')} ft over a pad</label>`
-            + `<label>never under ${num('hardFt', 46, 30, 5, 'Pad-height layout only: the lowest an FFZ floor may sit over ANY ground inside it (the hard floor). Ground higher than that is left out of the FFZ.')} ft over any ground</label>`
+            + `<label>never under ${num('nearFt', 46, 30, 5, 'Pad-height layout only: the closest an FFZ floor may come to ANY ground inside it. Ground higher than that is too high for the FFZ: a small high spot fully inside it becomes an NFZ, anything else is left out of its shape.')} ft over any ground</label>`
+            + `<label>NFZ up to ${num('nfzAc', 46, 0, 1, 'Pad-height layout: a spot of too-high (or too-low) ground fully inside one FFZ becomes an NFZ when it is this size or smaller. Larger ones are left out of the FFZ. 0 = no NFZs. The ground-step layout uses the same size.')} ac</label>`
             + `<label>shortest FFZ ${num('bandFt', 46, TP_MIN_BAND_FT, 5, `How tall an FFZ must be at least, floor to ceiling. Lower = fewer, larger FFZs. Never below ${TP_MIN_BAND_FT} ft.`)} ft tall</label>`
             + `<span style="color:#888" title="highest height − lowest height − shortest FFZ. This is the “max ground difference in one FFZ” box of the Site Setup Tools Profiler.">→ ground may change <b style="color:#ddd">${c.maxAglFt - c.minAglFt - c.bandFt} ft</b> inside one FFZ</span>`
             + `<label>area <select data-tp-opt="maskMode" style="${inCss}" title="What ground counts. Site outline = convex hull of every FFZ, flight path, asset, base and safe zone, plus the margin." ${dis}>${TP_MASKS.map(o => `<option value="${o[0]}" ${c.maskMode === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`
@@ -10294,13 +10360,13 @@
             + '</div>');
         if (!tpRes) { h.push('<div style="padding:8px 10px;color:#888">Not run yet. For each site it reads the live setup and one USGS elevation picture of the site, then works out how many fixed-altitude FFZs the ground would need and how that layout would fly (FFZ changes per trip from the base, islands, way round NFZ spots). A few seconds per site. Read-only.</div>'); return h.join(''); }
         const v = tpView(); const t = v.tot; const th = tpRes.th;
-        const changed = !running && (th.bandFt !== c.bandFt || th.capFt !== c.capFt || th.capLoFt !== c.capLoFt || th.hardFt !== c.hardFt || th.minAglFt !== c.minAglFt || th.maxAglFt !== c.maxAglFt || th.cellFt !== c.cellFt || th.marginFt !== c.marginFt || th.maskMode !== c.maskMode);
+        const changed = !running && (th.bandFt !== c.bandFt || th.capFt !== c.capFt || th.capLoFt !== c.capLoFt || th.hardFt !== c.nearFt || th.nfzMaxAc !== c.nfzAc || th.minAglFt !== c.minAglFt || th.maxAglFt !== c.maxAglFt || th.cellFt !== c.cellFt || th.marginFt !== c.marginFt || th.maskMode !== c.maskMode);
         h.push(`<div style="padding:4px 10px;color:#aaa;border-bottom:1px solid #222834;">${running ? `Running — ${tpRes.done}/${tpRes.total}` : `Ran ${new Date(tpRes.at).toLocaleString()} · ${escapeHtml(tpRes.scope)}${tpRes.aborted ? ' · <span style="color:#ff5252">STOPPED EARLY</span>' : ''}`}`
             + ` → <b style="color:#ddd">${t.sites}</b> site(s) · <b style="color:#ddd">${tpInt(t.need)}</b> FFZ(s) needed in all <span style="color:#888">(${tpInt(t.need95)} cover 95 % of each site)</span> · <b style="color:${t.padsOver ? '#ff5252' : '#5fff5f'}">${tpInt(t.padsOver)}</b> of ${tpInt(t.pads)} pad(s) over ${th.capFt} ft · <b style="color:#7adfe6">by pad height: ${tpInt(t.pNeed)} FFZ(s)</b> <span style="color:#888">(${tpInt(t.pNeed90)} capture 90 % of each site's pads, ${tpInt(t.pMissed)} pad(s) not captured)</span> · ${tpInt(t.nfz)} NFZ candidate(s)`
             + ` · today: <span style="color:${t.overFit ? '#ff5252' : '#888'}">${t.overFit} FFZ(s) no altitude fits</span> · <span style="color:${t.overD ? '#ffd23f' : '#888'}">${t.overD} over ${th.deltaFt} ft</span>`
             + (t.failed.length ? ` · <span style="color:#ffa030;cursor:help" title="${escapeHtml(t.failed.map(s => `${s.name}: ${s.err}`).join('\n'))}">${t.failed.length} site(s) failed</span>` : '')
             + (t.skipped.length ? ` · <span style="color:#888;cursor:help" title="${escapeHtml(t.skipped.map(s => `${s.name}: ${s.err}`).join('\n'))}">${t.skipped.length} with nothing to profile</span>` : '')
-            + `<div style="color:#888">Settings of this run: ${th.minAglFt}–${th.maxAglFt} ft above ground · capture ${th.capLoFt}–${th.capFt} ft over a pad · never under ${th.hardFt} ft over any ground · shortest FFZ ${th.bandFt} ft, so ground change per FFZ ${th.deltaFt} ft · elevation: ${t.saved} of ${t.sites} site(s) from the saved copy · cell ${th.cellFt} ft · ${escapeHtml((TP_MASKS.find(m => m[0] === th.maskMode) || [0, th.maskMode])[1])} + ${th.marginFt} ft${changed ? ' · <span style="color:#ffa030">settings changed since — run again</span>' : ''}</div>`
+            + `<div style="color:#888">Settings of this run: ${th.minAglFt}–${th.maxAglFt} ft above ground · capture ${th.capLoFt}–${th.capFt} ft over a pad · never under ${th.hardFt} ft over any ground · NFZ spots up to ${th.nfzMaxAc} ac · shortest FFZ ${th.bandFt} ft, so ground change per FFZ ${th.deltaFt} ft · elevation: ${t.saved} of ${t.sites} site(s) from the saved copy · cell ${th.cellFt} ft · ${escapeHtml((TP_MASKS.find(m => m[0] === th.maskMode) || [0, th.maskMode])[1])} + ${th.marginFt} ft${changed ? ' · <span style="color:#ffa030">settings changed since — run again</span>' : ''}</div>`
             + '</div>');
         if (!v.rows.length) { h.push(`<div style="padding:8px 10px;color:#888">${tpRes.done ? 'No site could be profiled — hover the failed / nothing-to-profile counts above.' : 'waiting for the first site…'}</div>`); return h.join(''); }
         const thc = 'padding:3px 6px;text-align:left;color:#888;font-weight:normal;position:sticky;top:0;background:#141922;';
@@ -10323,7 +10389,7 @@
             const bad = r.noFit ? ` <span style="color:#ff5252" title="${r.noFit} needed FFZ(s) where no single altitude fits">⚠${r.noFit}</span>` : (r.thin ? ` <span style="color:#ffa030" title="${r.thin} needed FFZ(s) would be less than ${th.bandFt} ft tall">△${r.thin}</span>` : '');
             h.push(`<tr class="aim-ft-row" data-tp-open="${escapeHtml(String(x.sid))}" style="cursor:pointer" title="Click for the FFZ list">`
                 + `<td style="${td}">${open ? '▾' : '▸'} ${escapeHtml(r.name)}</td>`
-                + `<td style="${td}${R}font-weight:bold;color:#7adfe6" title="${r.pNeed != null ? `${r.pPads - r.pMissed} of ${r.pPads} pad(s) captured · ${r.pOne} FFZ(s) serve one pad · ${r.pIslands} island(s) · ${r.pChg != null ? `${r.pChg} FFZ change(s) per trip` : 'trips not scored'} · ${tpInt(r.pAcres)} ac covered` : escapeHtml(r.pNote || 'run again')}">${r.pNeed != null ? `${r.pNeed90 == null ? '—' : r.pNeed90}<span style="color:#888;font-weight:normal"> / ${r.pNeed}</span>` : '<span style="color:#555">—</span>'}</td>`
+                + `<td style="${td}${R}font-weight:bold;color:#7adfe6" title="${r.pNeed != null ? `${r.pPads - r.pMissed} of ${r.pPads} pad(s) captured · ${r.pOne} FFZ(s) serve one pad · ${r.pIslands} island(s) · ${r.pNfz || 0} NFZ spot(s) · ${r.pChg != null ? `${r.pChg} FFZ change(s) per trip` : 'trips not scored'} · ${tpInt(r.pAcres)} ac covered` : escapeHtml(r.pNote || 'run again')}">${r.pNeed != null ? `${r.pNeed90 == null ? '—' : r.pNeed90}<span style="color:#888;font-weight:normal"> / ${r.pNeed}</span>` : '<span style="color:#555">—</span>'}</td>`
                 + `<td style="${td}${R}">${tpInt(r.acres)}</td>`
                 + `<td style="${td}${R}" title="${tpInt(r.loFt)}–${tpInt(r.hiFt)} ft MSL">${tpInt(r.relief)}</td>`
                 + `<td style="${td}${R}font-weight:bold;color:${tpNeedColor(r.need95)}">${r.need}${bad}</td>`
