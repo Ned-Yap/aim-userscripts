@@ -1,3 +1,9 @@
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.28 (latest only) — ⛰ Terrain Profile: vertex columns, layer styles, full speed in a background tab
+
+- **Vertex counts where you look first.** The Built site **List** now has four columns per site (FFZ, flight path, NFZ and all vertices) with a fleet total line above it, and each site's summary has the same four as tiles. The sort menu can sort by each.
+- **Layer styles in the report.** A "Layer styles" control sets colour, size and see-through for every infrastructure layer. KML layers start as they look in Fleet Tools; distribution power lines are yellow and transmission red.
+- **Fix: a profile run crawled while you worked in another tab** (feature #354). The calculation paused itself with a browser timer, and Chrome holds timers in a background tab back to one per second, then one per minute after five minutes. It now pauses with a message that Chrome does not hold back. Downloads from USGS and GitHub can still be a little slower in a background tab.
+
 ## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.27 (latest only) — ⛰ Terrain Profile: power lines and KML layers per site
 
 - **Infrastructure per site in the 🗺 Map report** (feature #354). Each site's map now shows the site's power lines (distribution and transmission, from the per-site files Map Styler uses) and the KML layers that are **switched ON in the 📎 KML section when you make the report**, such as risers, water lines and pipelines, in their current colours. Each layer has its own checkbox in the report. Switch a layer off in Fleet Tools to leave it out; no new run is needed.
