@@ -1,3 +1,9 @@
+## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.19 (latest only) — ⛰ Terrain Profile: saved elevation + List view in the report
+
+- **Elevation is kept on this computer.** After a site's first download, a re-run with other settings (fly heights, shortest FFZ) skips the download. A site is downloaded again only when its outline, the margin or the cell size changed. The summary line says how many sites came from the saved copy. **↻ fresh elevation** makes the next run download everything again (feature #354).
+- **🗺 Map report opens on a List view.** One bar per site: blue = the FFZs that cover 95 % of the site, orange = the small extra ones, total at the end, then changes per trip, islands, NFZ spots, extra distance, relief and FFZs today. Click a row to open that site's map. **List / Map** buttons switch back. The sort applies to both views.
+- The map pictures for the report are still kept only until the page is reloaded, but the re-run that rebuilds them no longer downloads elevation.
+
 ## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.18 (latest only) — ⛰ Terrain Profile: how the layout would fly + 🗺 Map report
 
 - **The profile now scores how a large-FFZ layout would fly, not only how many FFZs it needs** (feature #354).
