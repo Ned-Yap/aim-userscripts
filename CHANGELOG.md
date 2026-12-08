@@ -1,3 +1,12 @@
+## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.21 (latest only) — ⛰ Terrain Profile: pad-height layout
+
+- **New layout: the fewest FFZs that put the most pads at capture height** (feature #354). The ground-step layout gave few FFZs but left most pads too far below the FFZ floor. This one starts from the pads.
+- **How it works.** Pads are grouped by their own ground height in steps as tall as the capture window (90–110 ft, so 20 ft). Each group spreads out from its pads over the ground it is allowed on. Every connected patch is one FFZ, with its floor 110 ft above its lowest pad. Ground that would be closer than the hard floor (80 ft) to that FFZ floor is left out.
+- **New settings:** capture 90–110 ft over a pad, and never under 80 ft over any ground.
+- **New column "by pad height":** FFZs that capture 90 % of the pads / FFZs for every pad. Hover for pads captured, one-pad FFZs, islands and changes per trip. It is the default sort. The row detail lists the FFZs with their pads, ground range and altitudes. The CSV and Sheets copy carry all of it.
+- **🗺 Map report:** a Layout switch, By pad height / By ground steps, for both the list and the map. Pads no FFZ captures are red.
+- It is a buildable layout, not a proven minimum: a different grouping could sometimes save an FFZ.
+
 ## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.20 (latest only) — ⛰ Terrain Profile: capture height at every pad
 
 - **New measurement: can the drone get down to capture height at each pad?** An FFZ has one fixed floor, 100 ft above the highest ground inside it. A pad on lower ground in the same FFZ is further below that floor. For every pad the tool now works out the lowest height the drone can reach there (feature #354).
