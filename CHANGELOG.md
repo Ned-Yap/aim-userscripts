@@ -1,3 +1,13 @@
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.25 (latest only) — ⛰ Terrain Profile: Built site fixes from the first fleet run
+
+- **Flight paths are only drawn where they are clear** (feature #354). A flight path is dropped, and another spot tried, when it would pass over any FFZ, over or within 15 ft of an asset, across another flight path, or meet an FFZ edge at under 15°. On the first fleet run 45 passed over an FFZ and 23 over an asset.
+- **Three-way flight paths only at real meeting points.** A thin FFZ lying between two others no longer counts as three FFZs meeting, and two three-ways are never closer than the "way across within" distance.
+- **Pads fully inside their FFZ.** Neighbouring pads are now joined into one group closest-in-height first, for as long as the group still fits the 90–110 ft capture window, so a row of pads is only cut where the height really jumps. The one-cell FFZ that could appear on a pad is gone. A pad that must sit next to a pad of another FFZ (their heights differ too much to share one) stays whole inside its FFZ; only its 15 ft margin and the 30 ft gap give way there, and it is flagged.
+- **Neighbouring pads may share an FFZ up to 25 ft apart in height** (new setting "neighbours share an FFZ up to … ft apart", was fixed at the 20 ft capture window). In such an FFZ the highest pad is still at 90 ft and the lowest is captured from up to 115 ft; those pads are counted and named in the report.
+- **Little steps in FFZ outlines are cut flat** when that keeps every pad's 15 ft. The outline-to-pad distance is now measured exactly.
+- **FFZs that share no altitude:** the flight path between them spans from the top of the lower FFZ to the bottom of the higher one and the drone climbs inside it. It is only flagged when the ground under it leaves no room for that.
+- The "pads outside an FFZ" count now uses the real rule (whole pad inside, outline at least 15 ft away).
+
 ## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.24 (latest only) — ⛰ Terrain Profile: "Built site" tab in the map report
 
 - **New tab in the 🗺 Map report: Built site** (feature #354). It shows an approximation of each site as it would be drawn in Site Setup, made from the pad-height layout:
