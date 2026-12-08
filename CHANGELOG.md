@@ -1,3 +1,10 @@
+## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.20 (latest only) — ⛰ Terrain Profile: capture height at every pad
+
+- **New measurement: can the drone get down to capture height at each pad?** An FFZ has one fixed floor, 100 ft above the highest ground inside it. A pad on lower ground in the same FFZ is further below that floor. For every pad the tool now works out the lowest height the drone can reach there (feature #354).
+- **New setting:** capture at most 110 ft over a pad (the capture window is 90–110 ft, goal 100).
+- **New column "pads too high":** how many pads (not empty) are over that limit, out of how many were measured. Hover for the worst and the average pad. It is also a sort, and in the CSV and Sheets copy.
+- **🗺 Map report:** pads over the limit are red on the map, hover a pad for its lowest reachable height. The List view has "Pads too high" and "Worst pad ft", and it is the report's default sort.
+
 ## 2026-12-07 — 🌐 AIM Fleet Tools latest v1.19 (latest only) — ⛰ Terrain Profile: saved elevation + List view in the report
 
 - **Elevation is kept on this computer.** After a site's first download, a re-run with other settings (fly heights, shortest FFZ) skips the download. A site is downloaded again only when its outline, the margin or the cell size changed. The summary line says how many sites came from the saved copy. **↻ fresh elevation** makes the next run download everything again (feature #354).
