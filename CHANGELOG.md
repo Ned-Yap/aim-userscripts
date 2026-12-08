@@ -1,3 +1,9 @@
+## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.29 (latest only) — ⛰ Terrain Profile: honest reach numbers for infrastructure
+
+- **Fix: the "within 200 ft" percentage did not match the map** (feature #354). The report drew everything of a layer on the site's map but only counted the part inside the site outline, so a pipeline running off toward the edge was drawn and not counted. Now everything on the map is counted.
+- The table splits each layer into **inside an FFZ**, **within 200 ft**, and **not reached**, and the not-reached parts are marked on the map with white dashes (points get a white ring), so the number can be checked by eye.
+- **Every KML layer that is switched on is listed on every site.** A layer with nothing on a site says "none on this site's map" instead of disappearing, so it no longer looks as if only the power lines were read.
+
 ## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.28 (latest only) — ⛰ Terrain Profile: vertex columns, layer styles, full speed in a background tab
 
 - **Vertex counts where you look first.** The Built site **List** now has four columns per site (FFZ, flight path, NFZ and all vertices) with a fleet total line above it, and each site's summary has the same four as tiles. The sort menu can sort by each.
