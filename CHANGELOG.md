@@ -1,3 +1,10 @@
+## 2026-12-09 — ⭐ PROD: 🎨 AIM Map Styler v34.160 — Asset Styles: colour by a data field, and focus on the mission's group
+
+- **Now in the main Map Styler** (feature #357), confirmed on a live site. Only this feature was brought over; everything else in the dev version stays there.
+- **Rules can match a value in the asset's own data.** Each rule in 🎨 Asset Styles has a new **Data field = value** line, for sites where every asset carries a group number. Leave the value empty to match any asset that has the field.
+- **🪄 Rules from field** adds one coloured rule per value of the field you pick. Pressing it again later only adds the new values. Nothing is saved until 💾 Save.
+- **🎯 Focus.** Pick the grouping field once per preset. In Mission Bank, when the open mission's name contains one of that field's values, those assets keep their colour and are filled; the others are dimmed or hidden. The **Now** menu picks a group by hand, also on Site Setup.
+
 ## 2026-12-09 — 🎨 AIM Map Styler latest v34.181 (latest only) — Asset Styles: colour by a data field, and focus on the mission's group
 
 - **Rules can match a value in the asset's own data** (feature #357). Each rule in 🎨 Asset Styles has a new **Data field = value** line, for sites where every asset carries a group number (a line or circuit number, for example). Leave the value empty to match any asset that has the field.
