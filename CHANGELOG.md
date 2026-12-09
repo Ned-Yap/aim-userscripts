@@ -1,3 +1,10 @@
+## 2026-12-09 — 🎨 AIM Map Styler latest v34.181 (latest only) — Asset Styles: colour by a data field, and focus on the mission's group
+
+- **Rules can match a value in the asset's own data** (feature #357). Each rule in 🎨 Asset Styles has a new **Data field = value** line, for sites where every asset carries a group number (a line or circuit number, for example). Leave the value empty to match any asset that has the field.
+- **🪄 Rules from field** adds one coloured rule per value of the field you pick, in one click. Values that already have a rule are skipped, so pressing it again later only adds the new ones. On the built-in preset it makes an editable copy for the site first. Nothing is saved until 💾 Save.
+- **🎯 Focus.** Pick the grouping field once per preset. In Mission Bank, when the open mission's name contains one of that field's values, those assets keep their colour and are filled; all other assets are dimmed (or hidden, your choice). The **Now** menu picks a group by hand, which also works on Site Setup.
+- Not yet tested on a live site.
+
 ## 2026-12-08 — 🌐 AIM Fleet Tools latest v1.30 (latest only) — ⛰ Terrain Profile: infrastructure summary fits the panel
 
 - **Fix: the infrastructure table was cut off on the right** (feature #354), hiding the "reached" percentages. Each layer is now its own block: name with the reached percentage, amount on the map and today's percentage, a bar, and the split into inside an FFZ / within 200 ft / not reached.

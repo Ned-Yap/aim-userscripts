@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Map Styler
 // @namespace    http://tampermonkey.net/
-// @version      34.180
+// @version      34.181
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_SS_Outlines_Tampermonkey.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_SS_Outlines_Tampermonkey.user.js
 // @description  Adds buffers/outlines to map lines and enforces line thicknesses. Toggle with Shift+O. Loads per-site shielding KMLs from a private GitHub repo.
@@ -69,7 +69,7 @@
     // referenced from init must be declared at top of IIFE.
     // Bump this whenever the @version header changes — it's what the
     // control panel displays so you can verify which version is loaded.
-    const SCRIPT_VERSION = '34.180';
+    const SCRIPT_VERSION = '34.181';
 
     console.log(`${TAG} 🎨 Initializing v${SCRIPT_VERSION}...`);
 
@@ -1259,6 +1259,9 @@
         const covOn = !!(toggleState['asset.show'] && toggleState['asset.coverage']) && !/\/past-mission\//.test(String((() => { try { return window.top.location.hash; } catch (e) { return location.hash; } })() || ''));
         // Coverage needs the asset polygons too, even when custom styles are off.
         const assetDataWanted = !!toggleState['asset.show'];
+        // v34.181 (#357): the group in focus (preset focus field + the open
+        // mission's name, or a manual pick). null = no focus → rules as-is.
+        const focusNow = assetByStateOn ? assetFocusActive() : null;
         if (assetDataWanted) {
             const sid = getCurrentSiteID();
             const needFetch = sid && (assetStateData.siteID !== sid
@@ -1288,6 +1291,10 @@
                         const r = assetRuleFor(a);
                         const rid = r ? r.id : '__fallback';
                         if (p.getAttribute('data-aim-asset-rule') !== rid) p.setAttribute('data-aim-asset-rule', rid);
+                        // v34.181 (#357): focus flag — '1' = carries the focused
+                        // field value, '0' = another group; absent = no focus.
+                        const fTag = focusNow ? (assetInFocus(a, focusNow) ? '1' : '0') : '';
+                        if ((p.getAttribute('data-aim-asset-focus') || '') !== fTag) { if (fTag) p.setAttribute('data-aim-asset-focus', fTag); else p.removeAttribute('data-aim-asset-focus'); }
                         // v34.166 (#292): coverage tag "P1:ok:0" → consumed by the per-line styling below.
                         const cv = covOn ? covFor(a.id) : null;
                         const ct = cv ? `${cv.p || ''}:${cv.s || ''}:${cv.planned ? 1 : 0}` : '';
@@ -1366,14 +1373,18 @@
             // on. When null, assets fall back to the uniform asset.* settings.
             const assetRuleInfo = (assetByStateOn && isWhiteAsset)
                 ? assetRuleInfoFromTag(line.getAttribute('data-aim-asset-rule')) : null;
-            const assetStyle = assetRuleInfo ? assetRuleInfo.style : null;
+            const focusTag = (focusNow && assetRuleInfo) ? (line.getAttribute('data-aim-asset-focus') || '') : '';
+            const assetStyle = assetRuleInfo
+                ? (focusTag ? assetFocusStyle(line.getAttribute('data-aim-asset-rule'), assetRuleInfo.style, focusTag === '1', focusNow) : assetRuleInfo.style)
+                : null;
 
             // --- Asset hide filter (rule "show on map" unchecked) ---
             // display is always reset to '' when not hiding — including when
             // custom styles or the whole Assets category are off — so nothing
             // stays stuck hidden.
             if (isWhiteAsset) {
-                const hide = !!(toggleState['asset.show'] && assetRuleInfo && assetRuleInfo.show === false);
+                const hide = !!(toggleState['asset.show'] && assetRuleInfo
+                    && (assetRuleInfo.show === false || (focusTag === '0' && focusNow.others === 'hide')));
                 line.style.display = hide ? 'none' : '';
                 if (hide) return; // skip styling + buffer creation for hidden assets
             }
@@ -1560,6 +1571,8 @@
                 // buffer reads as the same category at a glance.
                 bufferStroke = assetStyle ? (assetStyle.color || '#ffffff') : (toggleState['asset.color'] || '#ffffff');
                 bufferOpacity = readOpacity('asset.opacity', 0.4);
+                // v34.181 (#357): an asset dimmed by focus gets a dimmed halo too.
+                if (focusTag === '0' && assetStyle) bufferOpacity = bufferOpacity * assetStyle.lineOpacity;
                 finalBufferWidth = ftToUnits(Number(toggleState['asset.distance']) || 15);
             } else if (isNfz) {
                 bufferStroke = toggleState['nfz.color'] || '#ff5555';
@@ -4781,6 +4794,7 @@
     let siteNameCache = { sid: null, name: '', loading: false };
     let _aspRepaintTimer = null;
     let _aspCountsTimer = null;
+    let aspAutoField = '';          // 🪄 field picker — survives panel re-renders
 
     function assetDeepCopy(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -4898,6 +4912,13 @@
             if (m.state && String(poly.state || '').toLowerCase() !== String(m.state).toLowerCase()) continue;
             if (m.equip && String(poly.equipName || '').toLowerCase().indexOf(String(m.equip).toLowerCase()) === -1) continue;
             if (m.name && String(poly.name || '').toLowerCase().indexOf(String(m.name).toLowerCase()) === -1) continue;
+            // v34.181 (#357): asset data field (custom.<field>) — exact,
+            // case-insensitive; an empty value = "has any value".
+            if (m.field) {
+                const fv = String((poly.fields && poly.fields[m.field]) || '').toLowerCase();
+                if (!fv) continue;
+                if (m.value && fv !== String(m.value).trim().toLowerCase()) continue;
+            }
             return r;
         }
         return null;
@@ -4921,6 +4942,296 @@
         }
         if (tag === '__fallback') return _assetRuleIndex.fallback;
         return _assetRuleIndex.map[tag] || null;
+    }
+
+    // ============================================================
+    // 🎯 ASSET DATA FIELDS + FOCUS (v34.181, feature #357)
+    // ============================================================
+    // Some clients carry a grouping value in the asset's `custom` data (a
+    // line / circuit / route number per structure). Three things use it:
+    //   1. a rule can match on  field = value  (see assetRuleFor);
+    //   2. 🪄 builds one coloured rule per value of a field in one click;
+    //   3. FOCUS — a preset names a focus field; when a mission is open in
+    //      Mission Bank and its NAME contains one of that field's values
+    //      (whole token: "<prefix>-408168-P3" → 408168), those assets keep
+    //      their rule style and get filled, every other asset is dimmed or
+    //      hidden. A manual pick in the editor does the same on Site Setup.
+    // Nothing here is client-specific: fields and values are discovered
+    // from the site's own /map_objects data.
+    const ASSET_FIELD_SKIP = { poi_type_str: 1, poi_id: 1 };   // Type rule covers the first; the second is unique per asset
+    const ASSET_FIELD_MAX_DISTINCT = 400;                       // more than this = not a grouping field
+    const ASSET_FOCUS_DEFAULTS = { field: '', others: 'dim', dim: 0.25, fill: true, fillOpacity: 0.45 };
+    let assetFocus = { value: '', source: '', missionName: '' };    // what is in focus right now
+    let assetFocusManual = '__auto';     // '__auto' = from the open mission · '' = none · else a value (session only)
+    let _assetMissionNames = { sid: null, map: {}, at: 0, loading: false };
+    let _assetFieldValCache = { polys: null, field: '', map: null };
+    let _assetFocusStyleCache = { key: '', map: new Map() };
+
+    // Scalar, non-empty custom.* values of an entity as trimmed strings.
+    function assetFieldsOf(e) {
+        const out = {};
+        const c = e && e.custom;
+        if (!c || typeof c !== 'object') return out;
+        Object.keys(c).forEach(k => {
+            if (ASSET_FIELD_SKIP[k]) return;
+            const v = c[k];
+            if (v == null || typeof v === 'object') return;
+            const str = String(v).trim();
+            if (str) out[k] = str;
+        });
+        return out;
+    }
+    // Map(lower-cased value → { value, count }) for one field on this site.
+    function assetFieldValues(field) {
+        const polys = assetStateData.polys || [];
+        if (_assetFieldValCache.polys === polys && _assetFieldValCache.field === field && _assetFieldValCache.map) return _assetFieldValCache.map;
+        const m = new Map();
+        if (field) {
+            polys.forEach(p => {
+                const v = p.fields && p.fields[field];
+                if (!v) return;
+                const k = v.toLowerCase();
+                const hit = m.get(k);
+                if (hit) hit.count++; else m.set(k, { value: v, count: 1 });
+            });
+        }
+        _assetFieldValCache = { polys, field, map: m };
+        return m;
+    }
+    // Fields worth grouping by: [{ key, distinct, assets }], fewest groups first.
+    function assetFieldList() {
+        const acc = {};
+        (assetStateData.polys || []).forEach(p => {
+            const f = p.fields || {};
+            Object.keys(f).forEach(k => {
+                const a = acc[k] || (acc[k] = { set: new Set(), assets: 0 });
+                a.set.add(f[k].toLowerCase()); a.assets++;
+            });
+        });
+        return Object.keys(acc)
+            .map(k => ({ key: k, distinct: acc[k].set.size, assets: acc[k].assets }))
+            .filter(f => f.distinct <= ASSET_FIELD_MAX_DISTINCT)
+            .sort((a, b) => a.key.localeCompare(b.key));
+    }
+    function assetFocusCfg(preset) {
+        const f = (preset && preset.focus) || {};
+        const num = (v, fb) => { const n = Number(v); return isNaN(n) ? fb : n; };
+        return {
+            field: String(f.field || ''),
+            others: f.others === 'hide' ? 'hide' : 'dim',
+            dim: Math.min(1, Math.max(0.05, num(f.dim, ASSET_FOCUS_DEFAULTS.dim))),
+            fill: f.fill !== false,
+            fillOpacity: Math.min(1, Math.max(0.05, num(f.fillOpacity, ASSET_FOCUS_DEFAULTS.fillOpacity))),
+        };
+    }
+    // The focus in effect for this paint, or null. { field, value(lower), others, dim, fill, fillOpacity }
+    function assetFocusActive() {
+        if (!assetFocus.value) return null;
+        const cfg = assetFocusCfg(assetActivePreset());
+        if (!cfg.field) return null;
+        cfg.value = assetFocus.value.toLowerCase();
+        return cfg;
+    }
+    function assetInFocus(poly, focus) {
+        return String((poly.fields && poly.fields[focus.field]) || '').toLowerCase() === focus.value;
+    }
+    // Rule style adjusted for focus: focused = filled, others = dimmed, no fill.
+    function assetFocusStyle(ruleTag, style, focused, focus) {
+        const key = `${assetRulesRev}|${focus.value}|${focus.dim}|${focus.fill}|${focus.fillOpacity}`;
+        if (_assetFocusStyleCache.key !== key) _assetFocusStyleCache = { key, map: new Map() };
+        const ck = `${ruleTag}|${focused ? 1 : 0}`;
+        let out = _assetFocusStyleCache.map.get(ck);
+        if (out) return out;
+        out = Object.assign({}, style);
+        if (focused) {
+            if (focus.fill) { out.fill = true; out.fillOpacity = Math.max(Number(style.fillOpacity) || 0, focus.fillOpacity); }
+        } else {
+            out.fill = false;
+            out.lineOpacity = Math.min(Number(style.lineOpacity) || 1, focus.dim);
+        }
+        _assetFocusStyleCache.map.set(ck, out);
+        return out;
+    }
+
+    // --- open mission name (Mission Bank) ---
+    function assetMissionIdFromHash() {
+        const m = (location.hash || '').match(/mission-bank\/(\d+)/);
+        return m ? m[1] : null;
+    }
+    function fetchAssetMissionNames(sid) {
+        _assetMissionNames.loading = true;
+        _assetMissionNames.at = Date.now();
+        fetch(`/available_app/?site_id=${encodeURIComponent(sid)}&type=1&only=id,name`, { credentials: 'include' })
+            .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+            .then(data => {
+                if (_assetMissionNames.sid !== sid) return;
+                const list = Array.isArray(data) ? data : ((data && (data.results || data.data)) || []);
+                const map = {};
+                list.forEach(a => { if (a && a.id != null) map[String(a.id)] = String(a.name || ''); });
+                _assetMissionNames = { sid, map, at: Date.now(), loading: false };
+                assetFocusTick(true);
+            })
+            .catch(err => {
+                if (_assetMissionNames.sid === sid) _assetMissionNames.loading = false;
+                console.warn(`${TAG} asset-focus: mission list fetch failed for site ${sid}:`, err);
+            });
+    }
+    // Names to test, best first: the saved name of the mission in the URL,
+    // then the text boxes of the Mission Bank side panel (covers a mission
+    // not saved yet / renamed since the list was read).
+    function assetMissionNameCandidates() {
+        const out = [];
+        if ((location.hash || '').indexOf('mission-bank') === -1) return out;
+        const sid = getCurrentSiteID();
+        const mid = assetMissionIdFromHash();
+        if (sid && mid) {
+            if (_assetMissionNames.sid !== sid) _assetMissionNames = { sid, map: {}, at: 0, loading: false };
+            const nm = _assetMissionNames.map[mid];
+            if (nm) out.push(nm);
+            // Unknown id = list not read yet, or a save minted a new id → re-read (at most every 8 s).
+            else if (!_assetMissionNames.loading && Date.now() - _assetMissionNames.at > 8000) fetchAssetMissionNames(sid);
+        }
+        try {
+            const inputs = document.querySelectorAll('.mission-bank input');
+            for (let i = 0, seen = 0; i < inputs.length && seen < 12; i++) {
+                const el = inputs[i];
+                const t = (el.getAttribute('type') || 'text').toLowerCase();
+                if (t !== 'text' && t !== 'search') continue;
+                if (el.closest('[id^="aim-"]')) continue;      // our own panels
+                seen++;
+                const v = String(el.value || '').trim();
+                if (v.length >= 2) out.push(v);
+            }
+        } catch (e) { console.warn(`${TAG} asset-focus: side-panel read failed:`, e); }
+        return out;
+    }
+    // A value of the focus field that appears as a whole token in the name.
+    // The longest hit wins so a short code never beats the real number.
+    function assetFocusValueFromName(name, values) {
+        let best = '';
+        String(name || '').split(/[^A-Za-z0-9]+/).forEach(tok => {
+            if (!tok) return;
+            const hit = values.get(tok.toLowerCase());
+            if (hit && hit.value.length > best.length) best = hit.value;
+        });
+        return best;
+    }
+    // Re-resolve the focus; repaint only when it changed. Runs once a second
+    // in the render frame (cheap: bails before any DOM read unless custom
+    // styles are on AND the preset names a focus field).
+    function assetFocusTick(force) {
+        if (!rendersInThisFrame()) return;
+        let next = { value: '', source: '', missionName: '' };
+        try {
+            if (toggleState['asset.show'] && toggleState['asset.by-state'] && assetStateData.polys.length) {
+                const cfg = assetFocusCfg(assetActivePreset());
+                if (cfg.field) {
+                    const values = assetFieldValues(cfg.field);
+                    if (assetFocusManual !== '__auto') {
+                        const hit = assetFocusManual ? values.get(assetFocusManual.toLowerCase()) : null;
+                        next = { value: hit ? hit.value : '', source: 'manual', missionName: '' };
+                    } else {
+                        const names = assetMissionNameCandidates();
+                        next.missionName = names[0] || '';
+                        for (let i = 0; i < names.length && !next.value; i++) {
+                            const v = assetFocusValueFromName(names[i], values);
+                            if (v) next = { value: v, source: 'mission', missionName: names[i] };
+                        }
+                    }
+                }
+            }
+        } catch (e) { console.warn(`${TAG} asset-focus: resolve failed:`, e); }
+        const changed = next.value !== assetFocus.value;
+        const statusChanged = changed || next.source !== assetFocus.source || next.missionName !== assetFocus.missionName;
+        assetFocus = next;
+        if (changed) {
+            console.log(`${TAG} asset-focus: ${next.value ? `"${next.value}" (${next.source}${next.missionName ? ` — ${next.missionName}` : ''})` : 'cleared'}`);
+            aspBump();
+            if (isActive) runUpdate();
+        }
+        if (statusChanged || force) aspFocusStatusRefresh();
+    }
+    function aspFocusStatusText() {
+        const cfg = assetFocusCfg(assetActivePreset());
+        if (!cfg.field) return 'Pick a field to switch focus on.';
+        if (assetFocus.value) {
+            const hit = assetFieldValues(cfg.field).get(assetFocus.value.toLowerCase());
+            const n = hit ? hit.count : 0;
+            return assetFocus.source === 'mission'
+                ? `In focus: ${assetFocus.value} · ${n}⌂ — from mission "${assetFocus.missionName}"`
+                : `In focus: ${assetFocus.value} · ${n}⌂ — picked by hand`;
+        }
+        if (assetFocusManual !== '__auto') return 'No focus (picked by hand).';
+        if ((location.hash || '').indexOf('mission-bank') === -1) return 'No focus — open a mission in Mission Bank, or pick a value.';
+        return assetFocus.missionName
+            ? `No focus — nothing in "${assetFocus.missionName}" is a ${cfg.field} value on this site.`
+            : 'No focus — no mission open.';
+    }
+    function aspFocusStatusRefresh() {
+        const el = document.querySelector(`#${ASP_PANEL_ID} [data-asp-focus-status]`);
+        if (el) el.textContent = aspFocusStatusText();
+    }
+
+    // Evenly spread, readable-on-imagery colours (golden-angle hue walk).
+    function assetAutoColor(i) {
+        const h = (i * 137.508 + 200) % 360, sat = 0.85, lig = (i % 2) ? 0.62 : 0.55;
+        const a = sat * Math.min(lig, 1 - lig);
+        const ch = (n) => {
+            const k = (n + h / 30) % 12;
+            const c = lig - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+            return Math.round(c * 255).toString(16).padStart(2, '0');
+        };
+        return `#${ch(0)}${ch(8)}${ch(4)}`;
+    }
+    // 🪄 One rule per value of a field, most assets first, added ABOVE the
+    // existing rules (first match wins). Values that already have a rule are
+    // left alone, so a re-run after new assets arrive only adds the new ones.
+    // On the read-only built-in preset it first makes an editable copy.
+    function aspAutoRulesFromField(field) {
+        if (!field) { showKMLToast('Pick a data field first.', 3000); return; }
+        const values = [...assetFieldValues(field).values()].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+        if (!values.length) { showKMLToast(`No asset on this site has a "${field}" value.`, 4000); return; }
+        let p = assetActivePreset();
+        const have = new Set((p.rules || []).filter(r => r && r.match && r.match.field === field && r.match.value)
+            .map(r => String(r.match.value).trim().toLowerCase()));
+        const todo = values.filter(v => !have.has(v.value.toLowerCase()));
+        if (!todo.length) { showKMLToast(`Every "${field}" value already has a rule (${values.length}).`, 4000); return; }
+        if (!confirm(`Add ${todo.length} colour rule${todo.length === 1 ? '' : 's'} — one per "${field}" value`
+            + (have.size ? ` (${have.size} already have one)` : '') + '?'
+            + (p.builtin ? '\n\nThe built-in preset is read-only, so this makes an editable copy for this site first.' : '')
+            + '\n\nNothing is saved until you press 💾 Save.')) return;
+        if (p.builtin) {
+            const np = assetDeepCopy(p);
+            np.id = `user-${Date.now().toString(36)}`;
+            np.name = `${siteNameCache.name || 'Site'} — by ${field}`;
+            np.builtin = false;
+            np.siteMatch = [];
+            assetStylesLoadStore().presets.push(np);
+            assetDraft = null;
+            aspApplyPresetChoice(np.id);   // pins this site + persists the (still unchanged) copy
+            p = assetActivePreset();
+        }
+        const draft = aspEnsureDraft();
+        if (!draft) { console.warn(`${TAG} asset-styles: auto rules — no editable preset`); showKMLToast('Could not make an editable preset.', 4000); return; }
+        draft.preset.rules = draft.preset.rules || [];
+        const stamp = Date.now().toString(36);
+        const fresh = todo.map((v, i) => {
+            const color = assetAutoColor(have.size + i);
+            return {
+                id: `f-${stamp}-${i}`, label: `${field} ${v.value}`, enabled: true, show: true,
+                match: { state: '', equip: '', name: '', field, value: v.value },
+                style: { color, width: 10, dashed: false, lineOpacity: 1, fill: false, fillColor: color, fillOpacity: 0.35 },
+            };
+        });
+        draft.preset.rules = fresh.concat(draft.preset.rules);
+        // First use: make this field the focus field so Mission Bank lights up.
+        draft.preset.focus = Object.assign({}, ASSET_FOCUS_DEFAULTS, draft.preset.focus || {});
+        if (!draft.preset.focus.field) draft.preset.focus.field = field;
+        console.log(`${TAG} asset-styles: auto rules — ${fresh.length} added for "${field}"`);
+        aspRepaint();
+        renderAssetStylesPanel();
+        assetFocusTick(true);
+        showKMLToast(`${fresh.length} rule${fresh.length === 1 ? '' : 's'} added — 💾 Save to keep them.`, 4500);
     }
 
     // --- 🎨 editor panel ---
@@ -4980,6 +5291,10 @@
         if (!panel) return;
         const dl = panel.querySelector('#asp-equip-list');
         if (dl) dl.innerHTML = aspDiscovered().equips.map(n => `<option value="${aspEsc(n)}">`).join('');
+        // v34.181: data fields / focus values come from the entity data too —
+        // rebuild the panel unless the user is typing in it right now.
+        const ae = document.activeElement;
+        if (!(ae && panel.contains(ae) && /^(INPUT|SELECT)$/.test(ae.tagName))) renderAssetStylesPanel();
         aspScheduleCounts();
     }
     function aspMarkUnsaved() {
@@ -5103,6 +5418,36 @@
             .concat(disc.states.map(st => `<option value="${aspEsc(st)}" ${String(sel || '').toLowerCase() === st.toLowerCase() ? 'selected' : ''}>${aspEsc(st)}</option>`))
             .join('');
 
+        const fieldList = assetFieldList();
+        const focusCfg = assetFocusCfg(p);
+        const focusVals = focusCfg.field ? [...assetFieldValues(focusCfg.field).values()].sort((a, b) => a.value.localeCompare(b.value, undefined, { numeric: true })) : [];
+        const fieldOpts = (sel, first) => [`<option value="">${first}</option>`]
+            .concat(fieldList.map(f => `<option value="${aspEsc(f.key)}" ${f.key === sel ? 'selected' : ''}>${aspEsc(f.key)} (${f.distinct})</option>`))
+            .concat(sel && !fieldList.some(f => f.key === sel) ? [`<option value="${aspEsc(sel)}" selected>${aspEsc(sel)} (not on this site)</option>`] : [])
+            .join('');
+        const focusHtml = `<div class="asp-rule" style="border-color:rgba(255,210,77,0.45);">`
+            + `<div class="asp-row"><strong style="color:#ffd24d;">🎯 Focus</strong>`
+            + `<span class="asp-muted" title="The asset data field that groups assets. A mission whose name contains one of its values puts that group in focus.">by field</span>`
+            + `<select data-asp-field="focus.field" ${dis}>${fieldOpts(focusCfg.field, '(off)')}</select>`
+            + `<span class="asp-muted">others</span>`
+            + `<select data-asp-field="focus.others" ${dis}><option value="dim" ${focusCfg.others === 'dim' ? 'selected' : ''}>dim</option><option value="hide" ${focusCfg.others === 'hide' ? 'selected' : ''}>hide</option></select>`
+            + `<input type="range" data-asp-field="focus.dim" value="${focusCfg.dim}" min="0.05" max="1" step="0.05" title="Line opacity of the other assets" ${dis}>`
+            + `<label title="Fill the assets in focus"><input type="checkbox" data-asp-field="focus.fill" ${focusCfg.fill ? 'checked' : ''} ${dis}>fill</label>`
+            + `<input type="range" data-asp-field="focus.fillOpacity" value="${focusCfg.fillOpacity}" min="0.05" max="1" step="0.05" title="Fill opacity of the assets in focus" ${dis}>`
+            + `</div>`
+            + `<div class="asp-row"><span class="asp-muted">Now</span>`
+            + `<select data-asp-focus-pick style="max-width:230px;" ${focusCfg.field ? '' : 'disabled'}>`
+            + `<option value="__auto" ${assetFocusManual === '__auto' ? 'selected' : ''}>Auto — from the open mission's name</option>`
+            + `<option value="" ${assetFocusManual === '' ? 'selected' : ''}>None — show all</option>`
+            + focusVals.map(v => `<option value="${aspEsc(v.value)}" ${assetFocusManual !== '__auto' && assetFocusManual.toLowerCase() === v.value.toLowerCase() ? 'selected' : ''}>${aspEsc(v.value)} (${v.count}⌂)</option>`).join('')
+            + `</select>`
+            + `<span class="asp-muted" data-asp-focus-status style="flex:1;min-width:140px;white-space:normal;">${aspEsc(aspFocusStatusText())}</span>`
+            + `</div></div>`;
+        const autoHtml = fieldList.length ? `<div class="asp-row" style="margin-bottom:8px;">`
+            + `<button data-asp-act="auto-rules" title="Add one coloured rule per value of the chosen field (values that already have a rule are skipped)">🪄 Rules from field</button>`
+            + `<select data-asp-auto-field style="flex:1;min-width:120px;max-width:260px;">${fieldOpts(aspAutoField || focusCfg.field, '(pick a data field)')}</select>`
+            + `<span class="asp-muted">one colour per value</span></div>` : '';
+
         const ruleHtml = (p.rules || []).map(r => {
             const m = r.match || {};
             return `<div class="asp-rule" data-asp-rule="${aspEsc(r.id)}">`
@@ -5120,6 +5465,12 @@
                 + `<span class="asp-muted">Type has</span><input type="text" data-asp-field="match.equip" value="${aspEsc(m.equip || '')}" list="asp-equip-list" style="width:100px;" ${dis}>`
                 + `<span class="asp-muted">Name has</span><input type="text" data-asp-field="match.name" value="${aspEsc(m.name || '')}" style="width:100px;" ${dis}>`
                 + `</div>`
+                + ((m.field || fieldList.length) ? `<div class="asp-row">`
+                + `<span class="asp-muted" title="Match on a value in the asset's own data (custom.<field>)">Data field</span>`
+                + `<input type="text" data-asp-field="match.field" value="${aspEsc(m.field || '')}" list="asp-field-list" placeholder="(none)" style="width:120px;" ${dis}>`
+                + `<span class="asp-muted">=</span>`
+                + `<input type="text" data-asp-field="match.value" value="${aspEsc(m.value || '')}" placeholder="any value" title="Exact value. Empty = any asset that has this field." style="width:100px;" ${dis}>`
+                + `</div>` : '')
                 + aspStyleRowHtml(r.style, dis)
                 + `</div>`;
         }).join('');
@@ -5138,6 +5489,9 @@
             + `</div>`
             + (isBuiltin ? `<div class="asp-muted" style="margin-bottom:8px;">★ Built-in preset (read-only) — ⧉ Duplicate it to customize, or ＋ for a fresh copy.</div>` : '')
             + `<datalist id="asp-equip-list">${disc.equips.map(n => `<option value="${aspEsc(n)}">`).join('')}</datalist>`
+            + `<datalist id="asp-field-list">${fieldList.map(f => `<option value="${aspEsc(f.key)}">`).join('')}</datalist>`
+            + focusHtml
+            + autoHtml
             + ruleHtml
             + `<div class="asp-row" style="margin-bottom:8px;"><button data-asp-act="rule-add" ${dis}>＋ Add rule</button>`
             + `<span class="asp-muted">Rules check top-down — first match styles the asset.</span></div>`
@@ -5165,6 +5519,13 @@
             aspSwitchPreset(el.value);
             return;
         }
+        if (el.hasAttribute && el.hasAttribute('data-asp-auto-field')) { aspAutoField = el.value; return; }
+        if (el.hasAttribute && el.hasAttribute('data-asp-focus-pick')) {
+            if (e.type !== 'change') return;
+            assetFocusManual = el.value;      // session-only view choice, not part of the preset
+            assetFocusTick(true);
+            return;
+        }
         const field = el.getAttribute && el.getAttribute('data-asp-field');
         if (!field) return;
         // Dedup: text/number/range fire both input+change — act on input only
@@ -5178,6 +5539,17 @@
         else value = el.value;
         if (field === 'preset.siteMatch') {
             draft.preset.siteMatch = String(value).split(',').map(s => s.trim()).filter(Boolean);
+        } else if (field.indexOf('focus.') === 0) {
+            draft.preset.focus = Object.assign({}, ASSET_FOCUS_DEFAULTS, draft.preset.focus || {});
+            draft.preset.focus[field.slice(6)] = value;
+            aspMarkUnsaved();
+            aspRepaint();
+            if (field === 'focus.field') {
+                assetFocusManual = '__auto';   // a hand pick belongs to the old field
+                assetFocusTick(true);
+                renderAssetStylesPanel();      // value list follows the field
+            }
+            return;
         } else {
             const host = el.closest('[data-asp-rule]');
             if (!host) return;
@@ -5240,13 +5612,18 @@
             aspApplyPresetChoice(ASSET_BUILTIN_PRESET_ID);
             return;
         }
+        if (act === 'auto-rules') {
+            const sel = panel && panel.querySelector('[data-asp-auto-field]');
+            aspAutoRulesFromField(sel ? sel.value : '');
+            return;
+        }
         if (act === 'rule-add') {
             const draft = aspEnsureDraft();
             if (!draft) return;
             draft.preset.rules = draft.preset.rules || [];
             draft.preset.rules.push({
                 id: `r-${Date.now().toString(36)}`, label: 'New rule', enabled: true, show: true,
-                match: { state: '', equip: '', name: '' },
+                match: { state: '', equip: '', name: '', field: '', value: '' },
                 style: { color: '#ffffff', width: 10, dashed: false, lineOpacity: 1, fill: false, fillColor: '#ffffff', fillOpacity: 0.25 },
             });
             aspRepaint();
@@ -5384,6 +5761,7 @@
                         state: classifyAssetState(e),
                         equip: eq.slug,
                         equipName: eq.name,
+                        fields: assetFieldsOf(e),
                         coords: pts,
                         cLat: sLat / pts.length,
                         cLng: sLng / pts.length,
@@ -5395,6 +5773,7 @@
                     return;
                 }
                 assetStateData = { siteID, polys, loading: false, failed: false };
+                assetFocusTick(true);
                 console.log(`${TAG} asset-state: loaded ${polys.length} asset polygons for site ${siteID}`);
                 // Fresh data → the 🎨 editor's match counts + state/type
                 // suggestion lists may have changed.
@@ -12369,6 +12748,8 @@
     // ourselves and re-fetch the appropriate KML and reload validator pins).
     let lastSiteID = getCurrentSiteID();
     let lastWasDataView = CONTEXT === 'TOP' && isDataViewRoute();
+    // v34.181 (#357): follow the open mission / preset focus field.
+    setInterval(() => assetFocusTick(false), 1000);
     window.addEventListener('hashchange', () => {
         const sid = getCurrentSiteID();
         // v34.121 — also react to route flips between Data View and other
