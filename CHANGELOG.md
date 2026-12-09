@@ -1,3 +1,7 @@
+## 2026-12-09 — 🎨 AIM Map Styler v34.161 (prod) / latest v34.182 — asset colours now show on Mission Bank
+
+- **Fix: custom asset colours were grey-white on the Mission Bank page** while the same rules worked on Site Setup (feature #357). The Mission Bank page forces its own colour on asset outlines; our colours, fills and halos now take priority there too. Nothing changes on Site Setup, and saved rules were never lost.
+
 ## 2026-12-09 — ⭐ PROD: 🎨 AIM Map Styler v34.160 — Asset Styles: colour by a data field, and focus on the mission's group
 
 - **Now in the main Map Styler** (feature #357), confirmed on a live site. Only this feature was brought over; everything else in the dev version stays there.

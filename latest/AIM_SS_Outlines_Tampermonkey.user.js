@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Map Styler
 // @namespace    http://tampermonkey.net/
-// @version      34.181
+// @version      34.182
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_SS_Outlines_Tampermonkey.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_SS_Outlines_Tampermonkey.user.js
 // @description  Adds buffers/outlines to map lines and enforces line thicknesses. Toggle with Shift+O. Loads per-site shielding KMLs from a private GitHub repo.
@@ -69,7 +69,7 @@
     // referenced from init must be declared at top of IIFE.
     // Bump this whenever the @version header changes — it's what the
     // control panel displays so you can verify which version is loaded.
-    const SCRIPT_VERSION = '34.181';
+    const SCRIPT_VERSION = '34.182';
 
     console.log(`${TAG} 🎨 Initializing v${SCRIPT_VERSION}...`);
 
@@ -1534,6 +1534,7 @@
                     line.style.fill = '';
                 }
             }
+            if (isWhiteAsset) assetForceImportant(line);
 
             // --- Compute buffer attrs for this line type ---
             // Computed even when want40 is false, because 65ft and shielding
@@ -1606,6 +1607,10 @@
                 buffer.style.stroke = '';
                 buffer.style.strokeOpacity = '';
                 if (bufferStroke) buffer.setAttribute('stroke', bufferStroke);
+                // v34.182: the Mission Bank page colours path.asset from its own
+                // stylesheet as !important — the halo copy keeps that class, so
+                // its colour has to be !important too.
+                if (isWhiteAsset && bufferStroke) buffer.style.setProperty('stroke', bufferStroke, 'important');
                 buffer.setAttribute('stroke-opacity', bufferOpacity);
                 buffer.setAttribute('stroke-width', String(finalBufferWidth));
                 if (line.parentNode) line.parentNode.insertBefore(buffer, line.parentNode.firstChild);
@@ -5719,6 +5724,21 @@
         aspBump(); if (isActive) runUpdate();
         renderAssetStylesPanel();
         showKMLToast(`Preset "${saved.name}" saved.`, 2500);
+    }
+
+    // v34.182: on the Mission Bank page the host stylesheet sets the stroke of
+    // path.asset as !important (drawn grey whatever we put inline) — found on
+    // a live site 2026-12-09: inline colour present, computed colour grey.
+    // Re-state every asset colour property we set inline as !important so it
+    // wins there too. Site Setup is unaffected (inline already won).
+    const ASSET_IMPORTANT_PROPS = ['stroke', 'stroke-opacity', 'stroke-dasharray', 'fill', 'fill-opacity'];
+    function assetForceImportant(el) {
+        const st = el.style;
+        for (let i = 0; i < ASSET_IMPORTANT_PROPS.length; i++) {
+            const prop = ASSET_IMPORTANT_PROPS[i];
+            const v = st.getPropertyValue(prop);
+            if (v && st.getPropertyPriority(prop) !== 'important') st.setProperty(prop, v, 'important');
+        }
     }
 
     // SVG dash pattern scaled to the line width so it reads at any thickness.
