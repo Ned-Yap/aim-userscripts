@@ -1,3 +1,10 @@
+## 2026-12-09 — 🌐 AIM Fleet Tools latest v1.31 (latest only) — 🔷 Coverage Export
+
+- **New section: 🔷 Coverage Export** (feature #358). Builds a file showing where the drone can go on each picked site, for loading into another system. Tick sites in 📦 Fleet Data, press ▶ Build, then ⬇ Download.
+- **One outline per site** merges every FFZ and flight path into a single shape. Flight paths are widened by a set number of feet on each side (50 by default) so they become part of the shape. **Individual zones** exports each FFZ and flight path as saved instead.
+- **GeoJSON or KML.** One file per site (a zip when more than one site) or one file holding every site.
+- The table shows FFZ and flight-path counts, pieces, area and point count per site, and says so when a site has nothing to export or could not be read. Read-only — nothing is written to any site. Not yet tested on a live site.
+
 ## 2026-12-09 — 🎨 AIM Map Styler v34.161 (prod) / latest v34.182 — asset colours now show on Mission Bank
 
 - **Fix: custom asset colours were grey-white on the Mission Bank page** while the same rules worked on Site Setup (feature #357). The Mission Bank page forces its own colour on asset outlines; our colours, fills and halos now take priority there too. Nothing changes on Site Setup, and saved rules were never lost.
