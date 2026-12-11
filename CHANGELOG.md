@@ -1,3 +1,12 @@
+## 2026-12-11 — 🗺️ AIM Site Setup Tools latest v4.515 (latest only) — Site Setup Analyzer: flat FFZ floors and ceilings on AGL sites
+
+- **Fix: on AGL sites the 3D KML drew FFZs and flight paths with tilted floors and ceilings** (feature #355). v4.514 asked Google Earth to place each corner above the ground under that corner, and Earth Web measures from its 3D surface (tree tops, overpasses), so every corner got a different height.
+  - AGL site: each FFZ, flight path and vertical buffer is now drawn flat, at base station ground elevation + the saved height. With more than one base station, the nearest one is used.
+  - Placemark details name the base station used and its ground elevation, and show heights as "above base" with MSL beside them. The KML header states the same.
+  - If the site has no base station, or its ground elevation cannot be fetched, the export falls back to the v4.514 behaviour and a warning toast says the shapes may tilt.
+  - MSL (mountain terrain) sites: no change.
+  - Assumption to confirm: AGL-site heights are measured from the base station ground.
+
 ## 2026-12-09 — 🌐 AIM Fleet Tools latest v1.31 (latest only) — 🔷 Coverage Export
 
 - **New section: 🔷 Coverage Export** (feature #358). Builds a file showing where the drone can go on each picked site, for loading into another system. Tick sites in 📦 Fleet Data, press ▶ Build, then ⬇ Download.

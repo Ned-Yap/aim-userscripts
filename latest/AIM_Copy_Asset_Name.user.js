@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.514
+// @version      4.515
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.514';
+    const SCRIPT_VERSION = '4.515';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -18702,8 +18702,10 @@
             }
         }
         const altRef = opts && opts.altRef;
-        if (minAltM != null) details.push(kmlStoredAltLine('Min Altitude', minAltM, groundM, altRef));
-        if (maxAltM != null) details.push(kmlStoredAltLine('Max Altitude', maxAltM, groundM, altRef));
+        const baseRef = kmlBaseRef(altRef, item.coords && item.coords[0]);
+        if (baseRef) details.push(`<b>Height reference:</b> base station ${xmlEscape(baseRef.name)} ground, ${(baseRef.groundM * KML_FT).toLocaleString('en-US', { maximumFractionDigits: 0 })} ft MSL`);
+        if (minAltM != null) details.push(kmlStoredAltLine('Min Altitude', minAltM, groundM, altRef, baseRef));
+        if (maxAltM != null) details.push(kmlStoredAltLine('Max Altitude', maxAltM, groundM, altRef, baseRef));
         if (item.is_unshielded) details.push('<b><font color="#ff6060">⚠ Unshielded</font></b>');
         parts.push(details.join('<br><br>'));
         return `<![CDATA[${parts.join('<br><br>')}]]>`;
@@ -18721,26 +18723,50 @@
         const aglPart = `<b><font color="#00008B">${aglFt.toLocaleString('en-US', { maximumFractionDigits: 0 })} ft</font></b> / ${aglM.toLocaleString('en-US', { maximumFractionDigits: 1 })} m AGL`;
         return `<b>${label} (AGL):</b> ${aglPart} | <b>(MSL):</b> ${mslPart}`;
     }
-    // One altitude line from a STORED value. What the stored number means
-    // depends on the site (see siteAltMode): MSL site = absolute MSL metres,
-    // AGL site = height above ground. On an AGL site the stored value IS
-    // the AGL figure and MSL is derived (ground + stored) — the old code
-    // treated every site as MSL, so AGL sites printed "90 ft MSL" and a
-    // negative AGL.
-    function kmlStoredAltLine(label, storedM, groundM, altRef) {
+    // ---- Altitude reference for the 3D export -------------------------
+    // `altRef` = { mode: 'msl' | 'agl' | 'unknown', bases: [{name,lat,lng,groundM}] }
+    // What a STORED FFZ / FP altitude means depends on the site (see
+    // siteAltMode): MSL site = absolute MSL metres; AGL site = a height.
+    // AGL-site heights are taken as measured from the BASE STATION ground
+    // (user, 2026-12-11: "pretty sure it's from the Base" — not confirmed
+    // with Percepto). So an AGL site is drawn FLAT, as absolute altitude =
+    // base ground + stored height.
+    //   v4.514 drew AGL sites `relativeToGround`. Google Earth resolves that
+    //   per CORNER — and Earth Web measures from its 3D surface (tree tops,
+    //   overpasses) — so floors and ceilings tilted. That mode is now only
+    //   the fallback when no base ground elevation is available.
+    // Nearest base to `pt` with a known ground elevation, or null.
+    function kmlBaseRef(altRef, pt) {
+        if (!altRef || altRef.mode !== 'agl' || !Array.isArray(altRef.bases) || altRef.bases.length === 0) return null;
+        if (!pt || typeof pt.lat !== 'number' || altRef.bases.length === 1) return altRef.bases[0];
+        let best = null, bestD = Infinity;
+        const k = Math.cos(pt.lat * Math.PI / 180);
+        altRef.bases.forEach(b => {
+            const dx = (b.lng - pt.lng) * k, dy = b.lat - pt.lat;
+            const d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = b; }
+        });
+        return best;
+    }
+    // → { am: KML altitudeMode, off: metres to add to a stored altitude }.
+    function kmlResolveAlt(altRef, pt) {
+        if (!altRef || altRef.mode !== 'agl') return { am: 'absolute', off: 0 };
+        const base = kmlBaseRef(altRef, pt);
+        if (base) return { am: 'absolute', off: base.groundM };
+        return { am: 'relativeToGround', off: 0 };
+    }
+    // One altitude line from a stored value. On an AGL site the stored value
+    // IS the height; MSL is derived from the base ground when known, else
+    // from the DEM ground under the entity.
+    function kmlStoredAltLine(label, storedM, groundM, altRef, baseRef) {
         const num = (m, unit) => `<b><font color="#00008B">${(m * KML_FT).toLocaleString('en-US', { maximumFractionDigits: 0 })} ft</font></b> / ${m.toLocaleString('en-US', { maximumFractionDigits: 1 })} m ${unit}`;
-        if (altRef === 'agl') {
-            if (groundM == null) return `<b>${label}:</b> ${num(storedM, 'AGL')}`;
-            return `<b>${label} (AGL):</b> ${num(storedM, 'AGL')} | <b>(MSL):</b> ${num(groundM + storedM, 'MSL')}`;
+        if (altRef && altRef.mode === 'agl') {
+            const refM = baseRef ? baseRef.groundM : groundM;
+            const unit = baseRef ? 'above base' : 'AGL';
+            if (refM == null) return `<b>${label}:</b> ${num(storedM, unit)}`;
+            return `<b>${label} (${baseRef ? 'above base' : 'AGL'}):</b> ${num(storedM, unit)} | <b>(MSL):</b> ${num(refM + storedM, 'MSL')}`;
         }
         return fmtAltLineKMLOptionalAgl(label, groundM != null ? (storedM - groundM) : null, storedM);
-    }
-    // KML altitudeMode for a stored FFZ / FP altitude. AGL site → heights
-    // above Google Earth's own terrain; MSL (mountain terrain) site →
-    // absolute. Emitting `absolute` for an AGL site puts a 90 ft floor at
-    // 90 ft above SEA LEVEL — underground, invisible with Terrain on.
-    function kmlStoredAltMode(altRef) {
-        return altRef === 'agl' ? 'relativeToGround' : 'absolute';
     }
     // FP arc description — per-segment ground elevation + altitudes.
     function kmlArcDescription(fp, arc, idx, opts) {
@@ -18755,11 +18781,13 @@
             details.push(`<b>Segment Length:</b> ${(arc.distance * KML_FT).toFixed(0)} ft / ${arc.distance.toFixed(1)} m`);
         }
         const altRef = opts && opts.altRef;
+        const baseRef = kmlBaseRef(altRef, arc.point_a);
+        if (baseRef) details.push(`<b>Height reference:</b> base station ${xmlEscape(baseRef.name)} ground, ${(baseRef.groundM * KML_FT).toLocaleString('en-US', { maximumFractionDigits: 0 })} ft MSL`);
         if (typeof arc.min_alt === 'number') {
-            details.push(kmlStoredAltLine('Min Altitude', arc.min_alt, groundM, altRef));
+            details.push(kmlStoredAltLine('Min Altitude', arc.min_alt, groundM, altRef, baseRef));
         }
         if (typeof arc.max_alt === 'number') {
-            details.push(kmlStoredAltLine('Max Altitude', arc.max_alt, groundM, altRef));
+            details.push(kmlStoredAltLine('Max Altitude', arc.max_alt, groundM, altRef, baseRef));
         }
         if (arc.wait_until_approved === true) {
             details.push('<b><font color="#ff9800">⚠ Approval Required</font></b>');
@@ -18796,9 +18824,10 @@
         if (mode === '3D') {
             const r = item.restrictions || {};
             if (r.minAlt == null) return ''; // Python skips FFZ without min_alt
-            const minA = r.minAlt;
-            const maxA = r.maxAlt != null ? r.maxAlt : minA + 37; // ~120 ft default span if missing
-            const am = kmlStoredAltMode(altRef);
+            const ra = kmlResolveAlt(altRef, item.coords[0]);
+            const am = ra.am;
+            const minA = r.minAlt + ra.off;
+            const maxA = (r.maxAlt != null ? r.maxAlt : r.minAlt + 37) + ra.off; // ~120 ft default span if missing
             const faces = [];
             // Bottom cap at min_alt
             faces.push(`<Polygon><altitudeMode>${am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, minA)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
@@ -18837,8 +18866,10 @@
         if (!arc || !arc.point_a || !arc.point_b) return '';
         const p1 = arc.point_a, p2 = arc.point_b;
         if (mode === '3D' && typeof arc.min_alt === 'number' && typeof arc.max_alt === 'number') {
-            const wall = `${p1.lng},${p1.lat},${arc.min_alt} ${p2.lng},${p2.lat},${arc.min_alt} ${p2.lng},${p2.lat},${arc.max_alt} ${p1.lng},${p1.lat},${arc.max_alt} ${p1.lng},${p1.lat},${arc.min_alt}`;
-            return `<MultiGeometry><Polygon><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${wall}</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>`;
+            const ra = kmlResolveAlt(altRef, p1);
+            const lo = arc.min_alt + ra.off, hi = arc.max_alt + ra.off;
+            const wall = `${p1.lng},${p1.lat},${lo} ${p2.lng},${p2.lat},${lo} ${p2.lng},${p2.lat},${hi} ${p1.lng},${p1.lat},${hi} ${p1.lng},${p1.lat},${lo}`;
+            return `<MultiGeometry><Polygon><altitudeMode>${ra.am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${wall}</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>`;
         }
         return `<LineString><altitudeMode>clampToGround</altitudeMode><coordinates>${kmlCoords([p1, p2], 0)}</coordinates></LineString>`;
     }
@@ -18856,20 +18887,22 @@
     // AGL would otherwise put the buffer below ground).
     function kmlVBufferAlt(minAltM, altRef) {
         const alt = minAltM - (KML_BUFFER_OFFSET_FT / KML_FT);
-        return altRef === 'agl' ? Math.max(0, alt) : alt;
+        return altRef && altRef.mode === 'agl' ? Math.max(0, alt) : alt;
     }
     function kmlVBufferZone(item, altRef) {
         if (!Array.isArray(item.coords) || item.coords.length < 3) return '';
         if (!item.restrictions || item.restrictions.minAlt == null) return '';
         const ring = closeRing(item.coords);
-        const alt = kmlVBufferAlt(item.restrictions.minAlt, altRef);
-        return `<Polygon><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, alt)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
+        const ra = kmlResolveAlt(altRef, item.coords[0]);
+        const alt = kmlVBufferAlt(item.restrictions.minAlt, altRef) + ra.off;
+        return `<Polygon><altitudeMode>${ra.am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, alt)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
     }
     // V-Buffer geometry for an FP segment — same line, offset below min_alt.
     function kmlVBufferArc(arc, altRef) {
         if (!arc || !arc.point_a || !arc.point_b || typeof arc.min_alt !== 'number') return '';
-        const alt = kmlVBufferAlt(arc.min_alt, altRef);
-        return `<LineString><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><coordinates>${kmlCoords([arc.point_a, arc.point_b], alt)}</coordinates></LineString>`;
+        const ra = kmlResolveAlt(altRef, arc.point_a);
+        const alt = kmlVBufferAlt(arc.min_alt, altRef) + ra.off;
+        return `<LineString><altitudeMode>${ra.am}</altitudeMode><coordinates>${kmlCoords([arc.point_a, arc.point_b], alt)}</coordinates></LineString>`;
     }
     // Asset style by health state, parsed from the subtype string
     // (e.g. "battery - empty", "v-well - unreachable") + the is_unshielded
@@ -18890,6 +18923,12 @@
         if (t === 'tower') return 's_mk_tower';
         if (t === 'hazard') return 's_mk_hazard';
         return 's_mk_general';
+    }
+    // Base stations (type 8) with a usable coordinate.
+    function kmlSiteBases(entities) {
+        return (entities || [])
+            .filter(e => e && e.type === 8 && Array.isArray(e.coords) && e.coords[0] && typeof e.coords[0].lat === 'number' && typeof e.coords[0].lng === 'number')
+            .map(e => ({ name: e.name || `Base ${e.id}`, lat: e.coords[0].lat, lng: e.coords[0].lng }));
     }
     // Main entry point — builds the entire KML string.
     function buildSiteKML(siteID, options) {
@@ -18925,7 +18964,14 @@
         // 'unknown'. Read from the cache siteAltMode() fills — the Analyzer
         // modal awaits it before any Copy / Download. 'unknown' falls back
         // to the old absolute output and says so in the document header.
-        const altRef = (siteAltModeCache[siteID] && siteAltModeCache[siteID].mode) || 'unknown';
+        const altRef = { mode: (siteAltModeCache[siteID] && siteAltModeCache[siteID].mode) || 'unknown', bases: [] };
+        // AGL site: heights are drawn flat above the base station's ground
+        // (DEM at the base point — the modal fetches it before exporting).
+        if (altRef.mode === 'agl') altRef.bases = kmlSiteBases(entities).map(b => Object.assign(b, { groundM: getElevationFromCache(b.lat, b.lng) })).filter(b => typeof b.groundM === 'number' && isFinite(b.groundM));
+        const altRefNote = altRef.mode === 'msl' ? 'MSL (mountain terrain) site — FFZ / flight path heights are absolute'
+            : altRef.mode === 'unknown' ? 'UNKNOWN (site config unreadable) — heights drawn as absolute MSL, wrong if this is an AGL site'
+            : altRef.bases.length > 0 ? `AGL site — FFZ / flight path heights drawn flat above base station ground (${altRef.bases.map(b => `${xmlEscape(b.name)}: ${(b.groundM * KML_FT).toFixed(0)} ft MSL`).join(', ')})`
+            : 'AGL site — no base station ground elevation available, so heights follow Google Earth ground at each corner (floors and ceilings may tilt)';
         const opts = { siteDatumM, altRef };
 
         // Bucket entities by type for folder construction
@@ -18945,7 +18991,7 @@
         xml.push('<?xml version="1.0" encoding="UTF-8"?>');
         xml.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
         xml.push(`<Document><name>${xmlEscape(siteName || `Site ${siteID}`)} (${mode})</name>`);
-        xml.push(`<description><![CDATA[Generated by AIM Site Setup Tools v${SCRIPT_VERSION} · ${new Date().toISOString().slice(0, 10)}<br>Site datum: ${(siteDatumM * KML_FT).toFixed(1)} ft / ${siteDatumM.toFixed(1)} m MSL<br>Altitude reference: ${altRef === 'agl' ? 'AGL site — FFZ / flight path heights are above ground' : altRef === 'msl' ? 'MSL (mountain terrain) site — FFZ / flight path heights are absolute' : 'UNKNOWN (site config unreadable) — heights drawn as absolute MSL, wrong if this is an AGL site'}]]></description>`);
+        xml.push(`<description><![CDATA[Generated by AIM Site Setup Tools v${SCRIPT_VERSION} · ${new Date().toISOString().slice(0, 10)}<br>Site datum: ${(siteDatumM * KML_FT).toFixed(1)} ft / ${siteDatumM.toFixed(1)} m MSL<br>Altitude reference: ${altRefNote}]]></description>`);
         xml.push(buildKmlStyles(mode));
 
         // Folder structure ports the Python tool's exact layout —
@@ -35207,6 +35253,22 @@
             if (m === 'unknown') {
                 delete siteAltModeCache[siteID]; // don't latch a failed read — retry next export
                 if (opts.mode === '3D') showToast('⚠ Could not read AGL/MSL site mode — 3D heights drawn as MSL (wrong on an AGL site)', 'rgba(255,170,60,0.6)');
+            }
+            if (m === 'agl') {
+                // AGL heights are drawn above the base station ground — make
+                // sure that elevation is in the cache before the (sync) build.
+                const bucket = mapObjectsBySite[siteID];
+                const bases = kmlSiteBases(bucket && bucket.entities);
+                let got = 0;
+                try {
+                    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
+                    const res = await Promise.all(bases.map(b => Promise.race([fetchElevation(b.lat, b.lng), timeout])));
+                    got = res.filter(v => typeof v === 'number' && isFinite(v)).length;
+                } catch (e) { console.warn(`${TAG} base ground elevation lookup failed for KML export:`, e); }
+                if (got === 0 && opts.mode === '3D') {
+                    console.warn(`${TAG} KML export: AGL site but no base station ground elevation (${bases.length} base station(s) found) — falling back to per-corner ground-relative heights`);
+                    showToast(bases.length === 0 ? '⚠ AGL site with no base station — 3D floors/ceilings may tilt in Google Earth' : '⚠ Could not get base ground elevation — 3D floors/ceilings may tilt in Google Earth', 'rgba(255,170,60,0.6)');
+                }
             }
             return m;
         };
