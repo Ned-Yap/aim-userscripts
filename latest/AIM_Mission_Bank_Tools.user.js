@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Mission Bank Tools
 // @namespace    http://tampermonkey.net/
-// @version      3.137
+// @version      3.138
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @description  Mission Bank Tools — SUM button opens an all-missions Summary panel with per-mission stats, sortable columns, drill-down detail view, CSV/TSV/JSON/HTML export. First feature: Mission Summary panel.
@@ -128,7 +128,7 @@
     } catch (e) {}
 
     const SCRIPT_ID = 'aim-mission-bank-tools';
-    const SCRIPT_VERSION = '3.137';
+    const SCRIPT_VERSION = '3.138';
 
     // v3.06: the server's REASON for a rejected mission save. Percepto's
     // saveApp throws a bare "HTTP 400" — the validation message in the
@@ -7084,6 +7084,67 @@ h1{color:#00e5ff;font-size:19px;margin:0 0 4px}h2{color:#00e5ff;font-size:14px;m
 ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(r => r.steps.some(x => x.cut)) ? 'no result recorded' : 'nothing ticked — not saved')) : ''; return `<h2>${esc(g.name)} <span class="res" style="color:#8b98a8">id ${esc(g.id)} · ${g.total} steps before</span>${res ? `<span class="res" style="color:${/^saved and verified|^nothing ticked/.test(res) ? '#5fff5f' : '#ff8a8a'}">${esc(res)}</span>` : ''}</h2>` + g.rows.map(line).join(''); }).join('')}
 </body></html>`;
     }
+    // v3.138 — 🧹 Steps panel: drag by the header, resize by the bottom-right grip.
+    // Position / size are remembered for the page session only (no storage write).
+    let srmGeom = null;   // { left, top, w?, h? } once the user moved or sized the panel
+    function srmClamp(p) {
+        if (!p.style.left || p.style.left === 'auto') return;   // still right-anchored — the browser keeps it on screen
+        const r = p.getBoundingClientRect();
+        const x = Math.min(Math.max(0, r.left), Math.max(0, window.innerWidth - Math.min(r.width, window.innerWidth)));
+        const y = Math.min(Math.max(0, r.top), Math.max(0, window.innerHeight - 40));
+        p.style.left = `${Math.round(x)}px`; p.style.top = `${Math.round(y)}px`;
+    }
+    function srmFloat(p, handle) {
+        const pin = () => { const r = p.getBoundingClientRect(); p.style.right = 'auto'; p.style.left = `${Math.round(r.left)}px`; p.style.top = `${Math.round(r.top)}px`; return r; };
+        if (srmGeom) {
+            p.style.right = 'auto'; p.style.left = `${srmGeom.left}px`; p.style.top = `${srmGeom.top}px`;
+            if (srmGeom.w) p.style.width = `${srmGeom.w}px`;
+            if (srmGeom.h) { p.style.height = `${srmGeom.h}px`; p.style.maxHeight = 'none'; }
+            srmClamp(p);
+        }
+        handle.style.cursor = 'move';
+        handle.title = 'Drag to move';
+        const grip = document.createElement('div');
+        grip.title = 'Drag to resize';
+        grip.style.cssText = 'position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:2;'
+            + 'background:linear-gradient(135deg,transparent 0 50%,#ffd54f 50% 58%,transparent 58% 70%,#ffd54f 70% 78%,transparent 78%);border-bottom-right-radius:7px;';
+        p.appendChild(grip);
+        let d = null;   // { id, mode, x, y, l, t, w, h }
+        const start = (mode) => (e) => {
+            if (e.button !== 0) return;
+            if (mode === 'move' && e.target.closest && e.target.closest('button,select,input,a,label')) return;
+            const r = pin();
+            d = { id: e.pointerId, mode, x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height };
+            try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) { console.warn(`${TAG} [srm] pointer capture failed`, er); }
+            e.preventDefault();
+        };
+        const move = (e) => {
+            if (!d || e.pointerId !== d.id) return;
+            const dx = e.clientX - d.x, dy = e.clientY - d.y;
+            if (d.mode === 'move') {
+                p.style.left = `${Math.round(Math.min(Math.max(0, d.l + dx), Math.max(0, window.innerWidth - 80)))}px`;
+                p.style.top = `${Math.round(Math.min(Math.max(0, d.t + dy), Math.max(0, window.innerHeight - 40)))}px`;
+            } else {
+                p.style.width = `${Math.round(Math.min(Math.max(380, d.w + dx), Math.max(380, window.innerWidth - d.l)))}px`;
+                p.style.height = `${Math.round(Math.min(Math.max(240, d.h + dy), Math.max(240, window.innerHeight - d.t)))}px`;
+                p.style.maxHeight = 'none';
+            }
+        };
+        const stop = (e) => {
+            if (!d || (e && e.pointerId !== d.id)) return;
+            const sized = d.mode === 'size';
+            try { e.currentTarget.releasePointerCapture(d.id); } catch (er) { console.warn(`${TAG} [srm] pointer release failed`, er); }
+            d = null;
+            const r = p.getBoundingClientRect();
+            srmGeom = Object.assign(srmGeom || {}, { left: Math.round(r.left), top: Math.round(r.top) }, sized ? { w: Math.round(r.width), h: Math.round(r.height) } : {});
+        };
+        [[handle, 'move'], [grip, 'size']].forEach(([el, mode]) => {
+            el.addEventListener('pointerdown', start(mode));
+            el.addEventListener('pointermove', move);
+            el.addEventListener('pointerup', stop);
+            el.addEventListener('pointercancel', stop);
+        });
+    }
     async function srmOpen() {
         const old = document.getElementById(SRM_PANEL_ID);
         if (old) { old.remove(); return; }
@@ -7175,6 +7236,7 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
                 <button data-tl-go style="display:none;padding:6px 12px;background:#ffd54f;border:none;color:#2a2004;border-radius:6px;cursor:pointer;font-weight:800;" disabled>🧹 Remove 0</button>
             </div>`;
         document.body.appendChild(p);
+        srmFloat(p, p.firstElementChild);   // v3.138: drag by the header, resize by the corner grip
         const reviewEl = p.querySelector('[data-srm-review]');
         const goBtn = p.querySelector('[data-srm-go]');
         const pairWrap = p.querySelector('[data-srm-pairwrap]');
@@ -7365,7 +7427,8 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
             if (srmBusy) return;
             const tab = b.getAttribute('data-srm-tab');
             tGo.style.display = tab === 'timeline' ? '' : 'none';
-            p.style.width = tab === 'timeline' ? 'min(1000px, calc(100vw - 48px))' : '430px';
+            if (!(srmGeom && srmGeom.w)) p.style.width = tab === 'timeline' ? 'min(1000px, calc(100vw - 48px))' : '430px';   // a size the user set wins
+            srmClamp(p);
             p.querySelectorAll('[data-srm-tab]').forEach(x => { const on = x === b; x.style.borderColor = on ? '#ffd54f' : '#444'; x.style.color = on ? '#ffd54f' : '#e6e6e6'; });
             p.querySelectorAll('[data-srm-body]').forEach(x => { x.style.display = x.getAttribute('data-srm-body') === tab ? 'flex' : 'none'; });
             goBtn.style.display = tab === 'remove' ? '' : 'none';

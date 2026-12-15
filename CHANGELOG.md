@@ -1,3 +1,8 @@
+## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.138 (latest only) — 🧹 Steps panel moves and resizes
+
+- **The 🧹 Steps panel can be dragged and resized** (feature #360). Drag it by its title bar; resize it with the grip in the bottom-right corner. The position and size are kept until the page is reloaded.
+- A size you set is kept when switching between the Remove, Update waits and ⏱ Timeline tabs.
+
 ## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.137 (latest only) — ⏱ Timeline: Sheets copy and a report
 
 - **📊 Copy → Sheets** in the ⏱ Timeline tab (feature #360). One row per shown find: the timeline as it is now with the ticked steps marked ✂, the removed steps, and the timeline after.
