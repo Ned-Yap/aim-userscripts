@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Mission Bank Tools
 // @namespace    http://tampermonkey.net/
-// @version      3.134
+// @version      3.135
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @description  Mission Bank Tools — SUM button opens an all-missions Summary panel with per-mission stats, sortable columns, drill-down detail view, CSV/TSV/JSON/HTML export. First feature: Mission Summary panel.
@@ -128,7 +128,7 @@
     } catch (e) {}
 
     const SCRIPT_ID = 'aim-mission-bank-tools';
-    const SCRIPT_VERSION = '3.134';
+    const SCRIPT_VERSION = '3.135';
 
     // v3.06: the server's REASON for a rejected mission save. Percepto's
     // saveApp throws a bare "HTTP 400" — the validation message in the
@@ -6868,6 +6868,140 @@
         });
         return plan;
     }
+    // ── ⏱ TIMELINE REMOVE (v3.135, feature #360) ───────────────────────────
+    // Third tab of 🧹 Steps. Pick a step type → every find is shown as a
+    // horizontal timeline in flight order with TL_CTX steps either side.
+    // Finds at most one step apart are ONE row (Heading ROI → Hold → Heading
+    // Auto). Every step is its own checkbox; nothing is removed unless its
+    // box is ticked AND its row is shown. Proposed ticks: the finds, whatever
+    // sits between them, and the Navigate directly before — but a Navigate is
+    // only proposed when no kept Snapshot would lose it (a normal inspection
+    // block Nav → Snap → Thermal → GEM → Wait … is never touched). Takeoff /
+    // Return Home can never be ticked. Step numbers = index_in_app (what the
+    // editor shows). Apply = srmTlApply (confirm → backup → sequential
+    // ctx.saveApp → fresh-fetch verify BY NAME — every save mints a new id).
+    const TL_CTX = 3;
+    const TL_HEADING_MODES = { 0: 'Auto', 2: 'ROI' };   // droneHeading value2, seen live 2026-12-15
+    const tlOn = (s) => s.value1 === true || s.value1 === 1 || s.value1 === '1';
+    function tlName(s) {
+        if (!s) return '?';
+        const t = s.type_name || ('type ' + s.type);
+        if (s.type === 0) return 'Takeoff';
+        if (s.type === 99) return 'Return Home';
+        if (s.type === 1) return 'Navigate';
+        if (s.type === 6) return 'Snapshot';
+        if (s.type === 5) return `Wait ${s.value1 == null ? '?' : s.value1}s`;
+        if (s.type === 16) return 'Flag Pole';
+        if (t === 'cameraSelect') return tlOn(s) ? 'Thermal On' : 'Thermal Off';
+        if (t === 'gemMode') return tlOn(s) ? 'GEM On' : 'GEM Off';
+        if (t === 'droneHeading') return 'Drone Heading' + (s.value2 == null ? '' : ' ' + (TL_HEADING_MODES[s.value2] || 'mode ' + s.value2));
+        return (t.charAt(0).toUpperCase() + t.slice(1)).replace(/([a-z])([A-Z])/g, '$1 $2');
+    }
+    function tlColor(s) {
+        if (!s) return '#ddd';
+        const t = s.type_name;
+        if (s.type === 1) return stepColor('nav');
+        if (s.type === 6) return stepColor('snap');
+        if (s.type === 5) return stepColor('wait');
+        if (t === 'cameraSelect') return stepColor(tlOn(s) ? 'thermalOn' : 'thermalOff');
+        if (t === 'gemMode') return stepColor(tlOn(s) ? 'gemOn' : 'gemOff');
+        return '#e6e6e6';
+    }
+    function tlTargetLabel(t) {
+        if (t.type === 5) return `Wait ${t.value1 == null ? '?' : t.value1}s`;
+        const nm = { 6: 'Snapshot', 7: 'Thermal (camera)', 16: 'Flag Pole', 24: 'GEM' }[t.type];
+        return nm || (String(t.label).charAt(0).toUpperCase() + String(t.label).slice(1)).replace(/([a-z])([A-Z])/g, '$1 $2');
+    }
+    // The number the editor shows: index_in_app (the hidden takeoff is 0).
+    function tlNum(ins, i) {
+        const s = ins[i];
+        if (s && typeof s.index_in_app === 'number') return s.index_in_app;
+        return (ins[0] && ins[0].type === 0) ? i : i + 1;
+    }
+    // A ticked Navigate at i: the first kept Snapshot that would lose it (taken from the
+    // previous Navigate instead), or -1. Stops at the next kept Navigate / Return Home.
+    function tlNavOrphan(ins, sel, i) {
+        for (let j = i + 1; j < ins.length; j++) {
+            if (sel.has(j)) continue;
+            const s = ins[j]; if (!s) continue;
+            if (s.type === 1 || s.type === 99) return -1;
+            if (s.type === 6) return j;
+        }
+        return -1;
+    }
+    function tlBuild(missions, tgt) {
+        const plan = [];
+        missions.forEach(m => {
+            const ins = (m.instructions || []);
+            const idx = []; ins.forEach((s, i) => { if (srmMatch(s, tgt)) idx.push(i); });
+            if (!idx.length) return;
+            const groups = [];
+            idx.forEach(i => { const g = groups[groups.length - 1]; if (g && i - g[g.length - 1] <= 2) g.push(i); else groups.push([i]); });
+            const sel = new Set();
+            const fixed = (i) => !ins[i] || ins[i].type === 0 || ins[i].type === 99;
+            const seqs = groups.map(g => {
+                const a = g[0], b = g[g.length - 1];
+                const parts = [a > 0 ? tlName(ins[a - 1]) : 'start'];
+                for (let i = a; i <= b; i++) parts.push(srmMatch(ins[i], tgt) ? `[${tlName(ins[i])}]` : tlName(ins[i]));
+                parts.push(b < ins.length - 1 ? tlName(ins[b + 1]) : 'end');
+                for (let i = a; i <= b; i++) if (!fixed(i)) sel.add(i);   // the finds + what sits between them
+                return { a, b, lo: Math.max(0, a - TL_CTX), hi: Math.min(ins.length - 1, b + TL_CTX), hits: new Set(g), pattern: parts.join(' → ') };
+            });
+            // the Navigate directly before each find is proposed too …
+            seqs.forEach(q => { const i = q.a - 1; if (i >= 0 && ins[i] && ins[i].type === 1) sel.add(i); });
+            // … but never a Navigate (before or between) that a kept Snapshot still needs
+            Array.from(sel).sort((x, y) => x - y).forEach(i => { if (ins[i].type === 1 && tlNavOrphan(ins, sel, i) >= 0) sel.delete(i); });
+            plan.push({ m, ins, seqs, sel, flags: [] });
+        });
+        return plan;
+    }
+    // Copy one row's ticks onto every other row with the same pattern — only where the
+    // SAME step sits at the same place in the row. Returns how many rows were touched.
+    function tlCopyTicks(plan, mi, si) {
+        const src = plan[mi], q = src.seqs[si]; let n = 0;
+        plan.forEach((pm, mj) => pm.seqs.forEach((r, sj) => {
+            if ((mj === mi && sj === si) || r.pattern !== q.pattern) return;
+            n++;
+            for (let off = -TL_CTX; off <= (q.b - q.a) + TL_CTX; off++) {
+                const i = q.a + off, j = r.a + off;
+                if (i < q.lo || i > q.hi || j < r.lo || j > r.hi) continue;
+                const s = pm.ins[j];
+                if (!s || s.type === 0 || s.type === 99) continue;
+                if (tlName(src.ins[i]) !== tlName(s)) continue;
+                if (src.sel.has(i)) pm.sel.add(j); else pm.sel.delete(j);
+            }
+        }));
+        return n;
+    }
+    function tlCardHtml(pm, mi, si, tgt, sameN) {
+        const q = pm.seqs[si], ins = pm.ins;
+        const arrow = '<span style="color:#456;flex:none;">→</span>';
+        let chips = q.lo > 0 ? '<span style="color:#456;flex:none;">…</span>' : '<span style="color:#789;flex:none;font-size:10px;">start</span>';
+        for (let i = q.lo; i <= q.hi; i++) {
+            const s = ins[i], hit = q.hits.has(i), on = pm.sel.has(i), fixed = !s || s.type === 0 || s.type === 99;
+            chips += arrow + `<label style="flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:5px;white-space:nowrap;cursor:${fixed ? 'default' : 'pointer'};border:1px solid ${on ? '#ff5252' : (hit ? '#ffd54f' : '#2a2f38')};background:${on ? 'rgba(255,82,82,0.16)' : (hit ? 'rgba(255,213,79,0.08)' : '#11151a')};">`
+                + (fixed ? '' : `<input type="checkbox" data-tl-c="${mi}:${i}" ${on ? 'checked' : ''} style="margin:0;" />`)
+                + `<span style="color:#7adfe6;font-size:10px;">${tlNum(ins, i)}</span>`
+                + `<span style="color:${tlColor(s)};font-weight:700;${on ? 'text-decoration:line-through;opacity:0.75;' : ''}">${escapeHtml(tlName(s))}</span></label>`;
+        }
+        chips += arrow + (q.hi < ins.length - 1 ? '<span style="color:#456;flex:none;">…</span>' : '<span style="color:#789;flex:none;font-size:10px;">end</span>');
+        const kept = [];
+        for (let i = q.lo; i <= q.hi; i++) if (!pm.sel.has(i)) kept.push(`<span style="color:#7adfe6;">${tlNum(ins, i)}</span> <span style="color:${tlColor(ins[i])};">${escapeHtml(tlName(ins[i]))}</span>`);
+        let nTick = 0; const warns = [];
+        for (let i = q.lo; i <= q.hi; i++) {
+            if (!pm.sel.has(i)) continue;
+            nTick++;
+            if (ins[i].type === 1) { const o = tlNavOrphan(ins, pm.sel, i); if (o >= 0) warns.push(`⚠ Navigate ${tlNum(ins, i)} is ticked — Snapshot ${tlNum(ins, o)} would then be taken from the Navigate before it`); }
+            if (ins[i].type === 6) warns.push(`⚠ Snapshot ${tlNum(ins, i)} is ticked — that picture will no longer be taken`);
+        }
+        return `<div style="margin:3px 0 7px 10px;padding:5px 7px;border:1px solid #20262e;border-radius:6px;background:#12161b;">`
+            + `<div data-tl-scroll="${mi}:${si}" style="display:flex;align-items:center;gap:5px;overflow-x:auto;padding-bottom:6px;">${chips}</div>`
+            + `<div style="margin-top:3px;font-size:10.5px;color:#789;white-space:nowrap;overflow-x:auto;"><b style="color:#9ad;">After:</b> ${q.lo > 0 ? '… ' : ''}${kept.join(' <span style="color:#456;">→</span> ') || '<i>nothing left in this window</i>'}${q.hi < ins.length - 1 ? ' …' : ''}`
+            + ` <span style="color:#789;">· ${nTick} step(s) removed</span></div>`
+            + warns.map(w => `<div style="color:#ffb74d;font-size:10.5px;">${escapeHtml(w)}</div>`).join('')
+            + (sameN > 0 ? `<div style="margin-top:2px;"><a data-tl-same="${mi}:${si}" href="#" style="color:#7adfe6;font-size:10.5px;" title="Only steps that are the same step in the same place of the row are changed">⇉ copy these ticks to the ${sameN} other find(s) with this pattern</a></div>` : '')
+            + '</div>';
+    }
     async function srmOpen() {
         const old = document.getElementById(SRM_PANEL_ID);
         if (old) { old.remove(); return; }
@@ -6896,6 +7030,7 @@
                 <span style="display:flex;gap:4px;">
                     <button data-srm-tab="remove" style="background:#2a2a2a;border:1px solid #444;color:#e6e6e6;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;font-weight:600;border-color:#ffd54f;color:#ffd54f;">Remove</button>
                     <button data-srm-tab="update" style="background:#2a2a2a;border:1px solid #444;color:#e6e6e6;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;font-weight:600;" title="Change every wait of the ticked durations to a new value, across all missions">Update waits</button>
+                    <button data-srm-tab="timeline" style="background:#2a2a2a;border:1px solid #444;color:#e6e6e6;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;font-weight:600;" title="Pick a step type, then see every find as a timeline with the steps around it — tick exactly the steps to remove">⏱ Timeline</button>
                 </span>
                 <button data-srm-close style="background:rgba(255,255,255,0.12);border:none;color:#fff;width:22px;height:22px;border-radius:4px;cursor:pointer;">✕</button>
             </div>
@@ -6915,6 +7050,18 @@
                     </div>
                 </div>
                 <div data-sru-review style="overflow:auto;flex:1;padding:4px 10px;font-size:11px;color:#888;">Tick one or more durations above to review the change per mission.</div>
+            </div>
+            <div data-srm-body="timeline" style="display:none;flex-direction:column;flex:1;min-height:0;">
+                <div style="padding:7px 12px;border-bottom:1px solid #2a2f38;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;">
+                    <span>Step type</span>
+                    <select data-tl-target style="background:#0f1216;border:1px solid #9cf;color:#fff;border-radius:3px;padding:2px 4px;font:inherit;max-width:300px;">
+                        <option value="">— pick a step type —</option>
+                        ${targets.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(tlTargetLabel(t))} — ${t.count} in ${t.missionIds.size} mission(s)</option>`).join('')}
+                    </select>
+                    <select data-tl-pattern title="Show only the finds with this pattern. Remove acts only on what is shown." style="display:none;background:#0f1216;border:1px solid #456;color:#fff;border-radius:3px;padding:2px 4px;font:inherit;max-width:560px;"></select>
+                    <span style="flex-basis:100%;font-size:10px;color:#9ad;">One row per find, in flight order, with ${TL_CTX} steps either side. <b style="color:#ff8a8a;">Red</b> = will be removed. Tick or untick any step. Only steps that are shown and ticked are removed.</span>
+                </div>
+                <div data-tl-review style="overflow:auto;flex:1;padding:4px 10px;font-size:11px;color:#888;">Pick a step type above to see every find with the steps around it.</div>
             </div>
             <div data-srm-body="remove" style="display:flex;flex-direction:column;flex:1;min-height:0;">
             <div style="padding:7px 12px;border-bottom:1px solid #2a2f38;">
@@ -6939,6 +7086,7 @@
                 <span data-srm-status style="flex:1;font-size:11px;color:#9ad;"></span>
                 <button data-srm-go style="padding:6px 12px;background:#ffd54f;border:none;color:#2a2004;border-radius:6px;cursor:pointer;font-weight:800;" disabled>🧹 Remove 0</button>
                 <button data-sru-go style="display:none;padding:6px 12px;background:#7adfe6;border:none;color:#062a2e;border-radius:6px;cursor:pointer;font-weight:800;" disabled>✎ Update 0</button>
+                <button data-tl-go style="display:none;padding:6px 12px;background:#ffd54f;border:none;color:#2a2004;border-radius:6px;cursor:pointer;font-weight:800;" disabled>🧹 Remove 0</button>
             </div>`;
         document.body.appendChild(p);
         const reviewEl = p.querySelector('[data-srm-review]');
@@ -7046,9 +7194,80 @@
         if (tAll) tAll.onclick = (ev) => { ev.preventDefault(); p.querySelectorAll('input[data-sru-t]').forEach(cb => { cb.checked = true; }); uRender(); };
         if (tNone) tNone.onclick = (ev) => { ev.preventDefault(); p.querySelectorAll('input[data-sru-t]').forEach(cb => { cb.checked = false; }); uRender(); };
         uGo.onclick = () => srmUpdateApply(p, uPlan, uNewSecs(), uUpdateGo, uReview);
+        // ── v3.135 ⏱ Timeline tab (#360) ──
+        const tGo = p.querySelector('[data-tl-go]'), tReview = p.querySelector('[data-tl-review]'), tSel = p.querySelector('[data-tl-target]'), tPat = p.querySelector('[data-tl-pattern]');
+        let tPlan = null, tTgt = null, tPatSel = '', tPats = [];
+        const tVisible = (q) => !tPatSel || q.pattern === tPatSel;
+        // WYSIWYG: only ticked steps inside a SHOWN row are removed.
+        const tWork = () => {
+            const work = [];
+            (tPlan || []).forEach(pm => {
+                const remove = new Set();
+                pm.seqs.forEach(q => { if (!tVisible(q)) return; for (let i = q.lo; i <= q.hi; i++) if (pm.sel.has(i)) remove.add(i); });
+                if (remove.size) work.push({ m: pm.m, remove });
+            });
+            return work;
+        };
+        const tUpdateGo = () => { const n = tWork().reduce((a, w) => a + w.remove.size, 0); tGo.textContent = `🧹 Remove ${n}`; tGo.disabled = srmBusy || !n; };
+        const tLoad = () => {
+            tPlan = tTgt ? tlBuild(missions, tTgt) : null;
+            if (tPlan) tPlan.forEach(pm => { pm.flags = mbStepFlags(pm.ins, srmEnt).filter(f => f.tier !== 'near'); });
+        };
+        const tRender = () => {
+            if (!tPlan) { tPat.style.display = 'none'; tReview.innerHTML = '<div style="padding:8px;color:#888;">Pick a step type above to see every find with the steps around it.</div>'; tUpdateGo(); return; }
+            if (!tPlan.length) { tPat.style.display = 'none'; tReview.innerHTML = '<div style="padding:8px;color:#ff9800;">No matches (unexpected — re-open the panel).</div>'; tUpdateGo(); return; }
+            const pc = new Map(); let total = 0;
+            tPlan.forEach(pm => pm.seqs.forEach(q => { pc.set(q.pattern, (pc.get(q.pattern) || 0) + 1); total++; }));
+            tPats = Array.from(pc.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+            if (tPatSel && !pc.has(tPatSel)) tPatSel = '';
+            tPat.style.display = '';
+            tPat.innerHTML = `<option value="">all patterns (${total} find${total === 1 ? '' : 's'})</option>` + tPats.map(([k, n], i) => `<option value="${i}" ${k === tPatSel ? 'selected' : ''}>${n}× ${escapeHtml(k)}</option>`).join('');
+            const st = tReview.scrollTop, sl = {};
+            tReview.querySelectorAll('[data-tl-scroll]').forEach(el => { sl[el.getAttribute('data-tl-scroll')] = el.scrollLeft; });
+            let shownM = 0, html = '';
+            tPlan.forEach((pm, mi) => {
+                const cards = pm.seqs.map((q, si) => tVisible(q) ? tlCardHtml(pm, mi, si, tTgt, pc.get(q.pattern) - 1) : '').join('');
+                if (!cards) return;
+                shownM++;
+                const block = pm.flags.filter(f => !pm.sel.has(f.idx)).map(f => Object.assign({}, f, { num: tlNum(pm.ins, f.idx) }));
+                html += `<div style="margin:6px 0 1px;font-weight:700;color:#7adfe6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(String(pm.m.name || ('#' + pm.m.id)))} <span style="color:#789;font-weight:400;">· ${pm.seqs.length} find(s) · ${pm.ins.length} steps</span>${block.length ? ` <span style="color:#ff8a8a;font-weight:700;">· 🚩 ${block.length} still block the save</span>` : ''}</div>`
+                    + (block.length ? mbStepFlagRows(block, { indent: 12 }) : '') + cards;
+            });
+            tReview.innerHTML = `<div style="padding:3px 2px;color:#9ad;">${shownM} mission(s) · <a data-tl-defaults href="#" style="color:#7adfe6;" title="Back to the proposed ticks">reset ticks</a> / <a data-tl-none href="#" style="color:#7adfe6;">untick all</a>${srmEnt ? '' : ' · <span style="color:#ff9800;">🚩 pre-save check unavailable (NFZ/FFZ load failed)</span>'}</div>` + html;
+            mbWireStepFlagJumps(tReview);
+            tReview.scrollTop = st;
+            tReview.querySelectorAll('[data-tl-scroll]').forEach(el => { const k = el.getAttribute('data-tl-scroll'); if (sl[k]) el.scrollLeft = sl[k]; });
+            tUpdateGo();
+        };
+        tSel.onchange = () => { tTgt = targets.find(t => t.key === tSel.value) || null; tPatSel = ''; tLoad(); tReview.scrollTop = 0; tRender(); };
+        tPat.onchange = () => { const e = tPats[Number(tPat.value)]; tPatSel = (tPat.value !== '' && e) ? e[0] : ''; tReview.scrollTop = 0; tRender(); };
+        tReview.addEventListener('change', (ev) => {
+            const cb = ev.target && ev.target.closest ? ev.target.closest('input[data-tl-c]') : null;
+            if (!cb || !tPlan) return;
+            const [mi, i] = cb.getAttribute('data-tl-c').split(':').map(Number);
+            const pm = tPlan[mi]; if (!pm) return;
+            if (cb.checked) pm.sel.add(i); else pm.sel.delete(i);
+            tRender();
+        });
+        tReview.addEventListener('click', (ev) => {
+            const a = ev.target && ev.target.closest ? ev.target.closest('[data-tl-same],[data-tl-defaults],[data-tl-none]') : null;
+            if (!a || !tPlan || srmBusy) return;
+            ev.preventDefault();
+            if (a.hasAttribute('data-tl-defaults')) tLoad();
+            else if (a.hasAttribute('data-tl-none')) tPlan.forEach(pm => pm.sel.clear());
+            else {
+                const [mi, si] = a.getAttribute('data-tl-same').split(':').map(Number);
+                const n = tlCopyTicks(tPlan, mi, si);
+                showToast(`⇉ Ticks copied to ${n} other find(s) with this pattern.`, '#7adfe6', 3000);
+            }
+            tRender();
+        });
+        tGo.onclick = () => srmTlApply(p, tWork(), tTgt, tUpdateGo);
         p.querySelectorAll('[data-srm-tab]').forEach(b => b.onclick = () => {
             if (srmBusy) return;
             const tab = b.getAttribute('data-srm-tab');
+            tGo.style.display = tab === 'timeline' ? '' : 'none';
+            p.style.width = tab === 'timeline' ? 'min(1000px, calc(100vw - 48px))' : '430px';
             p.querySelectorAll('[data-srm-tab]').forEach(x => { const on = x === b; x.style.borderColor = on ? '#ffd54f' : '#444'; x.style.color = on ? '#ffd54f' : '#e6e6e6'; });
             p.querySelectorAll('[data-srm-body]').forEach(x => { x.style.display = x.getAttribute('data-srm-body') === tab ? 'flex' : 'none'; });
             goBtn.style.display = tab === 'remove' ? '' : 'none';
@@ -7192,6 +7411,64 @@
         console.log(`${TAG} [srm] target="${tgt.label}" removed=${totalSteps} ok=${ok} fail=${fail}${failedNames.length ? ` failed=[${failedNames.join(', ')}]` : ''} remaining=${remaining}`);
         try { fetchMissions(sid, () => {}, () => {}); } catch (e) {}
         if (!fail) { try { panel.remove(); } catch (e) {} }
+    }
+    // v3.135 — ⏱ Timeline apply: same rails as srmApply. work = [{ m, remove:Set<array index> }].
+    async function srmTlApply(panel, work, tgt, updateGo) {
+        if (srmBusy || !work || !tgt) return;
+        if (document.querySelector('.edit-instruction')) { showToast('Close the open STEP editor first (save or cancel it), then retry.', '#ff9800', 4500); return; }
+        const ctx = findMissionAppCtx();
+        if (!ctx || typeof ctx.saveApp !== 'function') { showToast('Mission context not found — be on the Mission Bank page.', '#ff5252', 4500); return; }
+        const sid = getCurrentSiteID();
+        if (!work.length) { showToast('Nothing ticked.', '#ff9800', 2500); return; }
+        const label = tlTargetLabel(tgt);
+        const totalSteps = work.reduce((a, w) => a + w.remove.size, 0);
+        const byKind = {};
+        work.forEach(w => w.remove.forEach(i => { const k = tlName(w.m.instructions[i]); byKind[k] = (byKind[k] || 0) + 1; }));
+        const kinds = Object.keys(byKind).sort((a, b) => byKind[b] - byKind[a]).map(k => `  ${byKind[k]} × ${k}`).join('\n');
+        if (!window.confirm(`Remove ${totalSteps} ticked step(s) across ${work.length} mission(s)?\n\n${kinds}\n\n`
+            + 'A JSON backup of the affected missions downloads first.\nThis SAVES every affected mission. Continue?')) return;
+        if (!srmBackup(sid, work.map(w => w.m), `timeline: ${label}`, 'pretimeline')) return;
+        const statusEl = panel.querySelector('[data-srm-status]');
+        let ok = 0, fail = 0; const failedNames = [], saved = [];
+        srmBusy = true; updateGo();
+        renameSuppressAutoAgl++;
+        try {
+            for (let k = 0; k < work.length; k++) {
+                const w = work[k], ins = w.m.instructions || [];
+                if (statusEl) statusEl.textContent = `Saving ${k + 1}/${work.length} — ${w.m.name}…`;
+                try {
+                    const keptIdx = ins.map((s, i) => i).filter(i => !w.remove.has(i));
+                    const keep = keptIdx.map(i => pcmNormStep(ins[i]));
+                    try {
+                        await ctx.saveApp(Object.assign({}, w.m, { instructions: keep }), w.m.name);
+                    } catch (e) {
+                        // Percepto's "Instruction #N" is the 0-based index into the list it was SENT.
+                        const mm = /Instruction #(\d+)/.exec(String((e && e.message) || e));
+                        if (mm && keptIdx[Number(mm[1])] != null) e.aimStep = tlNum(ins, keptIdx[Number(mm[1])]);
+                        throw e;
+                    }
+                    ok++; saved.push({ name: w.m.name, want: keep.length });
+                } catch (e) { fail++; failedNames.push(w.m.name + (e && e.aimStep != null ? ` (original step ${e.aimStep})` : '')); console.warn(`${TAG} [srm-tl] save FAILED for "${w.m.name}"${e && e.aimStep != null ? ` — server refused ORIGINAL step ${e.aimStep}` : ''}`, e); }
+                await new Promise(r => setTimeout(r, 150));
+            }
+        } finally { renameSuppressAutoAgl--; }
+        if (statusEl) statusEl.textContent = 'Verifying (fresh fetch)…';
+        let vTxt = 'verify fetch failed — check manually', wrong = [];
+        try {
+            await new Promise(r => setTimeout(r, 1500));
+            const after = await mbFetchMissionsFull(sid);
+            // every save mints a new mission id → match by NAME
+            saved.forEach(sv => { const m = after.find(x => x.name === sv.name); if (!m || (m.instructions || []).length !== sv.want) wrong.push(`${sv.name} (${m ? (m.instructions || []).length : 'missing'} steps, expected ${sv.want})`); });
+            const remaining = after.reduce((a, m) => a + (m.instructions || []).filter(s => srmMatch(s, tgt)).length, 0);
+            vTxt = `${saved.length - wrong.length}/${saved.length} saved mission(s) verified by step count · ${remaining} "${label}" step(s) left on site`;
+        } catch (e) { console.warn(`${TAG} [srm-tl] verify fetch failed`, e); }
+        srmBusy = false; updateGo();
+        const bad = fail || wrong.length;
+        if (statusEl) statusEl.textContent = bad ? `${fail} save(s) failed · ${wrong.length} not verified — see console` : '';
+        showToast(`🧹 Timeline: ${ok} mission(s) saved${fail ? ` · ${fail} save(s) FAILED (see console)` : ''}${wrong.length ? ` · ${wrong.length} NOT verified (see console)` : ''} · ${vTxt}.`, bad ? '#ff9800' : '#5fff5f', 10000);
+        console.log(`${TAG} [srm-tl] target="${label}" ticked=${totalSteps} ok=${ok} fail=${fail}${failedNames.length ? ` failed=[${failedNames.join(', ')}]` : ''}${wrong.length ? ` unverified=[${wrong.join('; ')}]` : ''}`);
+        try { fetchMissions(sid, () => {}, () => {}); } catch (e) {}
+        if (!bad) { try { panel.remove(); } catch (e) {} }
     }
     function wrapPopup(anchorBtn) {
         if (wrapPopEl) { wrapPopEl.remove(); wrapPopEl = null; return; }

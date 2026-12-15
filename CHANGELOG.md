@@ -1,3 +1,13 @@
+## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.135 (latest only) — 🧹 Steps: ⏱ Timeline tab
+
+- **New tab in 🧹 Steps: ⏱ Timeline** (feature #360). Pick a step type and every find on the site is shown as a row of steps in flight order, with 3 steps either side. Each step has its own checkbox; red steps are removed on Apply. The row scrolls sideways.
+- **Proposed ticks:** the found steps, anything between two finds (for example the Hold between two Drone Headings), and the Navigate directly before. A Navigate is not proposed when a Snapshot that stays would lose it. Takeoff and Return Home cannot be ticked.
+- **"After" line** under each row shows how that part of the mission reads once the ticked steps are gone. It updates as you tick.
+- **Warnings** appear when a ticked Navigate would leave a Snapshot without it, or when a Snapshot itself is ticked.
+- **Pattern list** shows only the finds with one pattern. Remove acts only on steps that are shown and ticked.
+- **⇉ Copy these ticks** applies one row's ticks to every other row with the same pattern.
+- Apply uses the same steps as the Remove tab: confirm (with a count per step type), backup download, one save per mission, then a fresh read that checks each saved mission's step count.
+
 ## 2026-12-15 — 🌐 AIM Fleet Tools latest v1.33 (latest only) — 🔎 Step search: the steps around each find
 
 - **Patterns** (feature #359). Each find is shown with the step before and after it, for example `Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate`. Finds that sit within one step of each other are read as one sequence.
