@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.33
+// @version      1.34
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
-// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
+// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -40,6 +40,9 @@
 //   📡 Coverage (#285): radius circles on the landing map (drag / resize,
 //     sites-inside counts), picked-sites footprint, 🧠 best-spot / 🗂 plan
 //     (how many Ø-mile circles cover the fleet), 📏 ruler, KML export.
+//   📶 KML Cell Check (#361): FCC LTE coverage inside each shape of a KML
+//     layer (survey circles) — pass / check / fail per shape, best of the
+//     three carriers; Sheets / CSV. Carrier model, not a measurement.
 //   📅 Sweep Scheduler (#335): what has / has not been flown for a client's
 //     recurring inspection missions and what to fly next, in order.
 //     🔋 (#343) battery type + usage per site: on pulse.percepto.app the
@@ -175,7 +178,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.33';
+    const SCRIPT_VERSION = '1.34';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -2290,6 +2293,11 @@
     let kmlStyles = loadJson(KEY_KML_STYLES, {});
     let kmlBootDone = false;
     let kmlDeleteArm = null;     // {id, at} — double-click arm for repo deletes
+    // 📶 KML Cell Check (v1.34) state — declared here, ahead of the first renderPanel
+    let kcSel = '';              // picked layer id (session)
+    let kcRes = null;            // {running, done, total, rows, skipped, failed, layerName, at, pointMi}
+    let kcSeq = 0;               // bumped by Stop / Clear — a stale run drops its results
+    let kcPointMi = 0;           // circle radius drawn around Point placemarks (0 = points skipped)
 
     function saveKmlStyles() { gmSet(KEY_KML_STYLES, JSON.stringify(kmlStyles)); }
     function kmlLayerById(id) { return kmlLayers.find(l => l.id === id); }
@@ -4640,7 +4648,7 @@
     let buttonEl = null;
     let panelEl = null;
     // v0.31: every section starts COLLAPSED (user request) — open what you need.
-    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, gf: false, tp: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, xref: false, mx: false, metrics: false, surveys: false };
+    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, gf: false, tp: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, kc: false, xref: false, mx: false, metrics: false, surveys: false };
     // v0.25 (#257): 🚩 Fleet Issues front door. AIM Issues owns the engine +
     // panel (one copy of the merge/Slack/role rules); we ask it for a summary
     // and open it over tab-local DOM events on `document` (NOT the
@@ -4816,6 +4824,306 @@
                 + `<span data-kml-flyf="${h.ly.id}|${h.fi}" style="cursor:pointer">🎯</span></div>`);
         });
         return rows.join('');
+    }
+
+    // ==================================================================
+    // 📶 KML Cell Check (v1.34, #361) — FCC LTE coverage inside each shape
+    // of a KML layer (survey circles). One polygon query per shape against
+    // the same FCC hex service as the site build (attributes only, no
+    // geometry), tallied per carrier into Fair-or-better / Weak / Poor /
+    // None. Read-only; nothing is stored. The data is the carriers' own
+    // ground-level model — a pass is a screen, never a survey.
+    // ==================================================================
+    const KC_OK_MIN_DBM = -95;       // Fair or better (same floor as CELL_BANDS 'Fair')
+    const KC_WEAK_MIN_DBM = -105;    // below this = Poor
+    const KC_FAIL_BAD_PCT = 10;      // more than this % of hexes None or Poor = fail
+    const KC_PAGE = 2000;            // service maxRecordCount
+    const KC_MAX_PAGES = 30;         // 60,000 hexes ≈ 2,400 sq mi — bigger is not a survey circle
+    const KC_MAX_RING = 400;         // vertices sent per shape (thinned above this)
+    const KC_CONCURRENCY = 4;
+    const KC_GRADES = {
+        pass:   { word: 'Pass',    color: '#5fff5f', rank: 3 },
+        check:  { word: 'Check',   color: '#ffd54f', rank: 2 },
+        fail:   { word: 'Fail',    color: '#ff5252', rank: 1 },
+        nodata: { word: 'No data', color: '#90a4ae', rank: 0 },
+        error:  { word: 'Error',   color: '#ff8a65', rank: -1 },
+    };
+    function kcPct(v) {
+        if (v == null || !isFinite(v)) return '—';
+        if (v === 0) return '0%';
+        if (v < 1) return '<1%';
+        if (v > 99 && v < 100) return '>99%';
+        return `${Math.round(v)}%`;
+    }
+    // Ring for the query: [lng, lat] pairs, closed. Polygons as drawn (thinned
+    // past KC_MAX_RING); points become a 48-sided circle when a radius is set.
+    function kcRingFor(f) {
+        if (!f || !Array.isArray(f.pts) || !f.pts.length) return null;
+        if (f.type === 'poly') {
+            let pts = f.pts;
+            if (pts.length > KC_MAX_RING) { const step = Math.ceil(pts.length / KC_MAX_RING); pts = pts.filter((p, i) => i % step === 0); }
+            if (pts.length < 3) return null;
+            const ring = pts.map(p => [Math.round(p[1] * 1e6) / 1e6, Math.round(p[0] * 1e6) / 1e6]);
+            const a = ring[0], z = ring[ring.length - 1];
+            if (a[0] !== z[0] || a[1] !== z[1]) ring.push([a[0], a[1]]);
+            return ring;
+        }
+        if (f.type === 'point' && kcPointMi > 0) {
+            const lat = f.pts[0][0], lng = f.pts[0][1];
+            const dLat = kcPointMi * 1609.344 / 111320;
+            const dLng = dLat / Math.max(Math.cos(lat * Math.PI / 180), 0.2);
+            const ring = [];
+            for (let i = 0; i < 48; i++) { const t = 2 * Math.PI * i / 48; ring.push([Math.round((lng + dLng * Math.cos(t)) * 1e6) / 1e6, Math.round((lat + dLat * Math.sin(t)) * 1e6) / 1e6]); }
+            ring.push([ring[0][0], ring[0][1]]);
+            return ring;
+        }
+        return null;
+    }
+    function kcRingBbox(ring) {
+        let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+        ring.forEach(p => { if (p[1] < minLat) minLat = p[1]; if (p[1] > maxLat) maxLat = p[1]; if (p[0] < minLng) minLng = p[0]; if (p[0] > maxLng) maxLng = p[0]; });
+        return { minLat, minLng, maxLat, maxLng };
+    }
+    // Every FCC hex touching the shape → per-carrier LTE tally. Paged by
+    // OBJECTID so a big shape is read whole, never as a scatter.
+    async function kcFetchShape(ring) {
+        const fields = CELL_CARRIERS.map(c => `${c.field}_4GLTE_minsignal`);
+        const geometry = JSON.stringify({ rings: [ring], spatialReference: { wkid: 4326 } });
+        const tally = {};
+        CELL_CARRIERS.forEach(c => { tally[c.key] = { ok: 0, weak: 0, poor: 0, none: 0, sum: 0, cnt: 0, min: null }; });
+        let n = 0;
+        for (let page = 0; page < KC_MAX_PAGES; page++) {
+            const params = new URLSearchParams({
+                f: 'json', geometry, geometryType: 'esriGeometryPolygon', inSR: '4326',
+                spatialRel: 'esriSpatialRelIntersects', returnGeometry: 'false',
+                outFields: fields.join(','), orderByFields: 'OBJECTID',
+                resultOffset: String(n), resultRecordCount: String(KC_PAGE),
+            });
+            const r = await fetchWithTimeout(CELL_QUERY_URL, { method: 'POST', body: params, cache: 'no-store' }, 45000);
+            if (!r.ok) throw new Error(`FCC query HTTP ${r.status}`);
+            const j = await r.json();
+            if (j.error) throw new Error(`FCC query error ${j.error.code || ''} ${j.error.message || ''}`.trim());
+            const feats = Array.isArray(j.features) ? j.features : [];
+            feats.forEach(ft => {
+                const a = ft.attributes || {};
+                CELL_CARRIERS.forEach((c, ci) => {
+                    const t = tally[c.key], v = a[fields[ci]];
+                    if (typeof v !== 'number' || !isFinite(v)) { t.none++; return; }
+                    t.sum += v; t.cnt++;
+                    if (t.min === null || v < t.min) t.min = v;
+                    if (v >= KC_OK_MIN_DBM) t.ok++; else if (v >= KC_WEAK_MIN_DBM) t.weak++; else t.poor++;
+                });
+            });
+            n += feats.length;
+            if (!j.exceededTransferLimit || !feats.length) return { n, tally };
+        }
+        throw new Error(`shape too large — over ${KC_MAX_PAGES * KC_PAGE} hexes`);
+    }
+    function kcGrade(t, n) {
+        if (!n) return 'nodata';
+        const bad = t.none + t.poor;
+        if (bad === 0 && t.weak === 0) return 'pass';
+        if (100 * bad / n > KC_FAIL_BAD_PCT) return 'fail';
+        return 'check';
+    }
+    function kcBuildRow(job, got) {
+        const n = got.n, car = {};
+        let best = null;
+        CELL_CARRIERS.forEach(c => {
+            const t = got.tally[c.key];
+            const o = {
+                grade: kcGrade(t, n),
+                okPct: n ? 100 * t.ok / n : null, weakPct: n ? 100 * t.weak / n : null,
+                poorPct: n ? 100 * t.poor / n : null, nonePct: n ? 100 * t.none / n : null,
+                avg: t.cnt ? t.sum / t.cnt : null, min: t.min,
+            };
+            car[c.key] = o;
+            if (!n) return;
+            const b = best && car[best];
+            if (!b || KC_GRADES[o.grade].rank > KC_GRADES[b.grade].rank
+                || (o.grade === b.grade && (o.okPct > b.okPct || (o.okPct === b.okPct && (o.avg == null ? -999 : o.avg) > (b.avg == null ? -999 : b.avg))))) best = c.key;
+        });
+        return Object.assign(kcRowBase(job), { n, car, best, grade: best ? car[best].grade : 'nodata' });
+    }
+    function kcRowBase(job) {
+        const bbox = kcRingBbox(job.ring);
+        return {
+            name: job.f.name || `Shape ${job.fi + 1}`, kind: job.f.type === 'point' ? `point + ${kcPointMi} mi` : 'shape',
+            fi: job.fi, bbox, lat: (bbox.minLat + bbox.maxLat) / 2, lng: (bbox.minLng + bbox.maxLng) / 2,
+            n: 0, car: null, best: null, grade: 'error', err: '',
+        };
+    }
+    async function kcRun() {
+        if (kcRes && kcRes.running) return;
+        const ly = kmlLayerById(kcSel) || kmlLayers[0];
+        if (!ly) { setStatus('📶 KML cell check: load a KML in 📎 KML Layers first'); openSections.kml = true; renderPanel(); return; }
+        const seq = ++kcSeq;
+        const res = { running: true, done: 0, total: 0, rows: [], skipped: 0, failed: 0, layerName: ly.name, at: Date.now(), pointMi: kcPointMi };
+        kcRes = res; renderPanel();
+        const t0 = Date.now();
+        try {
+            if (!ly.features) await kmlEnsureLoaded(ly);
+            if (seq !== kcSeq) return;
+            const jobs = [];
+            (ly.features || []).forEach((f, fi) => { const ring = kcRingFor(f); if (ring) jobs.push({ f, fi, ring }); else res.skipped++; });
+            res.total = jobs.length;
+            if (!jobs.length) {
+                setStatus(`📶 KML cell check: "${ly.name}" has no polygons to check — ${res.skipped} point/line placemark(s). Set a radius to check circles around points.`);
+                return;
+            }
+            const queue = jobs.slice();
+            const worker = async () => {
+                while (queue.length && seq === kcSeq) {
+                    const job = queue.shift();
+                    let row;
+                    try {
+                        let got;
+                        try { got = await kcFetchShape(job.ring); }
+                        catch (e1) {
+                            // one retry: the service's first answer after idle can take 20+ s
+                            console.warn(`${TAG} KML cell check: "${job.f.name || job.fi + 1}" retrying after:`, e1);
+                            got = await kcFetchShape(job.ring);
+                        }
+                        row = kcBuildRow(job, got);
+                    } catch (e) {
+                        console.warn(`${TAG} KML cell check: "${job.f.name || job.fi + 1}" failed:`, e);
+                        row = kcRowBase(job);
+                        row.err = String(e && e.message || e);
+                        res.failed++;
+                    }
+                    if (seq !== kcSeq) return;
+                    res.rows.push(row);
+                    res.done++;
+                    setStatus(`📶 KML cell check… ${res.done}/${res.total} shape(s)`);
+                    if (res.done % 4 === 0) renderPanel();
+                }
+            };
+            await Promise.all(Array.from({ length: Math.min(KC_CONCURRENCY, jobs.length) }, worker));
+            if (seq !== kcSeq) return;
+            const c = kcCounts(res);
+            setStatus(`📶 KML cell check done — ${c.pass} pass · ${c.check} check · ${c.fail} fail${c.nodata ? ` · ${c.nodata} no data` : ''}${res.failed ? ` · ${res.failed} error(s), see console` : ''} · ${Math.round((Date.now() - t0) / 1000)} s`);
+            console.log(`${TAG} KML cell check: "${ly.name}" — ${res.rows.length} shape(s), ${c.pass} pass / ${c.check} check / ${c.fail} fail / ${c.nodata} no data / ${res.failed} error(s), ${res.skipped} skipped`);
+        } catch (e) {
+            console.warn(`${TAG} KML cell check failed:`, e);
+            setStatus(`📶 KML cell check failed — ${String(e && e.message || e)}`);
+        } finally {
+            res.running = false;
+            if (seq === kcSeq) renderPanel();
+        }
+    }
+    function kcCounts(res) {
+        const c = { pass: 0, check: 0, fail: 0, nodata: 0, error: 0 };
+        ((res && res.rows) || []).forEach(r => { c[r.grade] = (c[r.grade] || 0) + 1; });
+        return c;
+    }
+    // worst first, then by name
+    function kcSortedRows() {
+        if (!kcRes) return [];
+        const order = { error: 0, fail: 1, nodata: 2, check: 3, pass: 4 };
+        return kcRes.rows.slice().sort((a, b) => (order[a.grade] - order[b.grade]) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
+    }
+    function kcExportRows() {
+        const cols = ['Shape', 'Result', 'Best carrier', 'Hexes', 'Lat', 'Lng'];
+        CELL_CARRIERS.forEach(c => cols.push(`${c.label} result`, `${c.label} % Fair or better`, `${c.label} % Weak`, `${c.label} % Poor`, `${c.label} % None`, `${c.label} worst dBm`, `${c.label} average dBm`));
+        cols.push('Note');
+        const r1 = (v) => (v == null || !isFinite(v)) ? '' : Math.round(v * 10) / 10;
+        const rows = kcSortedRows().map(r => {
+            const bestLabel = (r.best && r.grade !== 'fail') ? (CELL_CARRIERS.find(c => c.key === r.best) || {}).label : '';   // no 'best' among three fails
+            const out = [r.name, KC_GRADES[r.grade].word, bestLabel || '', r.n, r.lat.toFixed(6), r.lng.toFixed(6)];
+            CELL_CARRIERS.forEach(c => {
+                const o = r.car && r.car[c.key];
+                if (!o || !r.n) { out.push('', '', '', '', '', '', ''); return; }
+                out.push(KC_GRADES[o.grade].word, r1(o.okPct), r1(o.weakPct), r1(o.poorPct), r1(o.nonePct), o.min == null ? '' : o.min, r1(o.avg));
+            });
+            out.push(r.err ? `error: ${r.err}` : (!r.n ? 'no FCC hexes under this shape' : ''));
+            return out;
+        });
+        return { cols, rows };
+    }
+    function kcCopySheets() {
+        if (!kcRes || kcRes.running || !kcRes.rows.length) { setStatus('📶 KML cell check: run it first'); return; }
+        const { cols, rows } = kcExportRows();
+        fcCopySheets2(cols, rows, `KML cell check (${rows.length} shapes)`);
+    }
+    function kcDownloadCsv() {
+        if (!kcRes || kcRes.running || !kcRes.rows.length) { setStatus('📶 KML cell check: run it first'); return; }
+        const { cols, rows } = kcExportRows();
+        const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+        const csv = [cols.map(q).join(',')].concat(rows.map(r => r.map(q).join(','))).join('\r\n');
+        fdDownload(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), `AIM_KML_Cell_Check_${String(kcRes.layerName).replace(/[^\w\- ]+/g, '_')}_${fdYmd(new Date(kcRes.at))}.csv`);
+        setStatus(`📶 KML cell check: ${rows.length} row(s) saved as CSV`);
+    }
+    function kcCarrierCell(r, key) {
+        const o = r.car && r.car[key];
+        if (!o || !r.n) return '<span style="color:#555">—</span>';
+        const g = KC_GRADES[o.grade];
+        const bits = [];
+        if (o.weakPct > 0) bits.push(`${kcPct(o.weakPct)} weak`);
+        if (o.poorPct > 0) bits.push(`${kcPct(o.poorPct)} poor`);
+        if (o.nonePct > 0) bits.push(`${kcPct(o.nonePct)} none`);
+        const worst = o.min == null ? 'None' : cellWord(o.min);
+        const tip = `${kcPct(o.okPct)} Fair or better · ${kcPct(o.weakPct)} weak · ${kcPct(o.poorPct)} poor · ${kcPct(o.nonePct)} none`
+            + (o.min == null ? '' : ` · worst ${o.min} dBm · average ${Math.round(o.avg)} dBm`);
+        return `<span title="${escapeHtml(tip)}"><span style="color:${g.color};font-weight:${r.best === key ? 'bold' : 'normal'}">${g.word}</span> `
+            + `<span style="color:#aaa">${kcPct(o.okPct)} ok</span>`
+            + `<span style="color:#888"> · worst <span style="color:${o.min == null ? CELL_NONE_COLOR : cellColor(o.min)}">${worst}</span>${bits.length ? ' · ' + bits.join(' · ') : ''}</span></span>`;
+    }
+    function renderKcSection() {
+        if (!openSections.kc) return '';
+        // lone-option selects never fire 'change' — default to what the dropdown shows
+        if (!kmlLayerById(kcSel)) kcSel = kmlLayers.length ? kmlLayers[0].id : '';
+        const sel = 'background:#0e1218;color:#ddd;border:1px solid #2a3140;border-radius:3px;padding:2px 4px;font:inherit;max-width:200px;color-scheme:dark;';
+        const num = 'width:52px;background:#0e1218;color:#ddd;border:1px solid #2a3140;border-radius:3px;font:inherit;padding:1px 3px;';
+        const opts = kmlLayers.map(ly => `<option value="${ly.id}" ${kcSel === ly.id ? 'selected' : ''}>${escapeHtml(ly.name)}</option>`).join('');
+        const running = !!(kcRes && kcRes.running);
+        const have = !!(kcRes && !running && kcRes.rows.length);
+        const out = [];
+        out.push('<div style="padding:6px 10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;">'
+            + `<label>Layer <select data-kc="layer" style="${sel}">${opts || '<option value="">(load a KML in 📎 KML Layers first)</option>'}</select></label>`
+            + `<label style="color:#888" title="A KML of pins instead of drawn circles: check a circle of this radius around each point. 0 = points are skipped.">points → radius <input type="number" data-kc="pointMi" value="${kcPointMi}" min="0" max="25" step="0.25" style="${num}"> mi</label>`
+            + (running
+                ? `<span style="color:#ffd54f">checking ${kcRes.done}/${kcRes.total}…</span><span data-ft="kc-stop" style="cursor:pointer;color:#ff8585">■ Stop</span>`
+                : '<span data-ft="kc-run" style="cursor:pointer;color:#5fff5f;font-weight:bold">▶ Check LTE</span>')
+            + (have ? '<span data-ft="kc-sheets" style="cursor:pointer;color:#7adfe6">📊 Copy → Sheets</span><span data-ft="kc-csv" style="cursor:pointer;color:#7adfe6">⬇ CSV</span>' : '')
+            + (kcRes && !running ? '<span data-ft="kc-clear" style="cursor:pointer;color:#888">✕ Clear</span>' : '')
+            + '</div>');
+        out.push('<div style="padding:4px 10px;color:#888;border-bottom:1px solid #222834;line-height:1.45">'
+            + `<span style="color:${KC_GRADES.pass.color}">Pass</span> = every hex Fair or better · `
+            + `<span style="color:${KC_GRADES.fail.color}">Fail</span> = more than ${KC_FAIL_BAD_PCT}% of the shape None or Poor · `
+            + `<span style="color:${KC_GRADES.check.color}">Check</span> = in between. Result = the best of the three carriers (bold). `
+            + '<span style="color:#ffa030">FCC carrier model for a phone on the ground — a Pass is a screen, not a survey.</span></div>');
+        if (!kcRes) { out.push('<div style="padding:8px 10px;color:#888">Not run yet. Reads the FCC LTE hexes (about 1,150 ft across) touching each shape of the picked layer. Read-only.</div>'); return out.join(''); }
+        const c = kcCounts(kcRes);
+        out.push(`<div style="padding:4px 10px;border-bottom:1px solid #222834;">${escapeHtml(kcRes.layerName)}: `
+            + `<span style="color:${KC_GRADES.pass.color}">${c.pass} pass</span> · <span style="color:${KC_GRADES.check.color}">${c.check} check</span> · <span style="color:${KC_GRADES.fail.color}">${c.fail} fail</span>`
+            + (c.nodata ? ` · <span style="color:${KC_GRADES.nodata.color}">${c.nodata} no data</span>` : '')
+            + (c.error ? ` · <span style="color:${KC_GRADES.error.color}">${c.error} error(s)</span>` : '')
+            + (kcRes.skipped ? ` <span style="color:#888">· ${kcRes.skipped} point/line placemark(s) skipped</span>` : '')
+            + '</div>');
+        const th = 'text-align:left;padding:3px 8px;color:#7adfe6;border-bottom:1px solid #2a3140;white-space:nowrap;position:sticky;top:0;background:#141a22;';
+        const td = 'padding:3px 8px;border-bottom:1px solid #1d2430;white-space:nowrap;';
+        const body = kcSortedRows().map(r => {
+            const g = KC_GRADES[r.grade];
+            const small = r.n > 0 && r.n < 5 ? ` <span style="color:#ffa030" title="Only ${r.n} hex(es) touch this shape — the shape is small next to a 1,150 ft hex, so read the result loosely">⚠</span>` : '';
+            return '<tr>'
+                + `<td style="${td}max-width:220px;overflow:hidden;text-overflow:ellipsis" title="${escapeHtml(r.name)} · ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}">${escapeHtml(r.name)}</td>`
+                + `<td style="${td}color:${g.color};font-weight:bold" title="${escapeHtml(r.err || '')}">${g.word}</td>`
+                + `<td style="${td}text-align:right;color:#aaa">${r.n}${small}</td>`
+                + CELL_CARRIERS.map(cc => `<td style="${td}">${r.err ? '<span style="color:#555">—</span>' : kcCarrierCell(r, cc.key)}</td>`).join('')
+                + `<td style="${td}"><span data-kc-fly="${r.fi}" style="cursor:pointer" title="fly to this shape">🎯</span></td>`
+                + '</tr>';
+        }).join('');
+        out.push('<div style="max-height:360px;overflow:auto;"><table style="border-collapse:collapse;width:100%;font:inherit;">'
+            + `<thead><tr><th style="${th}">Shape</th><th style="${th}">Result</th><th style="${th}">Hexes</th>`
+            + CELL_CARRIERS.map(cc => `<th style="${th}">${escapeHtml(cc.label)} LTE</th>`).join('')
+            + `<th style="${th}"></th></tr></thead><tbody>${body}</tbody></table></div>`);
+        return out.join('');
+    }
+    function kcHeaderExtra() {
+        if (!kcRes) return 'LTE inside each shape of a KML layer — pass / check / fail per circle';
+        if (kcRes.running) return `checking ${kcRes.done}/${kcRes.total}`;
+        const c = kcCounts(kcRes);
+        return `${c.pass} pass · ${c.check} check · ${c.fail} fail`;
     }
 
     function renderXrefSection() {
@@ -16691,6 +16999,8 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
             + renderCovSection()
             + sectionHeader('kml', '📎', 'KML Layers', `${kmlLayers.length} layer(s)`)
             + renderKmlSection()
+            + sectionHeader('kc', '📶', 'KML Cell Check', kcHeaderExtra())
+            + renderKcSection()
             + sectionHeader('xref', '📐', 'Cross-reference', 'KML vs sites / KML vs KML')
             + renderXrefSection()
             + sectionHeader('mx', '🖼', 'Map Export', 'PNG poster / interactive HTML of what the map shows')
@@ -16869,6 +17179,11 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     else if (cmd === 'issues-refresh') { requestIssuesSummary(); renderPanel(); }
                     else if (cmd === 'kml-upload') { const fi = panelEl.querySelector('#aim-ft-kml-file'); if (fi) fi.click(); }
                     else if (cmd === 'kml-refresh') kmlRefreshRepo();
+                    else if (cmd === 'kc-run') kcRun().catch(e => { console.warn(`${TAG} KML cell check threw:`, e); setStatus(`📶 KML cell check failed — ${e.message}`); if (kcRes) kcRes.running = false; renderPanel(); });
+                    else if (cmd === 'kc-stop') { kcSeq++; if (kcRes) kcRes.running = false; setStatus('📶 KML cell check stopped — the rows already read are kept'); renderPanel(); }
+                    else if (cmd === 'kc-sheets') kcCopySheets();
+                    else if (cmd === 'kc-csv') kcDownloadCsv();
+                    else if (cmd === 'kc-clear') { kcSeq++; kcRes = null; renderPanel(); }
                     else if (cmd === 'xr-run') runXref();
                     else if (cmd === 'xr-abort') { xrefSeq++; if (xrefState) xrefState.running = false; setStatus('cross-ref aborted'); renderPanel(); }
                     else if (cmd === 'xr-copy') copyText(buildXrefReport(), 'cross-ref report copied');
@@ -17036,6 +17351,12 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     else if (ly && !ly.features) kmlEnsureLoaded(ly).then(() => { flyToBbox(ly.bbox); renderOverlay(); renderPanel(); }).catch(e => setStatus(`load failed — ${e.message}`));
                     return;
                 }
+                const kcFly = ev.target.closest('[data-kc-fly]');
+                if (kcFly) {
+                    const row = kcRes && kcRes.rows.find(r => String(r.fi) === kcFly.getAttribute('data-kc-fly'));
+                    if (row) flyToBbox(row.bbox);
+                    return;
+                }
                 const kFlyF = ev.target.closest('[data-kml-flyf]');
                 if (kFlyF) {
                     const [lid, fi] = kFlyF.getAttribute('data-kml-flyf').split('|');
@@ -17185,6 +17506,13 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     }
                     saveKmlStyles();
                     renderOverlay();
+                    return;
+                }
+                const kcIn = ev.target.closest('[data-kc]');
+                if (kcIn) {
+                    if (kcIn.getAttribute('data-kc') === 'layer') { kcSel = String(kcIn.value); }
+                    else { const v = Number(kcIn.value); kcPointMi = isFinite(v) ? Math.min(25, Math.max(0, v)) : 0; }
+                    renderPanel();
                     return;
                 }
                 const xrSel = ev.target.closest('select[data-xr]');
