@@ -1,3 +1,7 @@
+## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.139 (latest only) — ⏱ Timeline: false "not verified"
+
+- **Fix: a mission whose name ended in a space was reported "not verified" after Remove** (feature #360). Percepto trims the name when it saves, so the check could not find the mission by its old name. The save itself had worked. Names are now compared trimmed and without regard to case.
+
 ## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.138 (latest only) — 🧹 Steps panel moves and resizes
 
 - **The 🧹 Steps panel can be dragged and resized** (feature #360). Drag it by its title bar; resize it with the grip in the bottom-right corner. The position and size are kept until the page is reloaded.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Mission Bank Tools
 // @namespace    http://tampermonkey.net/
-// @version      3.138
+// @version      3.139
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @description  Mission Bank Tools — SUM button opens an all-missions Summary panel with per-mission stats, sortable columns, drill-down detail view, CSV/TSV/JSON/HTML export. First feature: Mission Summary panel.
@@ -128,7 +128,7 @@
     } catch (e) {}
 
     const SCRIPT_ID = 'aim-mission-bank-tools';
-    const SCRIPT_VERSION = '3.138';
+    const SCRIPT_VERSION = '3.139';
 
     // v3.06: the server's REASON for a rejected mission save. Percepto's
     // saveApp throws a bare "HTTP 400" — the validation message in the
@@ -7619,7 +7619,9 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
             await new Promise(r => setTimeout(r, 1500));
             const after = await mbFetchMissionsFull(sid);
             // every save mints a new mission id → match by NAME
-            saved.forEach(sv => { const m = after.find(x => x.name === sv.name); const good = !!m && (m.instructions || []).length === sv.want; results[sv.name] = good ? `saved and verified (${sv.want} steps)` : 'saved, NOT verified — check this mission'; if (!good) wrong.push(`${sv.name} (${m ? (m.instructions || []).length : 'missing'} steps, expected ${sv.want})`); });
+            // v3.139: Percepto trims the name on save — compare trimmed, case-blind (a trailing space read as "missing")
+            const nk = (v) => String(v || '').trim().toLowerCase();
+            saved.forEach(sv => { const m = after.find(x => nk(x.name) === nk(sv.name)); const good = !!m && (m.instructions || []).length === sv.want; results[sv.name] = good ? `saved and verified (${sv.want} steps)` : 'saved, NOT verified — check this mission'; if (!good) wrong.push(`${sv.name} (${m ? (m.instructions || []).length : 'missing'} steps, expected ${sv.want})`); });
             const remaining = after.reduce((a, m) => a + (m.instructions || []).filter(s => srmMatch(s, tgt)).length, 0);
             vTxt = `${saved.length - wrong.length}/${saved.length} saved mission(s) verified by step count · ${remaining} "${label}" step(s) left on site`;
         } catch (e) { console.warn(`${TAG} [srm-tl] verify fetch failed`, e); }
