@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Mission Bank Tools
 // @namespace    http://tampermonkey.net/
-// @version      3.135
+// @version      3.136
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @description  Mission Bank Tools — SUM button opens an all-missions Summary panel with per-mission stats, sortable columns, drill-down detail view, CSV/TSV/JSON/HTML export. First feature: Mission Summary panel.
@@ -128,7 +128,7 @@
     } catch (e) {}
 
     const SCRIPT_ID = 'aim-mission-bank-tools';
-    const SCRIPT_VERSION = '3.135';
+    const SCRIPT_VERSION = '3.136';
 
     // v3.06: the server's REASON for a rejected mission save. Percepto's
     // saveApp throws a bare "HTTP 400" — the validation message in the
@@ -6655,18 +6655,22 @@
         log(`fetching current missions for site ${sid}…`);
         const before = await mbFetchMissionsFull(sid);
         const live = before.find(x => String(x.id) === String(m.id));
-        const inPlace = !!live;
+        // v3.136 — a bulk edit (🧹 Remove / ⏱ Timeline / wrap) can leave the mission under a NEW id,
+        // so the backup's id is gone while its name is still there: that mission IS the one to
+        // restore over (name = the durable key). Asked first; its current version downloads first.
         const clash = !live && before.find(x => String(x.name || '').trim().toLowerCase() === name.toLowerCase());
-        if (clash) throw new Error(`mission id ${m.id} is gone but "${name}" already exists as id ${clash.id} — rename or delete that one first`);
+        if (clash && !window.confirm(`The backed-up id ${m.id} is no longer on the site, but "${name}" exists as id ${clash.id} (${mrsFmt(mrsCounts(clash.instructions))}).\n\nRestore the backup (${mrsFmt(want)}) OVER that mission?\nIts current version downloads first.`)) throw new Error('cancelled — nothing changed');
+        const target = live || clash || null;
+        const inPlace = !!target;
         if (inPlace) {
-            const ok = mrsDownload({ site: sid, savedAt: new Date().toISOString(), reason: 'pre-restore', mission: live }, `mission${m.id}_prerestore_backup.json`);
+            const ok = mrsDownload({ site: sid, savedAt: new Date().toISOString(), reason: 'pre-restore', mission: target }, `mission${target.id}_prerestore_backup.json`);
             if (!ok) throw new Error('pre-restore backup download failed — nothing changed');
-            log(`server copy downloaded (mission${m.id}_prerestore_backup.json) — ${mrsFmt(mrsCounts(live.instructions))}`);
+            log(`server copy downloaded (mission${target.id}_prerestore_backup.json) — ${mrsFmt(mrsCounts(target.instructions))}`);
         }
         const instrs = steps.map(mrsNormStep);
         log(`${inPlace ? 'saving in place' : 're-creating'} "${name}" with ${mrsFmt(want)} (${src})…`);
         const app = inPlace
-            ? Object.assign({}, m, { instructions: instrs })
+            ? Object.assign({}, live ? m : target, { instructions: instrs })
             : { id: null, type: m.type || 1, instructions: instrs, data_report_object_arr: [] };
         let res;
         try { res = await ctx.saveApp(app, name); }
@@ -6675,7 +6679,7 @@
         await new Promise(r => setTimeout(r, 1500));
         const after = await mbFetchMissionsFull(sid);
         const got = inPlace
-            ? after.find(x => String(x.id) === String(m.id))
+            ? (after.find(x => String(x.id) === String(target.id)) || after.find(x => String(x.name || '').trim().toLowerCase() === name.toLowerCase()))
             : after.find(x => String(x.name || '').trim().toLowerCase() === name.toLowerCase() && !before.some(b => String(b.id) === String(x.id)));
         if (!got) throw new Error('verify failed — mission not found after save (check the Mission Bank + console)');
         const now = mrsCounts(got.instructions);
@@ -6712,7 +6716,7 @@
                         + `<button data-mrs-ring="${e.ts}" class="aim-mb-tbtn" style="border-color:#2a6;color:#7fffb0;">${e.restoredAt ? 'Restore again' : 'Re-create'}</button></div>`).join('')
                         : `<div style="padding:4px 10px 8px;color:#889;">Nothing banked for this site. Delete Guard records every mission delete (native trash, bulk delete) for 72 h — if it was deleted longer ago or on another computer, use a backup file below.</div>`}
                     <div style="padding:10px 10px 4px;color:#ffd54f;font-weight:700;border-top:1px solid #2b3540;">📂 From a backup file</div>
-                    <div style="padding:2px 10px 8px;color:#889;">Any JSON this script downloaded before a bulk edit (<code>mission&lt;id&gt;_prestepopt / _prereorder / _prerestore</code>, <code>site&lt;id&gt;_missions_prewrap / _preremove</code>, remerge batches) or a bare mission export. Same id still on the server → restored <strong>in place</strong>; gone → re-created with a new id.</div>
+                    <div style="padding:2px 10px 8px;color:#889;">Any JSON this script downloaded before a bulk edit (<code>mission&lt;id&gt;_prestepopt / _prereorder / _prerestore</code>, <code>site&lt;id&gt;_missions_prewrap / _preremove / _pretimeline</code>, remerge batches) or a bare mission export. Same id still on the server → restored <strong>in place</strong>; id gone but the name still there → asks, then restores over that mission; both gone → re-created with a new id.</div>
                     <div style="padding:0 10px 8px;"><button data-mrs-file class="aim-mb-tbtn" style="border-color:#2a6;color:#7fffb0;">📂 Choose backup JSON…</button> <input data-mrs-input type="file" accept=".json,application/json" style="display:none;"></div>
                     <div data-mrs-list></div>
                     <div data-mrs-log style="padding:6px 10px;color:#9ad;white-space:pre-wrap;font-family:monospace;font-size:11px;border-top:1px solid #222a33;min-height:18px;"></div>
