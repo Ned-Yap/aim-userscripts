@@ -1,3 +1,9 @@
+## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.137 (latest only) — ⏱ Timeline: Sheets copy and a report
+
+- **📊 Copy → Sheets** in the ⏱ Timeline tab (feature #360). One row per shown find: the timeline as it is now with the ticked steps marked ✂, the removed steps, and the timeline after.
+- **⬇ Report** downloads a page of the shown finds: every timeline with the ticked steps in red, and what is left after. It is marked as a preview; nothing is saved.
+- **Remove now downloads the same report automatically**, taken before the save, with each mission's result (saved and verified, not verified, or failed).
+
 ## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.136 (latest only) — ↩ Restore works after a bulk step edit
 
 - **Fix: ↩ Restore refused a backup when the mission had been saved under a new id** (feature #360). A bulk edit (🧹 Remove, ⏱ Timeline, wrap) can leave the mission with a new id, so the backup's id is gone while the name is still on the site. Restore stopped with "already exists — rename or delete that one first".

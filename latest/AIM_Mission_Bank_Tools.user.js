@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Mission Bank Tools
 // @namespace    http://tampermonkey.net/
-// @version      3.136
+// @version      3.137
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @description  Mission Bank Tools — SUM button opens an all-missions Summary panel with per-mission stats, sortable columns, drill-down detail view, CSV/TSV/JSON/HTML export. First feature: Mission Summary panel.
@@ -128,7 +128,7 @@
     } catch (e) {}
 
     const SCRIPT_ID = 'aim-mission-bank-tools';
-    const SCRIPT_VERSION = '3.136';
+    const SCRIPT_VERSION = '3.137';
 
     // v3.06: the server's REASON for a rejected mission save. Percepto's
     // saveApp throws a bare "HTTP 400" — the validation message in the
@@ -7006,6 +7006,84 @@
             + (sameN > 0 ? `<div style="margin-top:2px;"><a data-tl-same="${mi}:${si}" href="#" style="color:#7adfe6;font-size:10.5px;" title="Only steps that are the same step in the same place of the row are changed">⇉ copy these ticks to the ${sameN} other find(s) with this pattern</a></div>` : '')
             + '</div>';
     }
+    // v3.137 — ⏱ Timeline record: what each shown find looked like and what was ticked.
+    const tlStamp = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; };
+    function tlDownload(text, name, mime) {
+        try {
+            const url = URL.createObjectURL(new Blob([text], { type: mime || 'text/plain' }));
+            let ok = false;
+            for (const doc of [(window.top || window).document, document]) {
+                if (ok) break;
+                try { const a = doc.createElement('a'); a.href = url; a.download = name; (doc.body || document.body).appendChild(a); a.click(); a.remove(); ok = true; }
+                catch (e) { console.warn(`${TAG} [srm-tl] download via one frame failed, trying the next`, e); }
+            }
+            setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { console.warn(`${TAG} [srm-tl] revoke failed`, e); } }, 5000);
+            return ok;
+        } catch (e) { console.warn(`${TAG} [srm-tl] download failed`, e); return false; }
+    }
+    // One record per SHOWN find, frozen at call time (Remove calls it before saving).
+    function tlReportRows(plan, visible) {
+        const rows = [];
+        plan.forEach(pm => pm.seqs.forEach(q => {
+            if (!visible(q)) return;
+            const steps = [];
+            for (let i = q.lo; i <= q.hi; i++) steps.push({ n: tlNum(pm.ins, i), name: tlName(pm.ins[i]), color: tlColor(pm.ins[i]), cut: pm.sel.has(i), hit: q.hits.has(i) });
+            rows.push({ id: pm.m.id, name: String(pm.m.name || ('#' + pm.m.id)), total: pm.ins.length, pattern: q.pattern, steps, more0: q.lo > 0, more1: q.hi < pm.ins.length - 1 });
+        }));
+        return rows;
+    }
+    const tlRowBefore = (r) => (r.more0 ? '… → ' : '') + r.steps.map(x => `${x.cut ? '✂' : ''}${x.n} ${x.name}`).join(' → ') + (r.more1 ? ' → …' : '');
+    const tlRowAfter = (r) => (r.more0 ? '… → ' : '') + r.steps.filter(x => !x.cut).map(x => `${x.n} ${x.name}`).join(' → ') + (r.more1 ? ' → …' : '');
+    const tlRowCut = (r) => r.steps.filter(x => x.cut).map(x => `${x.n} ${x.name}`).join(', ');
+    function tlCopySheets(rows, meta) {
+        if (!rows.length) { showToast('Nothing shown to copy.', '#ff9800', 2500); return; }
+        const esc = (v) => escapeHtml(String(v == null ? '' : v));
+        const head = ['Site ID', 'Site', 'Mission ID', 'Mission', 'Step type', 'Pattern', 'Removed', 'Removed steps', 'Timeline now (✂ = removed)', 'Timeline after'];
+        const base = (r) => [meta.sid, meta.site, r.id, r.name, meta.label, r.pattern.replace(/[\[\]]/g, ''), r.steps.filter(x => x.cut).length, tlRowCut(r)];
+        const tsv = [head].concat(rows.map(r => base(r).concat([tlRowBefore(r), tlRowAfter(r)]))).map(a => a.map(c => String(c == null ? '' : c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+        const rich = (r) => (r.more0 ? '… → ' : '') + r.steps.map(x => x.cut ? `<span style="color:#d32f2f;text-decoration:line-through;font-weight:bold">✂${x.n} ${esc(x.name)}</span>` : `${x.n} ${esc(x.name)}`).join(' → ') + (r.more1 ? ' → …' : '');
+        const html = `<table><thead><tr>${head.map(c => `<th style="background:#0e1218;color:#00e5ff;border:1px solid #2a3140;text-align:left">${esc(c)}</th>`).join('')}</tr></thead><tbody>`
+            + rows.map(r => `<tr>${base(r).map(c => `<td style="border:1px solid #ccc">${esc(c)}</td>`).join('')}<td style="border:1px solid #ccc">${rich(r)}</td><td style="border:1px solid #ccc">${esc(tlRowAfter(r))}</td></tr>`).join('') + '</tbody></table>';
+        const done = (how) => showToast(`📊 ${rows.length} find(s) copied${how} — paste into Google Sheets.`, '#ffd54f', 3500);
+        const plain = () => navigator.clipboard.writeText(tsv).then(() => done(' (plain text)')).catch(e => { console.warn(`${TAG} [srm-tl] clipboard failed`, e); showToast('Copy failed — click the panel first, then retry (see console).', '#ff5252', 4500); });
+        try {
+            if (!window.ClipboardItem) { plain(); return; }
+            navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tsv], { type: 'text/plain' }) })])
+                .then(() => done('')).catch(e => { console.warn(`${TAG} [srm-tl] rich clipboard failed, falling back to text`, e); plain(); });
+        } catch (e) { console.warn(`${TAG} [srm-tl] rich clipboard failed, falling back to text`, e); plain(); }
+    }
+    // Self-contained dark page. meta.results (name → text) present = written after Remove.
+    function tlReportHtml(rows, meta) {
+        const esc = (v) => escapeHtml(String(v == null ? '' : v));
+        const applied = !!meta.results;
+        const byKind = {}; let cutN = 0;
+        rows.forEach(r => r.steps.forEach(x => { if (x.cut) { cutN++; byKind[x.name] = (byKind[x.name] || 0) + 1; } }));
+        const groups = []; rows.forEach(r => { let g = groups[groups.length - 1]; if (!g || g.name !== r.name) { g = { name: r.name, id: r.id, total: r.total, rows: [] }; groups.push(g); } g.rows.push(r); });
+        const chip = (x) => `<span class="chip${x.cut ? ' cut' : (x.hit ? ' hit' : '')}"><span class="n">${x.n}</span><span style="color:${x.color}">${esc(x.name)}</span></span>`;
+        const line = (r) => `<div class="find"><div class="tl">${r.more0 ? '<span class="dots">…</span>' : '<span class="dots">start</span>'}${r.steps.map(x => '<span class="ar">→</span>' + chip(x)).join('')}<span class="ar">→</span><span class="dots">${r.more1 ? '…' : 'end'}</span></div>`
+            + `<div class="after"><b>After:</b> ${esc(tlRowAfter(r)) || '<i>nothing left in this window</i>'}</div>`
+            + `<div class="cutl"><b>${applied ? 'Removed' : 'Ticked for removal'}:</b> ${esc(tlRowCut(r)) || 'nothing'}</div></div>`;
+        const title = `Timeline removal — ${meta.site || 'site ' + meta.sid} — ${meta.label}`;
+        return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+body{background:#0d1117;color:#d6dde6;font:13px/1.45 "Segoe UI",Lato,Arial,sans-serif;margin:0;padding:22px 26px}
+h1{color:#00e5ff;font-size:19px;margin:0 0 4px}h2{color:#00e5ff;font-size:14px;margin:20px 0 4px;border-bottom:1px solid #223;padding-bottom:3px}
+.sub{color:#8b98a8;margin-bottom:10px}.box{background:#131a22;border:1px solid #223040;border-radius:8px;padding:10px 14px;display:inline-block;margin:0 10px 10px 0;vertical-align:top}
+.box b{color:#fff;font-size:17px}.mode{display:inline-block;padding:2px 9px;border-radius:10px;font-weight:700;background:${applied ? '#12351c' : '#3a3210'};color:${applied ? '#5fff5f' : '#ffd54f'}}
+.find{background:#11161d;border:1px solid #1f2935;border-radius:7px;padding:8px 10px;margin:6px 0}
+.tl{display:flex;align-items:center;gap:5px;overflow-x:auto;padding-bottom:5px;white-space:nowrap}
+.chip{flex:none;display:inline-flex;gap:5px;align-items:center;padding:3px 8px;border:1px solid #2a3340;border-radius:5px;background:#0e1319;font-weight:700}
+.chip .n{color:#7adfe6;font-size:11px;font-weight:400}.chip.hit{border-color:#ffd54f}.chip.cut{border-color:#ff5252;background:#3a1518;text-decoration:line-through}
+.ar,.dots{color:#566;flex:none}.after{color:#9aa7b5;margin-top:3px;white-space:nowrap;overflow-x:auto}.after b{color:#7adfe6}.cutl{color:#ff8a8a}.res{font-weight:400;font-size:12px;margin-left:8px}
+@media print{body{background:#fff;color:#000}.find,.box,.chip{background:#fff}.tl,.after{white-space:normal;flex-wrap:wrap}}
+</style></head><body>
+<h1>${esc(title)}</h1>
+<div class="sub">Site ${esc(meta.sid)} · ${esc(new Date().toLocaleString())} · <span class="mode">${applied ? 'APPLIED — these steps were removed' : 'PREVIEW — nothing has been saved'}</span>${meta.pattern ? `<br>Pattern shown: ${esc(meta.pattern.replace(/[\[\]]/g, ''))}` : ''}</div>
+<div class="box"><b>${cutN}</b><br>step(s) ${applied ? 'removed' : 'ticked'}</div><div class="box"><b>${rows.length}</b><br>find(s)</div><div class="box"><b>${groups.length}</b><br>mission(s)</div>
+<div class="box">${Object.keys(byKind).sort((a, b) => byKind[b] - byKind[a]).map(k => `${byKind[k]} × ${esc(k)}`).join('<br>') || 'nothing ticked'}</div>
+<div class="sub">Red and struck through = ${applied ? 'removed' : 'ticked for removal'}. Yellow outline = a found ${esc(meta.label)} step that was left in place. Numbers are the step numbers in the mission editor before the change.</div>
+${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(r => r.steps.some(x => x.cut)) ? 'no result recorded' : 'nothing ticked — not saved')) : ''; return `<h2>${esc(g.name)} <span class="res" style="color:#8b98a8">id ${esc(g.id)} · ${g.total} steps before</span>${res ? `<span class="res" style="color:${/^saved and verified|^nothing ticked/.test(res) ? '#5fff5f' : '#ff8a8a'}">${esc(res)}</span>` : ''}</h2>` + g.rows.map(line).join(''); }).join('')}
+</body></html>`;
+    }
     async function srmOpen() {
         const old = document.getElementById(SRM_PANEL_ID);
         if (old) { old.remove(); return; }
@@ -7063,6 +7141,10 @@
                         ${targets.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(tlTargetLabel(t))} — ${t.count} in ${t.missionIds.size} mission(s)</option>`).join('')}
                     </select>
                     <select data-tl-pattern title="Show only the finds with this pattern. Remove acts only on what is shown." style="display:none;background:#0f1216;border:1px solid #456;color:#fff;border-radius:3px;padding:2px 4px;font:inherit;max-width:560px;"></select>
+                    <span data-tl-exports style="display:none;gap:6px;margin-left:auto;">
+                        <button data-tl-sheets title="One row per shown find: the timeline as it is now (✂ = ticked for removal), the removed steps, and the timeline after — copied as a table for Google Sheets" style="background:#2a2a2a;border:1px solid #ffd54f;color:#ffd54f;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;font-weight:600;">📊 Copy → Sheets</button>
+                        <button data-tl-report title="Download a report page of the shown finds: every timeline with the ticked steps marked, and what is left after. Remove also downloads one automatically." style="background:#2a2a2a;border:1px solid #7adfe6;color:#7adfe6;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;font-weight:600;">⬇ Report</button>
+                    </span>
                     <span style="flex-basis:100%;font-size:10px;color:#9ad;">One row per find, in flight order, with ${TL_CTX} steps either side. <b style="color:#ff8a8a;">Red</b> = will be removed. Tick or untick any step. Only steps that are shown and ticked are removed.</span>
                 </div>
                 <div data-tl-review style="overflow:auto;flex:1;padding:4px 10px;font-size:11px;color:#888;">Pick a step type above to see every find with the steps around it.</div>
@@ -7201,6 +7283,7 @@
         // ── v3.135 ⏱ Timeline tab (#360) ──
         const tGo = p.querySelector('[data-tl-go]'), tReview = p.querySelector('[data-tl-review]'), tSel = p.querySelector('[data-tl-target]'), tPat = p.querySelector('[data-tl-pattern]');
         let tPlan = null, tTgt = null, tPatSel = '', tPats = [];
+        const tExp = p.querySelector('[data-tl-exports]');
         const tVisible = (q) => !tPatSel || q.pattern === tPatSel;
         // WYSIWYG: only ticked steps inside a SHOWN row are removed.
         const tWork = () => {
@@ -7218,6 +7301,7 @@
             if (tPlan) tPlan.forEach(pm => { pm.flags = mbStepFlags(pm.ins, srmEnt).filter(f => f.tier !== 'near'); });
         };
         const tRender = () => {
+            tExp.style.display = (tPlan && tPlan.length) ? 'inline-flex' : 'none';
             if (!tPlan) { tPat.style.display = 'none'; tReview.innerHTML = '<div style="padding:8px;color:#888;">Pick a step type above to see every find with the steps around it.</div>'; tUpdateGo(); return; }
             if (!tPlan.length) { tPat.style.display = 'none'; tReview.innerHTML = '<div style="padding:8px;color:#ff9800;">No matches (unexpected — re-open the panel).</div>'; tUpdateGo(); return; }
             const pc = new Map(); let total = 0;
@@ -7266,7 +7350,17 @@
             }
             tRender();
         });
-        tGo.onclick = () => srmTlApply(p, tWork(), tTgt, tUpdateGo);
+        const tMeta = () => ({ sid, site: (typeof getCurrentSiteName === 'function' && getCurrentSiteName()) || '', label: tTgt ? tlTargetLabel(tTgt) : '', pattern: tPatSel });
+        p.querySelector('[data-tl-sheets]').onclick = () => { if (tPlan) tlCopySheets(tlReportRows(tPlan, tVisible), tMeta()); };
+        p.querySelector('[data-tl-report]').onclick = () => {
+            if (!tPlan) return;
+            const rows = tlReportRows(tPlan, tVisible);
+            if (!rows.length) { showToast('Nothing shown to report.', '#ff9800', 2500); return; }
+            if (tlDownload(tlReportHtml(rows, tMeta()), `site${sid}_timeline_preview_${tlStamp()}.html`, 'text/html')) showToast('⬇ Timeline report downloaded (preview — nothing saved).', '#7adfe6', 3500);
+            else showToast('Report download failed — see console.', '#ff5252', 4000);
+        };
+        // Remove snapshots the shown finds BEFORE saving, then downloads the same report with each mission's result.
+        tGo.onclick = () => { const rows = tPlan ? tlReportRows(tPlan, tVisible) : []; const meta = tMeta(); srmTlApply(p, tWork(), tTgt, tUpdateGo, (results) => tlDownload(tlReportHtml(rows, Object.assign({}, meta, { results })), `site${sid}_timeline_removed_${tlStamp()}.html`, 'text/html')); };
         p.querySelectorAll('[data-srm-tab]').forEach(b => b.onclick = () => {
             if (srmBusy) return;
             const tab = b.getAttribute('data-srm-tab');
@@ -7417,7 +7511,7 @@
         if (!fail) { try { panel.remove(); } catch (e) {} }
     }
     // v3.135 — ⏱ Timeline apply: same rails as srmApply. work = [{ m, remove:Set<array index> }].
-    async function srmTlApply(panel, work, tgt, updateGo) {
+    async function srmTlApply(panel, work, tgt, updateGo, reportFn) {
         if (srmBusy || !work || !tgt) return;
         if (document.querySelector('.edit-instruction')) { showToast('Close the open STEP editor first (save or cancel it), then retry.', '#ff9800', 4500); return; }
         const ctx = findMissionAppCtx();
@@ -7433,7 +7527,7 @@
             + 'A JSON backup of the affected missions downloads first.\nThis SAVES every affected mission. Continue?')) return;
         if (!srmBackup(sid, work.map(w => w.m), `timeline: ${label}`, 'pretimeline')) return;
         const statusEl = panel.querySelector('[data-srm-status]');
-        let ok = 0, fail = 0; const failedNames = [], saved = [];
+        let ok = 0, fail = 0; const failedNames = [], saved = [], results = {};
         srmBusy = true; updateGo();
         renameSuppressAutoAgl++;
         try {
@@ -7451,8 +7545,8 @@
                         if (mm && keptIdx[Number(mm[1])] != null) e.aimStep = tlNum(ins, keptIdx[Number(mm[1])]);
                         throw e;
                     }
-                    ok++; saved.push({ name: w.m.name, want: keep.length });
-                } catch (e) { fail++; failedNames.push(w.m.name + (e && e.aimStep != null ? ` (original step ${e.aimStep})` : '')); console.warn(`${TAG} [srm-tl] save FAILED for "${w.m.name}"${e && e.aimStep != null ? ` — server refused ORIGINAL step ${e.aimStep}` : ''}`, e); }
+                    ok++; saved.push({ name: w.m.name, want: keep.length }); results[w.m.name] = 'saved';
+                } catch (e) { fail++; results[w.m.name] = 'FAILED — not saved' + (e && e.aimStep != null ? ` (server refused original step ${e.aimStep})` : ''); failedNames.push(w.m.name + (e && e.aimStep != null ? ` (original step ${e.aimStep})` : '')); console.warn(`${TAG} [srm-tl] save FAILED for "${w.m.name}"${e && e.aimStep != null ? ` — server refused ORIGINAL step ${e.aimStep}` : ''}`, e); }
                 await new Promise(r => setTimeout(r, 150));
             }
         } finally { renameSuppressAutoAgl--; }
@@ -7462,11 +7556,13 @@
             await new Promise(r => setTimeout(r, 1500));
             const after = await mbFetchMissionsFull(sid);
             // every save mints a new mission id → match by NAME
-            saved.forEach(sv => { const m = after.find(x => x.name === sv.name); if (!m || (m.instructions || []).length !== sv.want) wrong.push(`${sv.name} (${m ? (m.instructions || []).length : 'missing'} steps, expected ${sv.want})`); });
+            saved.forEach(sv => { const m = after.find(x => x.name === sv.name); const good = !!m && (m.instructions || []).length === sv.want; results[sv.name] = good ? `saved and verified (${sv.want} steps)` : 'saved, NOT verified — check this mission'; if (!good) wrong.push(`${sv.name} (${m ? (m.instructions || []).length : 'missing'} steps, expected ${sv.want})`); });
             const remaining = after.reduce((a, m) => a + (m.instructions || []).filter(s => srmMatch(s, tgt)).length, 0);
             vTxt = `${saved.length - wrong.length}/${saved.length} saved mission(s) verified by step count · ${remaining} "${label}" step(s) left on site`;
         } catch (e) { console.warn(`${TAG} [srm-tl] verify fetch failed`, e); }
         srmBusy = false; updateGo();
+        try { if (typeof reportFn === 'function' && !reportFn(results)) console.warn(`${TAG} [srm-tl] report download failed`); }
+        catch (e) { console.warn(`${TAG} [srm-tl] report build failed`, e); }
         const bad = fail || wrong.length;
         if (statusEl) statusEl.textContent = bad ? `${fail} save(s) failed · ${wrong.length} not verified — see console` : '';
         showToast(`🧹 Timeline: ${ok} mission(s) saved${fail ? ` · ${fail} save(s) FAILED (see console)` : ''}${wrong.length ? ` · ${wrong.length} NOT verified (see console)` : ''} · ${vTxt}.`, bad ? '#ff9800' : '#5fff5f', 10000);
