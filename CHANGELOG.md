@@ -1,3 +1,11 @@
+## 2026-12-15 — 🌐 AIM Fleet Tools latest v1.32 (latest only) — 🔎 Step search
+
+- **New in 📦 Fleet Data: 🔎 Scan mission steps** (feature #359). Counts any mission step type across every mission of the picked sites. Tick sites, press 🔎 Scan mission steps, then pick a step type from the list.
+- **What it shows:** the total number of that step, how many missions and sites carry it, a per-site subtotal, and each mission with its step numbers. Drone Heading steps also show the heading in degrees.
+- **Step types are grouped the same way as Mission Bank Tools 🧹 Steps:** waits by duration, Thermal and GEM split into On and Off.
+- **Exports:** 📊 Copy → Sheets gives one row per mission; ⬇ CSV gives one row per step. "Active missions only" leaves inactive missions out of the counts.
+- Read-only. Nothing is written to Percepto.
+
 ## 2026-12-11 — 🗺️ AIM Site Setup Tools latest v4.515 (latest only) — Site Setup Analyzer: flat FFZ floors and ceilings on AGL sites
 
 - **Fix: on AGL sites the 3D KML drew FFZs and flight paths with tilted floors and ceilings** (feature #355). v4.514 asked Google Earth to place each corner above the ground under that corner, and Earth Web measures from its 3D surface (tree tops, overpasses), so every corner got a different height.
