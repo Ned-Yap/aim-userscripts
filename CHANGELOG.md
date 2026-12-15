@@ -1,3 +1,11 @@
+## 2026-12-15 — 🌐 AIM Fleet Tools latest v1.33 (latest only) — 🔎 Step search: the steps around each find
+
+- **Patterns** (feature #359). Each find is shown with the step before and after it, for example `Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate`. Finds that sit within one step of each other are read as one sequence.
+- **Pattern list with counts.** Every distinct pattern is listed with how many times it occurs and in how many missions. Click a pattern to show only the missions that have it; the exports follow the filter.
+- **Fix: step numbers were one too high.** They now match the numbers in the mission editor.
+- **Fix: Drone Heading showed its mode as degrees.** It now reads ROI or Auto.
+- **📊 Copy → Sheets** now gives one row per sequence, with Before, After and Pattern columns. ⬇ CSV gains a Pattern column.
+
 ## 2026-12-15 — 🌐 AIM Fleet Tools latest v1.32 (latest only) — 🔎 Step search
 
 - **New in 📦 Fleet Data: 🔎 Scan mission steps** (feature #359). Counts any mission step type across every mission of the picked sites. Tick sites, press 🔎 Scan mission steps, then pick a step type from the list.
