@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Mission Bank Tools
 // @namespace    http://tampermonkey.net/
-// @version      3.139
+// @version      3.140
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Mission_Bank_Tools.user.js
 // @description  Mission Bank Tools — SUM button opens an all-missions Summary panel with per-mission stats, sortable columns, drill-down detail view, CSV/TSV/JSON/HTML export. First feature: Mission Summary panel.
@@ -128,7 +128,7 @@
     } catch (e) {}
 
     const SCRIPT_ID = 'aim-mission-bank-tools';
-    const SCRIPT_VERSION = '3.139';
+    const SCRIPT_VERSION = '3.140';
 
     // v3.06: the server's REASON for a rejected mission save. Percepto's
     // saveApp throws a bare "HTTP 400" — the validation message in the
@@ -6887,12 +6887,32 @@
     const TL_CTX = 3;
     const TL_HEADING_MODES = { 0: 'Auto', 2: 'ROI' };   // droneHeading value2, seen live 2026-12-15
     const tlOn = (s) => s.value1 === true || s.value1 === 1 || s.value1 === '1';
+    // v3.140 — a Navigate can carry its own heading: extra_options.heading.mode (0 = Auto, the
+    // default on every nav seen so far). Anything else = "not Auto". The ⏱ Timeline target
+    // TL_NAVHEAD lists those navs; a tick there means SET TO AUTO (the step stays).
+    function tlNavHead(s) {
+        if (!s || s.type !== 1) return null;
+        const h = s.extra_options ? s.extra_options.heading : null;
+        let mode = (h && typeof h === 'object') ? h.mode : h;
+        if (mode == null) {
+            const nv = s.setmission_dict && s.setmission_dict.navigate && s.setmission_dict.navigate.value;
+            if (nv && nv.droneAiming && nv.droneAiming.heading != null) mode = nv.droneAiming.heading;
+        }
+        if (mode == null || mode === '') return null;
+        const n = Number(mode);
+        return Number.isFinite(n) ? n : String(mode);
+    }
+    const tlNavNotAuto = (s) => { const m = tlNavHead(s); return m != null && m !== 0; };
+    const TL_NAVHEAD_KEY = 'navhead';
+    function tlMatch(s, tgt) { return (tgt && tgt.kind === TL_NAVHEAD_KEY) ? tlNavNotAuto(s) : srmMatch(s, tgt); }
+    // The step as it is saved, with the heading back on Auto — exactly the shape an Auto nav has.
+    function tlSetAuto(step) { const o = pcmNormStep(step); o.extra_options.heading = { mode: 0 }; return o; }
     function tlName(s) {
         if (!s) return '?';
         const t = s.type_name || ('type ' + s.type);
         if (s.type === 0) return 'Takeoff';
         if (s.type === 99) return 'Return Home';
-        if (s.type === 1) return 'Navigate';
+        if (s.type === 1) { const hm = tlNavHead(s); return 'Navigate' + ((hm != null && hm !== 0) ? ' · heading ' + (TL_HEADING_MODES[hm] || 'mode ' + hm) : ''); }
         if (s.type === 6) return 'Snapshot';
         if (s.type === 5) return `Wait ${s.value1 == null ? '?' : s.value1}s`;
         if (s.type === 16) return 'Flag Pole';
@@ -6912,6 +6932,7 @@
         return '#e6e6e6';
     }
     function tlTargetLabel(t) {
+        if (t.kind === TL_NAVHEAD_KEY) return 'Navigate heading → Auto';
         if (t.type === 5) return `Wait ${t.value1 == null ? '?' : t.value1}s`;
         const nm = { 6: 'Snapshot', 7: 'Thermal (camera)', 16: 'Flag Pole', 24: 'GEM' }[t.type];
         return nm || (String(t.label).charAt(0).toUpperCase() + String(t.label).slice(1)).replace(/([a-z])([A-Z])/g, '$1 $2');
@@ -6937,7 +6958,8 @@
         const plan = [];
         missions.forEach(m => {
             const ins = (m.instructions || []);
-            const idx = []; ins.forEach((s, i) => { if (srmMatch(s, tgt)) idx.push(i); });
+            const edit = tgt.kind === TL_NAVHEAD_KEY;   // ticks = change in place, nothing is removed
+            const idx = []; ins.forEach((s, i) => { if (tlMatch(s, tgt)) idx.push(i); });
             if (!idx.length) return;
             const groups = [];
             idx.forEach(i => { const g = groups[groups.length - 1]; if (g && i - g[g.length - 1] <= 2) g.push(i); else groups.push([i]); });
@@ -6946,16 +6968,16 @@
             const seqs = groups.map(g => {
                 const a = g[0], b = g[g.length - 1];
                 const parts = [a > 0 ? tlName(ins[a - 1]) : 'start'];
-                for (let i = a; i <= b; i++) parts.push(srmMatch(ins[i], tgt) ? `[${tlName(ins[i])}]` : tlName(ins[i]));
+                for (let i = a; i <= b; i++) parts.push(tlMatch(ins[i], tgt) ? `[${tlName(ins[i])}]` : tlName(ins[i]));
                 parts.push(b < ins.length - 1 ? tlName(ins[b + 1]) : 'end');
-                for (let i = a; i <= b; i++) if (!fixed(i)) sel.add(i);   // the finds + what sits between them
+                for (let i = a; i <= b; i++) if (edit ? g.indexOf(i) >= 0 : !fixed(i)) sel.add(i);   // the finds + what sits between them (edit: the finds only)
                 return { a, b, lo: Math.max(0, a - TL_CTX), hi: Math.min(ins.length - 1, b + TL_CTX), hits: new Set(g), pattern: parts.join(' → ') };
             });
             // the Navigate directly before each find is proposed too …
-            seqs.forEach(q => { const i = q.a - 1; if (i >= 0 && ins[i] && ins[i].type === 1) sel.add(i); });
+            if (!edit) seqs.forEach(q => { const i = q.a - 1; if (i >= 0 && ins[i] && ins[i].type === 1) sel.add(i); });
             // … but never a Navigate (before or between) that a kept Snapshot still needs
-            Array.from(sel).sort((x, y) => x - y).forEach(i => { if (ins[i].type === 1 && tlNavOrphan(ins, sel, i) >= 0) sel.delete(i); });
-            plan.push({ m, ins, seqs, sel, flags: [] });
+            if (!edit) Array.from(sel).sort((x, y) => x - y).forEach(i => { if (ins[i].type === 1 && tlNavOrphan(ins, sel, i) >= 0) sel.delete(i); });
+            plan.push({ m, ins, seqs, sel, flags: [], edit });
         });
         return plan;
     }
@@ -6972,36 +6994,41 @@
                 const s = pm.ins[j];
                 if (!s || s.type === 0 || s.type === 99) continue;
                 if (tlName(src.ins[i]) !== tlName(s)) continue;
+                if (pm.edit && !r.hits.has(j)) continue;
                 if (src.sel.has(i)) pm.sel.add(j); else pm.sel.delete(j);
             }
         }));
         return n;
     }
     function tlCardHtml(pm, mi, si, tgt, sameN) {
-        const q = pm.seqs[si], ins = pm.ins;
+        const q = pm.seqs[si], ins = pm.ins, edit = !!pm.edit;
+        const onCol = edit ? '#00e5ff' : '#ff5252', onBg = edit ? 'rgba(0,229,255,0.14)' : 'rgba(255,82,82,0.16)';
         const arrow = '<span style="color:#456;flex:none;">→</span>';
         let chips = q.lo > 0 ? '<span style="color:#456;flex:none;">…</span>' : '<span style="color:#789;flex:none;font-size:10px;">start</span>';
         for (let i = q.lo; i <= q.hi; i++) {
-            const s = ins[i], hit = q.hits.has(i), on = pm.sel.has(i), fixed = !s || s.type === 0 || s.type === 99;
-            chips += arrow + `<label style="flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:5px;white-space:nowrap;cursor:${fixed ? 'default' : 'pointer'};border:1px solid ${on ? '#ff5252' : (hit ? '#ffd54f' : '#2a2f38')};background:${on ? 'rgba(255,82,82,0.16)' : (hit ? 'rgba(255,213,79,0.08)' : '#11151a')};">`
+            const s = ins[i], hit = q.hits.has(i), on = pm.sel.has(i), fixed = !s || s.type === 0 || s.type === 99 || (edit && !hit);
+            const tip = (edit && hit) ? ` title="${escapeHtml('Saved heading: ' + JSON.stringify((s.extra_options || {}).heading))}"` : '';
+            chips += arrow + `<label${tip} style="flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:5px;white-space:nowrap;cursor:${fixed ? 'default' : 'pointer'};border:1px solid ${on ? onCol : (hit ? '#ffd54f' : '#2a2f38')};background:${on ? onBg : (hit ? 'rgba(255,213,79,0.08)' : '#11151a')};">`
                 + (fixed ? '' : `<input type="checkbox" data-tl-c="${mi}:${i}" ${on ? 'checked' : ''} style="margin:0;" />`)
                 + `<span style="color:#7adfe6;font-size:10px;">${tlNum(ins, i)}</span>`
-                + `<span style="color:${tlColor(s)};font-weight:700;${on ? 'text-decoration:line-through;opacity:0.75;' : ''}">${escapeHtml(tlName(s))}</span></label>`;
+                + `<span style="color:${tlColor(s)};font-weight:700;${(on && !edit) ? 'text-decoration:line-through;opacity:0.75;' : ''}">${escapeHtml(tlName(s))}</span>`
+                + ((on && edit) ? '<span style="color:#00e5ff;font-weight:700;">→ Auto</span>' : '') + '</label>';
         }
         chips += arrow + (q.hi < ins.length - 1 ? '<span style="color:#456;flex:none;">…</span>' : '<span style="color:#789;flex:none;font-size:10px;">end</span>');
         const kept = [];
-        for (let i = q.lo; i <= q.hi; i++) if (!pm.sel.has(i)) kept.push(`<span style="color:#7adfe6;">${tlNum(ins, i)}</span> <span style="color:${tlColor(ins[i])};">${escapeHtml(tlName(ins[i]))}</span>`);
+        for (let i = q.lo; i <= q.hi; i++) if (edit || !pm.sel.has(i)) kept.push(`<span style="color:#7adfe6;">${tlNum(ins, i)}</span> <span style="color:${tlColor(ins[i])};">${escapeHtml((edit && pm.sel.has(i)) ? 'Navigate (Auto)' : tlName(ins[i]))}</span>`);
         let nTick = 0; const warns = [];
         for (let i = q.lo; i <= q.hi; i++) {
             if (!pm.sel.has(i)) continue;
             nTick++;
+            if (edit) continue;
             if (ins[i].type === 1) { const o = tlNavOrphan(ins, pm.sel, i); if (o >= 0) warns.push(`⚠ Navigate ${tlNum(ins, i)} is ticked — Snapshot ${tlNum(ins, o)} would then be taken from the Navigate before it`); }
             if (ins[i].type === 6) warns.push(`⚠ Snapshot ${tlNum(ins, i)} is ticked — that picture will no longer be taken`);
         }
         return `<div style="margin:3px 0 7px 10px;padding:5px 7px;border:1px solid #20262e;border-radius:6px;background:#12161b;">`
             + `<div data-tl-scroll="${mi}:${si}" style="display:flex;align-items:center;gap:5px;overflow-x:auto;padding-bottom:6px;">${chips}</div>`
             + `<div style="margin-top:3px;font-size:10.5px;color:#789;white-space:nowrap;overflow-x:auto;"><b style="color:#9ad;">After:</b> ${q.lo > 0 ? '… ' : ''}${kept.join(' <span style="color:#456;">→</span> ') || '<i>nothing left in this window</i>'}${q.hi < ins.length - 1 ? ' …' : ''}`
-            + ` <span style="color:#789;">· ${nTick} step(s) removed</span></div>`
+            + ` <span style="color:#789;">· ${nTick} step(s) ${edit ? 'set to Auto' : 'removed'}</span></div>`
             + warns.map(w => `<div style="color:#ffb74d;font-size:10.5px;">${escapeHtml(w)}</div>`).join('')
             + (sameN > 0 ? `<div style="margin-top:2px;"><a data-tl-same="${mi}:${si}" href="#" style="color:#7adfe6;font-size:10.5px;" title="Only steps that are the same step in the same place of the row are changed">⇉ copy these ticks to the ${sameN} other find(s) with this pattern</a></div>` : '')
             + '</div>';
@@ -7027,21 +7054,22 @@
         plan.forEach(pm => pm.seqs.forEach(q => {
             if (!visible(q)) return;
             const steps = [];
-            for (let i = q.lo; i <= q.hi; i++) steps.push({ n: tlNum(pm.ins, i), name: tlName(pm.ins[i]), color: tlColor(pm.ins[i]), cut: pm.sel.has(i), hit: q.hits.has(i) });
-            rows.push({ id: pm.m.id, name: String(pm.m.name || ('#' + pm.m.id)), total: pm.ins.length, pattern: q.pattern, steps, more0: q.lo > 0, more1: q.hi < pm.ins.length - 1 });
+            for (let i = q.lo; i <= q.hi; i++) steps.push({ n: tlNum(pm.ins, i), name: tlName(pm.ins[i]), color: tlColor(pm.ins[i]), cut: pm.sel.has(i), hit: q.hits.has(i), to: (pm.edit && pm.sel.has(i)) ? 'Navigate (Auto)' : null });
+            rows.push({ edit: !!pm.edit, id: pm.m.id, name: String(pm.m.name || ('#' + pm.m.id)), total: pm.ins.length, pattern: q.pattern, steps, more0: q.lo > 0, more1: q.hi < pm.ins.length - 1 });
         }));
         return rows;
     }
-    const tlRowBefore = (r) => (r.more0 ? '… → ' : '') + r.steps.map(x => `${x.cut ? '✂' : ''}${x.n} ${x.name}`).join(' → ') + (r.more1 ? ' → …' : '');
-    const tlRowAfter = (r) => (r.more0 ? '… → ' : '') + r.steps.filter(x => !x.cut).map(x => `${x.n} ${x.name}`).join(' → ') + (r.more1 ? ' → …' : '');
+    const tlRowBefore = (r) => (r.more0 ? '… → ' : '') + r.steps.map(x => `${x.cut ? (r.edit ? '✎' : '✂') : ''}${x.n} ${x.name}`).join(' → ') + (r.more1 ? ' → …' : '');
+    const tlRowAfter = (r) => (r.more0 ? '… → ' : '') + r.steps.filter(x => r.edit || !x.cut).map(x => `${x.n} ${x.to || x.name}`).join(' → ') + (r.more1 ? ' → …' : '');
     const tlRowCut = (r) => r.steps.filter(x => x.cut).map(x => `${x.n} ${x.name}`).join(', ');
     function tlCopySheets(rows, meta) {
         if (!rows.length) { showToast('Nothing shown to copy.', '#ff9800', 2500); return; }
         const esc = (v) => escapeHtml(String(v == null ? '' : v));
-        const head = ['Site ID', 'Site', 'Mission ID', 'Mission', 'Step type', 'Pattern', 'Removed', 'Removed steps', 'Timeline now (✂ = removed)', 'Timeline after'];
+        const ed = !!meta.edit;
+        const head = ['Site ID', 'Site', 'Mission ID', 'Mission', 'Step type', 'Pattern', ed ? 'Set to Auto' : 'Removed', ed ? 'Changed steps' : 'Removed steps', ed ? 'Timeline now (✎ = set to Auto)' : 'Timeline now (✂ = removed)', 'Timeline after'];
         const base = (r) => [meta.sid, meta.site, r.id, r.name, meta.label, r.pattern.replace(/[\[\]]/g, ''), r.steps.filter(x => x.cut).length, tlRowCut(r)];
         const tsv = [head].concat(rows.map(r => base(r).concat([tlRowBefore(r), tlRowAfter(r)]))).map(a => a.map(c => String(c == null ? '' : c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
-        const rich = (r) => (r.more0 ? '… → ' : '') + r.steps.map(x => x.cut ? `<span style="color:#d32f2f;text-decoration:line-through;font-weight:bold">✂${x.n} ${esc(x.name)}</span>` : `${x.n} ${esc(x.name)}`).join(' → ') + (r.more1 ? ' → …' : '');
+        const rich = (r) => (r.more0 ? '… → ' : '') + r.steps.map(x => x.cut ? (ed ? `<span style="color:#0277bd;font-weight:bold">✎${x.n} ${esc(x.name)}</span>` : `<span style="color:#d32f2f;text-decoration:line-through;font-weight:bold">✂${x.n} ${esc(x.name)}</span>`) : `${x.n} ${esc(x.name)}`).join(' → ') + (r.more1 ? ' → …' : '');
         const html = `<table><thead><tr>${head.map(c => `<th style="background:#0e1218;color:#00e5ff;border:1px solid #2a3140;text-align:left">${esc(c)}</th>`).join('')}</tr></thead><tbody>`
             + rows.map(r => `<tr>${base(r).map(c => `<td style="border:1px solid #ccc">${esc(c)}</td>`).join('')}<td style="border:1px solid #ccc">${rich(r)}</td><td style="border:1px solid #ccc">${esc(tlRowAfter(r))}</td></tr>`).join('') + '</tbody></table>';
         const done = (how) => showToast(`📊 ${rows.length} find(s) copied${how} — paste into Google Sheets.`, '#ffd54f', 3500);
@@ -7055,15 +7083,16 @@
     // Self-contained dark page. meta.results (name → text) present = written after Remove.
     function tlReportHtml(rows, meta) {
         const esc = (v) => escapeHtml(String(v == null ? '' : v));
-        const applied = !!meta.results;
+        const applied = !!meta.results, ed = !!meta.edit;
+        const vDone = ed ? 'set to Auto' : 'removed', vPlan = ed ? 'ticked to set to Auto' : 'ticked for removal';
         const byKind = {}; let cutN = 0;
         rows.forEach(r => r.steps.forEach(x => { if (x.cut) { cutN++; byKind[x.name] = (byKind[x.name] || 0) + 1; } }));
         const groups = []; rows.forEach(r => { let g = groups[groups.length - 1]; if (!g || g.name !== r.name) { g = { name: r.name, id: r.id, total: r.total, rows: [] }; groups.push(g); } g.rows.push(r); });
-        const chip = (x) => `<span class="chip${x.cut ? ' cut' : (x.hit ? ' hit' : '')}"><span class="n">${x.n}</span><span style="color:${x.color}">${esc(x.name)}</span></span>`;
+        const chip = (x) => `<span class="chip${x.cut ? (ed ? ' chg' : ' cut') : (x.hit ? ' hit' : '')}"><span class="n">${x.n}</span><span style="color:${x.color}">${esc(x.name)}</span>${(x.cut && ed) ? '<span style="color:#00e5ff">→ Auto</span>' : ''}</span>`;
         const line = (r) => `<div class="find"><div class="tl">${r.more0 ? '<span class="dots">…</span>' : '<span class="dots">start</span>'}${r.steps.map(x => '<span class="ar">→</span>' + chip(x)).join('')}<span class="ar">→</span><span class="dots">${r.more1 ? '…' : 'end'}</span></div>`
             + `<div class="after"><b>After:</b> ${esc(tlRowAfter(r)) || '<i>nothing left in this window</i>'}</div>`
-            + `<div class="cutl"><b>${applied ? 'Removed' : 'Ticked for removal'}:</b> ${esc(tlRowCut(r)) || 'nothing'}</div></div>`;
-        const title = `Timeline removal — ${meta.site || 'site ' + meta.sid} — ${meta.label}`;
+            + `<div class="cutl"><b>${applied ? (ed ? 'Set to Auto' : 'Removed') : (ed ? 'Ticked to set to Auto' : 'Ticked for removal')}:</b> ${esc(tlRowCut(r)) || 'nothing'}</div></div>`;
+        const title = `${ed ? 'Navigate heading → Auto' : 'Timeline removal'} — ${meta.site || 'site ' + meta.sid} — ${meta.label}`;
         return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
 body{background:#0d1117;color:#d6dde6;font:13px/1.45 "Segoe UI",Lato,Arial,sans-serif;margin:0;padding:22px 26px}
 h1{color:#00e5ff;font-size:19px;margin:0 0 4px}h2{color:#00e5ff;font-size:14px;margin:20px 0 4px;border-bottom:1px solid #223;padding-bottom:3px}
@@ -7072,15 +7101,15 @@ h1{color:#00e5ff;font-size:19px;margin:0 0 4px}h2{color:#00e5ff;font-size:14px;m
 .find{background:#11161d;border:1px solid #1f2935;border-radius:7px;padding:8px 10px;margin:6px 0}
 .tl{display:flex;align-items:center;gap:5px;overflow-x:auto;padding-bottom:5px;white-space:nowrap}
 .chip{flex:none;display:inline-flex;gap:5px;align-items:center;padding:3px 8px;border:1px solid #2a3340;border-radius:5px;background:#0e1319;font-weight:700}
-.chip .n{color:#7adfe6;font-size:11px;font-weight:400}.chip.hit{border-color:#ffd54f}.chip.cut{border-color:#ff5252;background:#3a1518;text-decoration:line-through}
-.ar,.dots{color:#566;flex:none}.after{color:#9aa7b5;margin-top:3px;white-space:nowrap;overflow-x:auto}.after b{color:#7adfe6}.cutl{color:#ff8a8a}.res{font-weight:400;font-size:12px;margin-left:8px}
+.chip .n{color:#7adfe6;font-size:11px;font-weight:400}.chip.hit{border-color:#ffd54f}.chip.cut{border-color:#ff5252;background:#3a1518;text-decoration:line-through}.chip.chg{border-color:#00e5ff;background:#0b2a33}
+.ar,.dots{color:#566;flex:none}.after{color:#9aa7b5;margin-top:3px;white-space:nowrap;overflow-x:auto}.after b{color:#7adfe6}.cutl{color:${ed ? '#7adfe6' : '#ff8a8a'}}.res{font-weight:400;font-size:12px;margin-left:8px}
 @media print{body{background:#fff;color:#000}.find,.box,.chip{background:#fff}.tl,.after{white-space:normal;flex-wrap:wrap}}
 </style></head><body>
 <h1>${esc(title)}</h1>
-<div class="sub">Site ${esc(meta.sid)} · ${esc(new Date().toLocaleString())} · <span class="mode">${applied ? 'APPLIED — these steps were removed' : 'PREVIEW — nothing has been saved'}</span>${meta.pattern ? `<br>Pattern shown: ${esc(meta.pattern.replace(/[\[\]]/g, ''))}` : ''}</div>
-<div class="box"><b>${cutN}</b><br>step(s) ${applied ? 'removed' : 'ticked'}</div><div class="box"><b>${rows.length}</b><br>find(s)</div><div class="box"><b>${groups.length}</b><br>mission(s)</div>
+<div class="sub">Site ${esc(meta.sid)} · ${esc(new Date().toLocaleString())} · <span class="mode">${applied ? `APPLIED — these steps were ${vDone}` : 'PREVIEW — nothing has been saved'}</span>${meta.pattern ? `<br>Pattern shown: ${esc(meta.pattern.replace(/[\[\]]/g, ''))}` : ''}</div>
+<div class="box"><b>${cutN}</b><br>step(s) ${applied ? vDone : 'ticked'}</div><div class="box"><b>${rows.length}</b><br>find(s)</div><div class="box"><b>${groups.length}</b><br>mission(s)</div>
 <div class="box">${Object.keys(byKind).sort((a, b) => byKind[b] - byKind[a]).map(k => `${byKind[k]} × ${esc(k)}`).join('<br>') || 'nothing ticked'}</div>
-<div class="sub">Red and struck through = ${applied ? 'removed' : 'ticked for removal'}. Yellow outline = a found ${esc(meta.label)} step that was left in place. Numbers are the step numbers in the mission editor before the change.</div>
+<div class="sub">${ed ? 'Cyan' : 'Red and struck through'} = ${applied ? vDone : vPlan}. Yellow outline = a found ${ed ? 'Navigate with its own heading' : esc(meta.label) + ' step'} that was left ${ed ? 'as it is' : 'in place'}. Numbers are the step numbers in the mission editor before the change.</div>
 ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(r => r.steps.some(x => x.cut)) ? 'no result recorded' : 'nothing ticked — not saved')) : ''; return `<h2>${esc(g.name)} <span class="res" style="color:#8b98a8">id ${esc(g.id)} · ${g.total} steps before</span>${res ? `<span class="res" style="color:${/^saved and verified|^nothing ticked/.test(res) ? '#5fff5f' : '#ff8a8a'}">${esc(res)}</span>` : ''}</h2>` + g.rows.map(line).join(''); }).join('')}
 </body></html>`;
     }
@@ -7160,6 +7189,9 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
         catch (e) { console.warn(`${TAG} [srm] entity fetch failed — 🚩 pre-check unavailable`, e); showToast('🧹 Could not load NFZs/FFZs — the pre-save check is off for this run.', '#ff9800', 4500); }
         if (!missions.length) { showToast('No missions on this site.', '#ff9800', 3000); return; }
         const targets = srmTargets(missions);
+        // v3.140 — ⏱ Timeline extra target: Navigates whose own heading is not Auto
+        const navHeadT = { key: TL_NAVHEAD_KEY, kind: TL_NAVHEAD_KEY, type: 1, value1: null, label: 'navigate heading', count: 0, missionIds: new Set() };
+        missions.forEach(m => (m.instructions || []).forEach(s => { if (tlNavNotAuto(s)) { navHeadT.count++; navHeadT.missionIds.add(m.id); } }));
         if (!targets.length) { showToast('No removable step types found in any mission.', '#ff9800', 4000); return; }
         // v3.44 — Update tab: wait durations present on the site (type 5, grouped by value1).
         const waitTargets = targets.filter(t => t.type === 5).sort((a, b) => Number(a.value1) - Number(b.value1));
@@ -7200,13 +7232,14 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
                     <select data-tl-target style="background:#0f1216;border:1px solid #9cf;color:#fff;border-radius:3px;padding:2px 4px;font:inherit;max-width:300px;">
                         <option value="">— pick a step type —</option>
                         ${targets.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(tlTargetLabel(t))} — ${t.count} in ${t.missionIds.size} mission(s)</option>`).join('')}
+                        <option value="${TL_NAVHEAD_KEY}" ${navHeadT.count ? '' : 'disabled'}>🧭 ${escapeHtml(tlTargetLabel(navHeadT))} — ${navHeadT.count} Navigate(s) not on Auto in ${navHeadT.missionIds.size} mission(s)</option>
                     </select>
                     <select data-tl-pattern title="Show only the finds with this pattern. Remove acts only on what is shown." style="display:none;background:#0f1216;border:1px solid #456;color:#fff;border-radius:3px;padding:2px 4px;font:inherit;max-width:560px;"></select>
                     <span data-tl-exports style="display:none;gap:6px;margin-left:auto;">
                         <button data-tl-sheets title="One row per shown find: the timeline as it is now (✂ = ticked for removal), the removed steps, and the timeline after — copied as a table for Google Sheets" style="background:#2a2a2a;border:1px solid #ffd54f;color:#ffd54f;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;font-weight:600;">📊 Copy → Sheets</button>
                         <button data-tl-report title="Download a report page of the shown finds: every timeline with the ticked steps marked, and what is left after. Remove also downloads one automatically." style="background:#2a2a2a;border:1px solid #7adfe6;color:#7adfe6;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;font-weight:600;">⬇ Report</button>
                     </span>
-                    <span style="flex-basis:100%;font-size:10px;color:#9ad;">One row per find, in flight order, with ${TL_CTX} steps either side. <b style="color:#ff8a8a;">Red</b> = will be removed. Tick or untick any step. Only steps that are shown and ticked are removed.</span>
+                    <span style="flex-basis:100%;font-size:10px;color:#9ad;">One row per find, in flight order, with ${TL_CTX} steps either side. <b style="color:#ff8a8a;">Red</b> = will be removed. Tick or untick any step. Only steps that are shown and ticked are removed. <b style="color:#00e5ff;">🧭 Navigate heading → Auto</b> removes nothing: a ticked Navigate keeps its place and only its heading goes back to Auto.</span>
                 </div>
                 <div data-tl-review style="overflow:auto;flex:1;padding:4px 10px;font-size:11px;color:#888;">Pick a step type above to see every find with the steps around it.</div>
             </div>
@@ -7353,11 +7386,11 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
             (tPlan || []).forEach(pm => {
                 const remove = new Set();
                 pm.seqs.forEach(q => { if (!tVisible(q)) return; for (let i = q.lo; i <= q.hi; i++) if (pm.sel.has(i)) remove.add(i); });
-                if (remove.size) work.push({ m: pm.m, remove });
+                if (remove.size) work.push({ m: pm.m, remove, edit: !!pm.edit });
             });
             return work;
         };
-        const tUpdateGo = () => { const n = tWork().reduce((a, w) => a + w.remove.size, 0); tGo.textContent = `🧹 Remove ${n}`; tGo.disabled = srmBusy || !n; };
+        const tUpdateGo = () => { const n = tWork().reduce((a, w) => a + w.remove.size, 0); tGo.textContent = (tTgt && tTgt.kind === TL_NAVHEAD_KEY) ? `🧭 Set ${n} to Auto` : `🧹 Remove ${n}`; tGo.disabled = srmBusy || !n; };
         const tLoad = () => {
             tPlan = tTgt ? tlBuild(missions, tTgt) : null;
             if (tPlan) tPlan.forEach(pm => { pm.flags = mbStepFlags(pm.ins, srmEnt).filter(f => f.tier !== 'near'); });
@@ -7379,7 +7412,7 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
                 const cards = pm.seqs.map((q, si) => tVisible(q) ? tlCardHtml(pm, mi, si, tTgt, pc.get(q.pattern) - 1) : '').join('');
                 if (!cards) return;
                 shownM++;
-                const block = pm.flags.filter(f => !pm.sel.has(f.idx)).map(f => Object.assign({}, f, { num: tlNum(pm.ins, f.idx) }));
+                const block = pm.flags.filter(f => pm.edit || !pm.sel.has(f.idx)).map(f => Object.assign({}, f, { num: tlNum(pm.ins, f.idx) }));
                 html += `<div style="margin:6px 0 1px;font-weight:700;color:#7adfe6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(String(pm.m.name || ('#' + pm.m.id)))} <span style="color:#789;font-weight:400;">· ${pm.seqs.length} find(s) · ${pm.ins.length} steps</span>${block.length ? ` <span style="color:#ff8a8a;font-weight:700;">· 🚩 ${block.length} still block the save</span>` : ''}</div>`
                     + (block.length ? mbStepFlagRows(block, { indent: 12 }) : '') + cards;
             });
@@ -7389,7 +7422,7 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
             tReview.querySelectorAll('[data-tl-scroll]').forEach(el => { const k = el.getAttribute('data-tl-scroll'); if (sl[k]) el.scrollLeft = sl[k]; });
             tUpdateGo();
         };
-        tSel.onchange = () => { tTgt = targets.find(t => t.key === tSel.value) || null; tPatSel = ''; tLoad(); tReview.scrollTop = 0; tRender(); };
+        tSel.onchange = () => { tTgt = tSel.value === TL_NAVHEAD_KEY ? navHeadT : (targets.find(t => t.key === tSel.value) || null); tPatSel = ''; tLoad(); tReview.scrollTop = 0; tRender(); };
         tPat.onchange = () => { const e = tPats[Number(tPat.value)]; tPatSel = (tPat.value !== '' && e) ? e[0] : ''; tReview.scrollTop = 0; tRender(); };
         tReview.addEventListener('change', (ev) => {
             const cb = ev.target && ev.target.closest ? ev.target.closest('input[data-tl-c]') : null;
@@ -7412,7 +7445,7 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
             }
             tRender();
         });
-        const tMeta = () => ({ sid, site: (typeof getCurrentSiteName === 'function' && getCurrentSiteName()) || '', label: tTgt ? tlTargetLabel(tTgt) : '', pattern: tPatSel });
+        const tMeta = () => ({ sid, site: (typeof getCurrentSiteName === 'function' && getCurrentSiteName()) || '', label: tTgt ? tlTargetLabel(tTgt) : '', pattern: tPatSel, edit: !!(tTgt && tTgt.kind === TL_NAVHEAD_KEY) });
         p.querySelector('[data-tl-sheets]').onclick = () => { if (tPlan) tlCopySheets(tlReportRows(tPlan, tVisible), tMeta()); };
         p.querySelector('[data-tl-report]').onclick = () => {
             if (!tPlan) return;
@@ -7422,7 +7455,7 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
             else showToast('Report download failed — see console.', '#ff5252', 4000);
         };
         // Remove snapshots the shown finds BEFORE saving, then downloads the same report with each mission's result.
-        tGo.onclick = () => { const rows = tPlan ? tlReportRows(tPlan, tVisible) : []; const meta = tMeta(); srmTlApply(p, tWork(), tTgt, tUpdateGo, (results) => tlDownload(tlReportHtml(rows, Object.assign({}, meta, { results })), `site${sid}_timeline_removed_${tlStamp()}.html`, 'text/html')); };
+        tGo.onclick = () => { const rows = tPlan ? tlReportRows(tPlan, tVisible) : []; const meta = tMeta(); srmTlApply(p, tWork(), tTgt, tUpdateGo, (results) => tlDownload(tlReportHtml(rows, Object.assign({}, meta, { results })), `site${sid}_timeline_${meta.edit ? 'headings' : 'removed'}_${tlStamp()}.html`, 'text/html')); };
         p.querySelectorAll('[data-srm-tab]').forEach(b => b.onclick = () => {
             if (srmBusy) return;
             const tab = b.getAttribute('data-srm-tab');
@@ -7581,12 +7614,13 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
         if (!ctx || typeof ctx.saveApp !== 'function') { showToast('Mission context not found — be on the Mission Bank page.', '#ff5252', 4500); return; }
         const sid = getCurrentSiteID();
         if (!work.length) { showToast('Nothing ticked.', '#ff9800', 2500); return; }
-        const label = tlTargetLabel(tgt);
+        const label = tlTargetLabel(tgt), edit = tgt.kind === TL_NAVHEAD_KEY;
         const totalSteps = work.reduce((a, w) => a + w.remove.size, 0);
         const byKind = {};
         work.forEach(w => w.remove.forEach(i => { const k = tlName(w.m.instructions[i]); byKind[k] = (byKind[k] || 0) + 1; }));
         const kinds = Object.keys(byKind).sort((a, b) => byKind[b] - byKind[a]).map(k => `  ${byKind[k]} × ${k}`).join('\n');
-        if (!window.confirm(`Remove ${totalSteps} ticked step(s) across ${work.length} mission(s)?\n\n${kinds}\n\n`
+        if (!window.confirm((edit ? `Set the heading of ${totalSteps} ticked Navigate step(s) back to Auto across ${work.length} mission(s)?\n\nNo step is removed or moved.\n\n${kinds}\n\n`
+            : `Remove ${totalSteps} ticked step(s) across ${work.length} mission(s)?\n\n${kinds}\n\n`)
             + 'A JSON backup of the affected missions downloads first.\nThis SAVES every affected mission. Continue?')) return;
         if (!srmBackup(sid, work.map(w => w.m), `timeline: ${label}`, 'pretimeline')) return;
         const statusEl = panel.querySelector('[data-srm-status]');
@@ -7598,8 +7632,9 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
                 const w = work[k], ins = w.m.instructions || [];
                 if (statusEl) statusEl.textContent = `Saving ${k + 1}/${work.length} — ${w.m.name}…`;
                 try {
-                    const keptIdx = ins.map((s, i) => i).filter(i => !w.remove.has(i));
-                    const keep = keptIdx.map(i => pcmNormStep(ins[i]));
+                    const keptIdx = ins.map((s, i) => i).filter(i => edit || !w.remove.has(i));
+                    const keep = keptIdx.map(i => (edit && w.remove.has(i)) ? tlSetAuto(ins[i]) : pcmNormStep(ins[i]));
+                    if (edit && k === 0) w.remove.forEach(i => console.log(`${TAG} [srm-tl] "${w.m.name}" step ${tlNum(ins, i)} heading before → after:`, JSON.stringify((ins[i].extra_options || {}).heading), '→ {"mode":0}'));
                     try {
                         await ctx.saveApp(Object.assign({}, w.m, { instructions: keep }), w.m.name);
                     } catch (e) {
@@ -7608,7 +7643,7 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
                         if (mm && keptIdx[Number(mm[1])] != null) e.aimStep = tlNum(ins, keptIdx[Number(mm[1])]);
                         throw e;
                     }
-                    ok++; saved.push({ name: w.m.name, want: keep.length }); results[w.m.name] = 'saved';
+                    ok++; saved.push({ name: w.m.name, want: keep.length, auto: edit ? Array.from(w.remove) : null }); results[w.m.name] = 'saved';
                 } catch (e) { fail++; results[w.m.name] = 'FAILED — not saved' + (e && e.aimStep != null ? ` (server refused original step ${e.aimStep})` : ''); failedNames.push(w.m.name + (e && e.aimStep != null ? ` (original step ${e.aimStep})` : '')); console.warn(`${TAG} [srm-tl] save FAILED for "${w.m.name}"${e && e.aimStep != null ? ` — server refused ORIGINAL step ${e.aimStep}` : ''}`, e); }
                 await new Promise(r => setTimeout(r, 150));
             }
@@ -7621,9 +7656,14 @@ ${groups.map(g => { const res = applied ? (meta.results[g.name] || (g.rows.some(
             // every save mints a new mission id → match by NAME
             // v3.139: Percepto trims the name on save — compare trimmed, case-blind (a trailing space read as "missing")
             const nk = (v) => String(v || '').trim().toLowerCase();
-            saved.forEach(sv => { const m = after.find(x => nk(x.name) === nk(sv.name)); const good = !!m && (m.instructions || []).length === sv.want; results[sv.name] = good ? `saved and verified (${sv.want} steps)` : 'saved, NOT verified — check this mission'; if (!good) wrong.push(`${sv.name} (${m ? (m.instructions || []).length : 'missing'} steps, expected ${sv.want})`); });
-            const remaining = after.reduce((a, m) => a + (m.instructions || []).filter(s => srmMatch(s, tgt)).length, 0);
-            vTxt = `${saved.length - wrong.length}/${saved.length} saved mission(s) verified by step count · ${remaining} "${label}" step(s) left on site`;
+            saved.forEach(sv => { const m = after.find(x => nk(x.name) === nk(sv.name)); const mi = m ? (m.instructions || []) : [];
+                const still = (m && sv.auto) ? sv.auto.filter(i => !mi[i] || mi[i].type !== 1 || tlNavNotAuto(mi[i])) : [];   // an edit keeps every step in place → same array index
+                const good = !!m && mi.length === sv.want && !still.length;
+                results[sv.name] = good ? (sv.auto ? `saved and verified (${sv.auto.length} heading(s) now Auto, ${sv.want} steps)` : `saved and verified (${sv.want} steps)`) : (still.length ? `saved, but ${still.length} heading(s) are NOT on Auto — check this mission` : 'saved, NOT verified — check this mission');
+                if (!good) wrong.push(`${sv.name} (${m ? mi.length : 'missing'} steps, expected ${sv.want}${still.length ? `; ${still.length} heading(s) still not Auto` : ''})`); });
+            const remaining = after.reduce((a, m) => a + (m.instructions || []).filter(s => tlMatch(s, tgt)).length, 0);
+            vTxt = edit ? `${saved.length - wrong.length}/${saved.length} saved mission(s) verified (headings read back as Auto) · ${remaining} Navigate(s) still not on Auto on site`
+                : `${saved.length - wrong.length}/${saved.length} saved mission(s) verified by step count · ${remaining} "${label}" step(s) left on site`;
         } catch (e) { console.warn(`${TAG} [srm-tl] verify fetch failed`, e); }
         srmBusy = false; updateGo();
         try { if (typeof reportFn === 'function' && !reportFn(results)) console.warn(`${TAG} [srm-tl] report download failed`); }

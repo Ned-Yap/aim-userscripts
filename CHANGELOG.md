@@ -1,3 +1,13 @@
+## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.140 (latest only) — ⏱ Timeline: Navigate heading back to Auto
+
+- **New choice in 🧹 Steps → ⏱ Timeline: 🧭 Navigate heading → Auto** (feature #360). It lists every Navigate whose own heading is not on Auto, with the steps around it, on the same scrollable timeline.
+  - A tick here **removes nothing**. The Navigate keeps its place, position, altitude and speed. Only its heading goes back to Auto.
+  - Only the found Navigates can be ticked. They start ticked. Hover one to see the heading as it is saved now.
+  - Same rails as Remove: confirm, backup file, one save per mission, then a fresh read that checks each changed heading now reads Auto.
+  - 📊 Copy → Sheets and ⬇ Report work the same way and say "set to Auto".
+- Navigates with their own heading now show as "Navigate · heading ROI" on every timeline.
+- Checked offline only. Not yet run on a live Navigate that has a heading set.
+
 ## 2026-12-15 — 🌐 AIM Fleet Tools latest v1.35 (latest only) — 📶 LTE Validation
 
 - **New section: 📶 LTE Validation** (feature #362). It answers one question: can the FCC coverage model be trusted enough to replace some LTE field surveys? It compares the model with the LTE signal our drones logged on sites we already fly.
