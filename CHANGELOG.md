@@ -1,3 +1,15 @@
+## 2026-12-15 — 🌐 AIM Fleet Tools latest v1.35 (latest only) — 📶 LTE Validation
+
+- **New section: 📶 LTE Validation** (feature #362). It answers one question: can the FCC coverage model be trusted enough to replace some LTE field surveys? It compares the model with the LTE signal our drones logged on sites we already fly.
+  - Pick sites in 📦 Fleet Data, set flights per site (default 20) and days back (default 30), press ▶ Run.
+  - For each flight it reads the drone's LTE readings from the flight log, places each one on the flown track, and puts it in the FCC hex under the drone.
+  - **Result:** where the model said Fair or better, how often the drone was fine; where it said Weak, Poor or None, how often the drone was fine. A plain line under it says whether the model separates good ground from bad, or whether there is too little data to say.
+  - "Drone fine" in a hex = no drop there and median signal Weak or better. A hex needs at least 3 readings from one carrier.
+  - Tables per carrier and per site. 📊 Copy summary and 📊 Copy sites paste into Sheets.
+- **Slow by nature:** every flight is a log download of 30 MB or more. Start with one or two sites. ■ Stop keeps the sites already finished. The last result is kept after a reload.
+- **Limits:** the drone's carrier is worked out from the radio band. On shared bands it is not known, and those readings are compared with the best of the three carriers. Readings on the pad (under about 40 ft) are left out.
+- Checked against one saved flight log and the live FCC service. Not yet run in the browser.
+
 ## 2026-12-15 — 🌐 AIM Fleet Tools latest v1.34 (latest only) — 📶 KML Cell Check
 
 - **New section: 📶 KML Cell Check** (feature #361). Pick a layer loaded in 📎 KML Layers and press ▶ Check LTE. Every shape in the layer (for example a survey circle) gets one row: Pass, Check or Fail, and the LTE picture for AT&T, Verizon and T-Mobile.

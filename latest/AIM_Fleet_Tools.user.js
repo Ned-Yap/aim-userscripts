@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.34
+// @version      1.35
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
-// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
+// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.35 (#362): 📶 LTE Validation — the FCC coverage model checked against the LTE signal our drones logged on flown sites. v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -43,6 +43,10 @@
 //   📶 KML Cell Check (#361): FCC LTE coverage inside each shape of a KML
 //     layer (survey circles) — pass / check / fail per shape, best of the
 //     three carriers; Sheets / CSV. Carrier model, not a measurement.
+//   📶 LTE Validation (#362): is the FCC model worth trusting? Reads the
+//     LTE signal the drone logged on the last N flights of the picked
+//     sites, puts each reading in its FCC hex, and reports how often the
+//     drone was fine where the model said good vs where it said weak.
 //   📅 Sweep Scheduler (#335): what has / has not been flown for a client's
 //     recurring inspection missions and what to fly next, in order.
 //     🔋 (#343) battery type + usage per site: on pulse.percepto.app the
@@ -178,7 +182,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.34';
+    const SCRIPT_VERSION = '1.35';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -2298,6 +2302,14 @@
     let kcRes = null;            // {running, done, total, rows, skipped, failed, layerName, at, pointMi}
     let kcSeq = 0;               // bumped by Stop / Clear — a stale run drops its results
     let kcPointMi = 0;           // circle radius drawn around Point placemarks (0 = points skipped)
+    // 📶 LTE Validation (v1.35) state — declared here, ahead of the first renderPanel
+    let lvRun = null;            // live run: {running, phase, sites:[…], at, n, days, mb, dl}
+    let lvView = null;           // last finished (or in-progress) result tables — plain numbers, saved to GM
+    let lvViewLoaded = false;
+    let lvSeq = 0;               // bumped by Stop / Clear
+    let lvN = 20;                // flights per site
+    let lvDays = 30;             // how far back to list flights
+    const lvFlightCache = new Map();   // missionId → flight result, this page session only (archives are 30+ MB)
 
     function saveKmlStyles() { gmSet(KEY_KML_STYLES, JSON.stringify(kmlStyles)); }
     function kmlLayerById(id) { return kmlLayers.find(l => l.id === id); }
@@ -4648,7 +4660,7 @@
     let buttonEl = null;
     let panelEl = null;
     // v0.31: every section starts COLLAPSED (user request) — open what you need.
-    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, gf: false, tp: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, kc: false, xref: false, mx: false, metrics: false, surveys: false };
+    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, gf: false, tp: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, kc: false, lv: false, xref: false, mx: false, metrics: false, surveys: false };
     // v0.25 (#257): 🚩 Fleet Issues front door. AIM Issues owns the engine +
     // panel (one copy of the merge/Slack/role rules); we ask it for a summary
     // and open it over tab-local DOM events on `document` (NOT the
@@ -5124,6 +5136,504 @@
         if (kcRes.running) return `checking ${kcRes.done}/${kcRes.total}`;
         const c = kcCounts(kcRes);
         return `${c.pass} pass · ${c.check} check · ${c.fail} fail`;
+    }
+
+    // ==================================================================
+    // 📶 LTE Validation (v1.35, #362) — is the FCC model worth trusting?
+    // For the picked sites: newest N flown flights → each flight's app-log
+    // archive (syslog only) → the modem's LTE status readings (RSRP, band,
+    // lost cell) + failed TCP checks → placed on the flown track
+    // (/mission_positions/) → binned into the FCC hex under the drone.
+    // Per hex and carrier: what the model predicted vs what the drone got.
+    // Read-only. Shares the ESC Sweep's downloader (esFetchBinary /
+    // esUnpackWanted), so ⚙ ESC Sweep ■ Stop also aborts these downloads.
+    // ==================================================================
+    const LV_WANT = (base) => /^syslog_\d+\.log$/i.test(base);
+    const LV_CONCURRENCY = 2;
+    const LV_MIN_AGL_M = 12;         // readings lower than this above the track's lowest point = on the pad, skipped
+    const LV_MIN_SAMPLES = 3;        // readings a hex needs (one carrier) before it is compared
+    const LV_FINE_MIN_DBM = -105;    // "drone was fine" = no drop AND median signal Weak or better
+    const LV_HEX_MAX_M = 230;        // a reading further than this from every hex centre has no hex
+    const LV_HEX_PAGES = 25;         // 50,000 hexes per site envelope
+    const LV_MIN_BAD_HEX = 20;       // fewer weak-prediction hexes than this = the weak side is not judged
+    // US LTE bands that belong to one carrier (same table as Mission Logs); shared bands prove nothing
+    const LV_BAND_OWNER = { 13: 'vz', 14: 'att', 17: 'att', 29: 'att', 30: 'att', 71: 'tm', 41: 'tm', 25: 'tm', 26: 'tm' };
+    const LV_CARS = [
+        { key: 'all', label: 'All carriers' }, { key: 'att', label: 'AT&T' }, { key: 'vz', label: 'Verizon' }, { key: 'tm', label: 'T-Mobile' },
+        { key: 'unk', label: 'Carrier not known (vs best of three)' },
+    ];
+    const LV_BANDS = [
+        { key: 'ok', label: 'Fair or better', color: '#5fff5f' }, { key: 'weak', label: 'Weak', color: '#ffa000' },
+        { key: 'poor', label: 'Poor', color: '#ff3d00' }, { key: 'none', label: 'None', color: '#90a4ae' },
+    ];
+    function lvOwner(band) {
+        const n = parseInt(String(band == null ? '' : band).replace(/\D/g, ''), 10);
+        return LV_BAND_OWNER[n] || null;
+    }
+    function lvPredBand(v) {
+        if (typeof v !== 'number' || !isFinite(v)) return 'none';
+        return v >= KC_OK_MIN_DBM ? 'ok' : v >= KC_WEAK_MIN_DBM ? 'weak' : 'poor';
+    }
+    const lvMedian = (arr) => { if (!arr.length) return null; const a = arr.slice().sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+
+    // syslog → LTE status readings + failed TCP checks. Decoded in slices and only the
+    // lte_manager lines are kept, so a 25 MB syslog never becomes one giant string.
+    // Field names differ by modem (EM9291: PCC_Rx0_RSRP; EM7565: RSRP_(dBm)) — first numeric alias wins.
+    function lvParseSyslog(bytes, startMs) {
+        const months = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+        const year = new Date(startMs).getUTCFullYear();
+        const HALF_YEAR = 180 * 86400000;
+        const dateOf = (line) => {
+            const m = /^([A-Z][a-z]{2}) (\d{2}) (\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?/.exec(line);
+            if (!m || months[m[1]] == null) return null;
+            const at = (y) => Date.UTC(y, months[m[1]], Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]), m[6] ? Math.round(Number('0.' + m[6]) * 1000) : 0);
+            let t = at(year);
+            if (t - startMs > HALF_YEAR) t = at(year - 1); else if (startMs - t > HALF_YEAR) t = at(year + 1);   // syslog has no year — flights around New Year
+            return t;
+        };
+        const num = (str, key) => {
+            const k = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            let m = new RegExp(`'${k}': '([^']*)'`).exec(str);
+            if (m) { const v = Number(m[1]); return m[1] !== '' && isFinite(v) ? v : m[1]; }
+            m = new RegExp(`'${k}': (-?[\\d.]+)`).exec(str);
+            return m ? Number(m[1]) : null;
+        };
+        const numAny = (line, keys) => { for (const k of keys) { const v = num(line, k); if (typeof v === 'number') return v; } return null; };
+        const out = { samples: [], fails: [], firstOk: null, status: 0, noRsrp: 0 };
+        const one = (line) => {
+            if (!line.includes('lte_manager')) return;
+            if (line.includes('TCP check succesfull') || line.includes('TCP check successful')) { if (out.firstOk == null) out.firstOk = dateOf(line); return; }
+            if (/TCP check.*fail/i.test(line)) { const t = dateOf(line); if (t != null && out.firstOk != null && t > out.firstOk) out.fails.push(t); return; }
+            if (!line.includes("'!GSTATUS'")) return;
+            const t = dateOf(line);
+            if (t == null) return;
+            out.status++;
+            const band = num(line, 'LTE_band'), rrc = num(line, 'RRC_state');
+            const rsrp = numAny(line, ['PCC_Rx0_RSRP', 'RSRP_(dBm)', 'PCC_RxM_RSRP', 'RSRP']);
+            const cell = String(num(line, 'Cell_ID') || '').slice(0, 8);
+            const hasCell = /^[0-9A-F]{4,}$/i.test(cell) && !/^F+$/i.test(cell);
+            // same loss rule as Mission Logs: no band, a stuck handover, or no cell AND no signal value
+            const lost = /no band/i.test(String(band || '')) || /waiting/i.test(String(rrc || '')) || (typeof rsrp !== 'number' && !hasCell);
+            if (!lost && typeof rsrp !== 'number') { out.noRsrp++; return; }   // attached, but this modem's signal field is not one we know
+            out.samples.push({ t, band: lost ? null : band, rsrp: lost ? null : rsrp, lost });
+        };
+        const td = new TextDecoder('utf-8');
+        const STEP = 2 * 1048576;
+        let carry = '';
+        for (let p = 0; p < bytes.length; p += STEP) {
+            const lines = (carry + td.decode(bytes.subarray(p, Math.min(bytes.length, p + STEP)), { stream: true })).split('\n');
+            carry = lines.pop();
+            for (const line of lines) one(line);
+        }
+        if (carry) one(carry);
+        return out;
+    }
+    // /mission_positions/ → time-sorted fixes + the track's lowest altitude (≈ the pad)
+    function lvTrack(pos) {
+        const pts = [];
+        ((pos && pos.positions) || []).forEach(f => {
+            const t = new Date(f.timestamp).getTime();
+            const lat = f.position && Number(f.position.lat), lng = f.position && Number(f.position.lng);
+            if (!isFinite(t) || !isFinite(lat) || !isFinite(lng) || (Math.abs(lat) < 0.5 && Math.abs(lng) < 0.5)) return;
+            const asl = typeof f.altitude_asl === 'number' ? f.altitude_asl : (typeof f.alt === 'number' ? f.alt : null);
+            pts.push({ t, lat, lng, asl });
+        });
+        pts.sort((a, b) => a.t - b.t);
+        const alts = pts.map(p => p.asl).filter(v => v != null).sort((a, b) => a - b);
+        return { pts, ground: alts.length ? alts[Math.floor(alts.length * 0.02)] : null };
+    }
+    function lvAt(track, t) {
+        const a = track.pts;
+        if (!a.length) return null;
+        let lo = 0, hi = a.length - 1;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid].t < t) lo = mid + 1; else hi = mid; }
+        const next = a[lo], prev = lo > 0 ? a[lo - 1] : null;
+        if (prev && prev.t <= t && next.t >= t && next.t > prev.t && next.t - prev.t <= 60000) {
+            const f = (t - prev.t) / (next.t - prev.t);
+            return { lat: prev.lat + (next.lat - prev.lat) * f, lng: prev.lng + (next.lng - prev.lng) * f, asl: (prev.asl != null && next.asl != null) ? prev.asl + (next.asl - prev.asl) * f : (next.asl != null ? next.asl : prev.asl) };
+        }
+        const near = prev && Math.abs(prev.t - t) < Math.abs(next.t - t) ? prev : next;
+        return Math.abs(near.t - t) <= 15000 ? near : null;
+    }
+    // readings + track → airborne points [lat, lng, rsrp|null, lost 0/1, carrier key]
+    function lvJoin(parsed, track) {
+        const owners = new Set();
+        parsed.samples.forEach(sm => { const o = lvOwner(sm.band); if (o) owners.add(o); });
+        const single = owners.size === 1 ? Array.from(owners)[0] : null;
+        const events = parsed.samples.map(sm => ({ t: sm.t, band: sm.band, rsrp: sm.rsrp, lost: sm.lost }))
+            .concat(parsed.fails.map(t => ({ t, band: null, rsrp: null, lost: true })))
+            .sort((a, b) => a.t - b.t);
+        const pts = [];
+        let last = single || 'unk', unplaced = 0, onGround = 0;
+        events.forEach(e => {
+            const own = lvOwner(e.band);
+            let car;
+            if (single) car = single;
+            else if (own) { car = own; last = own; }
+            else if (e.lost) car = last;                // the network it was on when it dropped
+            else { car = 'unk'; last = 'unk'; }         // shared band on a flight that used more than one carrier
+            const p = lvAt(track, e.t);
+            if (!p) { unplaced++; return; }
+            if (track.ground != null && p.asl != null && p.asl - track.ground < LV_MIN_AGL_M) { onGround++; return; }
+            pts.push([Math.round(p.lat * 1e6) / 1e6, Math.round(p.lng * 1e6) / 1e6, e.lost ? null : e.rsrp, e.lost ? 1 : 0, car]);
+        });
+        return { pts, events: events.length, unplaced, onGround, carriers: Array.from(owners) };
+    }
+    async function lvOneFlight(q, isDead) {
+        try {
+            let link;
+            try { link = await fdGetJson(`/missions/${encodeURIComponent(q.id)}/logs/new_app_log/`, 30000); }
+            catch (e) { if (/HTTP 404/.test(String(e && e.message))) return { st: 'nolog', note: 'no app-log archive (404)' }; throw e; }
+            if (!link || !link.download_link) return { st: 'nolog', note: 'no app-log archive on the server' };
+            if (isDead()) return null;
+            const [gz0, pos] = await Promise.all([esFetchBinary(link.download_link), fdFetchTrack(q.id)]);
+            if (isDead()) return null;
+            let gz = gz0;
+            const mb = gz.length / 1048576;
+            const un = await esUnpackWanted(gz, LV_WANT);
+            gz = null;
+            const sys = un.files[0];
+            if (!sys) return { st: 'nosyslog', note: 'no syslog in the archive', mb };
+            const startMs = Date.parse(q.when);
+            const parsed = lvParseSyslog(sys.bytes, isFinite(startMs) ? startMs : Date.now());
+            if (!parsed.samples.length && !parsed.fails.length) return { st: 'nolte', note: parsed.noRsrp ? `signal field not recognised in ${parsed.noRsrp} LTE status line(s)` : 'no LTE status lines in the syslog', mb };
+            const track = lvTrack(pos);
+            if (!track.pts.length) return { st: 'notrack', note: 'no flown track on the server', mb };
+            const j = lvJoin(parsed, track);
+            // readings before takeoff / after landing have no track position — normal. Almost NONE placed =
+            // the log clock and the track clock disagree — do not guess.
+            if (j.pts.length + j.onGround < j.events * 0.1) return { st: 'clock', note: `${j.unplaced} of ${j.events} readings fall outside the flown track's time range`, mb };
+            return { st: 'ok', pts: j.pts, events: j.events, unplaced: j.unplaced, onGround: j.onGround, carriers: j.carriers, mb };
+        } catch (e) {
+            if (isDead()) return null;
+            const msg = String(e && e.message || e);
+            console.warn(`${TAG} LTE validation: mission ${q.id} failed:`, e);
+            return { st: 'error', note: msg, fatal: /401\/403|login page/.test(msg) };
+        }
+    }
+    // FCC hexes under the flown ground: centre + the three carriers' LTE value (no geometry)
+    async function lvFetchHexes(env) {
+        const fields = CELL_CARRIERS.map(c => `${c.field}_4GLTE_minsignal`);
+        const hexes = [];
+        for (let page = 0; page < LV_HEX_PAGES; page++) {
+            const params = new URLSearchParams({
+                f: 'json', geometry: `${env.w},${env.s},${env.e},${env.n}`, geometryType: 'esriGeometryEnvelope', inSR: '4326', outSR: '4326',
+                spatialRel: 'esriSpatialRelIntersects', returnGeometry: 'false', returnCentroid: 'true',
+                outFields: fields.join(','), orderByFields: 'OBJECTID',
+                resultOffset: String(hexes.length), resultRecordCount: String(KC_PAGE),
+            });
+            let r;
+            try { r = await fetchWithTimeout(CELL_QUERY_URL, { method: 'POST', body: params, cache: 'no-store' }, 45000); }
+            catch (e1) { console.warn(`${TAG} LTE validation: FCC hex page ${page} retrying after:`, e1); r = await fetchWithTimeout(CELL_QUERY_URL, { method: 'POST', body: params, cache: 'no-store' }, 60000); }
+            if (!r.ok) throw new Error(`FCC query HTTP ${r.status}`);
+            const j = await r.json();
+            if (j.error) throw new Error(`FCC query error ${j.error.code || ''} ${j.error.message || ''}`.trim());
+            const feats = Array.isArray(j.features) ? j.features : [];
+            feats.forEach(ft => {
+                const c = ft.centroid, a = ft.attributes || {};
+                if (!c || !isFinite(c.x) || !isFinite(c.y)) return;
+                const v = (i) => (typeof a[fields[i]] === 'number' && isFinite(a[fields[i]])) ? a[fields[i]] : null;
+                hexes.push({ lat: c.y, lng: c.x, att: v(0), vz: v(1), tm: v(2) });
+            });
+            if (!j.exceededTransferLimit || !feats.length) return hexes;
+        }
+        throw new Error(`flown area too large — over ${LV_HEX_PAGES * KC_PAGE} FCC hexes`);
+    }
+    // points → one compared cell per (hex, carrier). Nearest hex centre = the hex (hexagons are the
+    // nearest-centre regions of their own centres), found through a coarse grid.
+    function lvBin(pts, hexes) {
+        const G = 0.004;
+        const grid = new Map();
+        hexes.forEach((h, i) => { const k = `${Math.floor(h.lat / G)}|${Math.floor(h.lng / G)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
+        const bins = new Map();
+        let noHex = 0;
+        pts.forEach(p => {
+            const gy = Math.floor(p[0] / G), gx = Math.floor(p[1] / G), cosLat = Math.cos(p[0] * Math.PI / 180);
+            let best = -1, bestD = Infinity;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                const list = grid.get(`${gy + dy}|${gx + dx}`);
+                if (!list) continue;
+                for (const i of list) {
+                    const h = hexes[i];
+                    const my = (h.lat - p[0]) * 111320, mx = (h.lng - p[1]) * 111320 * cosLat;
+                    const d = mx * mx + my * my;
+                    if (d < bestD) { bestD = d; best = i; }
+                }
+            }
+            if (best < 0 || bestD > LV_HEX_MAX_M * LV_HEX_MAX_M) { noHex++; return; }
+            const k = `${best}|${p[4]}`;
+            let b = bins.get(k);
+            if (!b) { b = { hex: best, car: p[4], rsrp: [], lost: 0 }; bins.set(k, b); }
+            if (p[3]) b.lost++; else if (typeof p[2] === 'number') b.rsrp.push(p[2]);
+        });
+        const cells = [];
+        let thin = 0;
+        bins.forEach(b => {
+            if (b.rsrp.length + b.lost < LV_MIN_SAMPLES) { thin++; return; }
+            const h = hexes[b.hex];
+            let pred;
+            if (b.car === 'unk') { pred = null; [h.att, h.vz, h.tm].forEach(v => { if (v != null && (pred == null || v > pred)) pred = v; }); }
+            else pred = h[b.car];
+            const med = lvMedian(b.rsrp);
+            cells.push({ car: b.car, band: lvPredBand(pred), pred, med, out: b.lost > 0 ? 1 : 0, fine: (b.lost === 0 && med != null && med >= LV_FINE_MIN_DBM) ? 1 : 0 });
+        });
+        return { cells, noHex, thin };
+    }
+    // cells → the numbers one table row needs
+    function lvTally(cells) {
+        const row = { hex: cells.length, fine: 0, out: 0, med: null, diff: null };
+        const meds = []; let dSum = 0, dN = 0;
+        cells.forEach(c => { row.fine += c.fine; row.out += c.out; if (c.med != null) { meds.push(c.med); if (c.pred != null) { dSum += c.med - c.pred; dN++; } } });
+        row.med = lvMedian(meds); row.diff = dN ? dSum / dN : null;
+        return row;
+    }
+    function lvHeadline(cells) {
+        const good = cells.filter(c => c.band === 'ok'), bad = cells.filter(c => c.band !== 'ok');
+        const gF = good.reduce((n, c) => n + c.fine, 0), bF = bad.reduce((n, c) => n + c.fine, 0);
+        return {
+            goodN: good.length, goodFine: good.length ? 100 * gF / good.length : null,
+            badN: bad.length, badFine: bad.length ? 100 * bF / bad.length : null,
+            agree: cells.length ? 100 * (gF + (bad.length - bF)) / cells.length : null,
+        };
+    }
+    function lvBuildView(run) {
+        const all = [];
+        run.sites.forEach(st => (st.cells || []).forEach(c => all.push(c)));
+        const table = [];
+        LV_CARS.forEach(car => {
+            const mine = car.key === 'all' ? all : all.filter(c => c.car === car.key);
+            if (!mine.length) return;
+            const head = lvHeadline(mine);
+            LV_BANDS.forEach(b => { const cs = mine.filter(c => c.band === b.key); if (cs.length) table.push(Object.assign({ car: car.key, band: b.key }, lvTally(cs))); });
+            table.push(Object.assign({ car: car.key, band: 'head' }, head));
+        });
+        const sites = run.sites.map(st => Object.assign({
+            sid: st.sid, name: st.name, listed: st.listed, read: st.read, bad: st.bad, notes: st.notes, err: st.err || '',
+            samples: st.samples, noHex: st.noHex, thin: st.thin, hex: (st.cells || []).length,
+            cars: CELL_CARRIERS.map(c => c.key).concat(['unk']).filter(k => (st.cells || []).some(c => c.car === k)).join(', '),
+        }, lvHeadline(st.cells || [])));
+        return { v: 1, at: run.at, n: run.n, days: run.days, mb: Math.round(run.mb), flights: run.sites.reduce((n, st) => n + st.read, 0), head: lvHeadline(all), table, sites, done: !run.running };
+    }
+    function lvEnsureLoaded() {
+        if (lvViewLoaded) return;
+        lvViewLoaded = true;
+        const saved = loadJson('aim-ft-lv' + ENV_SUFFIX, null);
+        if (saved && saved.v === 1 && Array.isArray(saved.table) && Array.isArray(saved.sites)) lvView = saved;
+    }
+    async function lvStart() {
+        if (lvRun && lvRun.running) return;
+        if (!fdSelected.size) { setStatus('📶 LTE validation: pick sites in 📦 Fleet Data first (start with a few — each flight is a 30+ MB download)'); openSections.data = true; renderPanel(); return; }
+        const seq = ++lvSeq;
+        const isDead = () => lvSeq !== seq;
+        try { await fetchRawSites(false); } catch (e) { console.warn(`${TAG} LTE validation: /sites/ failed:`, e); setStatus(`📶 LTE validation: /sites/ failed — ${e.message}`); return; }
+        const ids = Object.keys(rawSites || {}).filter(id => fdSelected.has(String(id)));
+        if (!ids.length) { setStatus('📶 LTE validation: none of the picked sites are in your site list'); return; }
+        const n = Math.max(1, Math.min(200, Math.round(Number(lvN)) || 20)), days = Math.max(1, Math.min(365, Math.round(Number(lvDays)) || 30));
+        const end = new Date(); const start = new Date(); start.setDate(start.getDate() - days);
+        const run = { running: true, phase: 'starting', at: Date.now(), n, days, mb: 0, dl: 0, sites: [], siteI: 0, siteN: ids.length, fDone: 0, fTotal: 0 };
+        lvRun = run; lvView = null; renderPanel();
+        console.log(`${TAG} LTE validation: ${ids.length} site(s), newest ${n} flight(s) each from the last ${days} day(s)`);
+        let fatal = null;
+        try {
+            for (const sid of ids) {
+                if (isDead() || fatal) break;
+                run.siteI++;
+                const st = { sid, name: siteName(sid), listed: 0, read: 0, bad: 0, notes: '', samples: 0, noHex: 0, thin: 0, cells: [] };
+                run.sites.push(st);
+                run.phase = `${st.name}: listing flights`; run.fDone = 0; run.fTotal = 0; lvRerender();
+                try {
+                    const got = await nvFetchSite(sid, start, end, isDead);
+                    const now = Date.now();
+                    const flights = got.rows.filter(m => {
+                        if (!m || m.id == null || !(Number(m.duration) > 0)) return false;
+                        const t0 = Date.parse(m.when);
+                        return !(isFinite(t0) && now - (t0 + Number(m.duration)) < NV_FRESH_MIN * 60000);   // logs may still be uploading
+                    }).sort((a, b) => (Date.parse(b.when) || 0) - (Date.parse(a.when) || 0)).slice(0, n);
+                    st.listed = flights.length; run.fTotal = flights.length;
+                    const pts = []; const why = {};
+                    let cursor = 0;
+                    const worker = async () => {
+                        while (cursor < flights.length && !isDead() && !fatal) {
+                            const m = flights[cursor++];
+                            let r = lvFlightCache.get(m.id);
+                            if (!r) {
+                                r = await lvOneFlight({ id: m.id, when: m.when }, isDead);
+                                if (!r) return;
+                                if (r.mb) { run.mb += r.mb; run.dl++; }
+                                if (r.st !== 'error') lvFlightCache.set(m.id, r);
+                            }
+                            if (r.fatal) { fatal = r.note; return; }
+                            if (r.st === 'ok') { st.read++; r.pts.forEach(p => pts.push(p)); }
+                            else { st.bad++; why[r.st] = (why[r.st] || 0) + 1; console.warn(`${TAG} LTE validation: mission ${m.id} skipped — ${r.st}: ${r.note || ''}`); }
+                            run.fDone++; run.phase = `${st.name}: flight ${run.fDone}/${run.fTotal}`;
+                            setStatus(`📶 LTE validation… site ${run.siteI}/${run.siteN} · ${run.phase} · ${Math.round(run.mb)} MB read`);
+                            lvRerender();
+                            await ftYield();
+                        }
+                    };
+                    await Promise.all(Array.from({ length: Math.min(LV_CONCURRENCY, flights.length) }, worker));
+                    if (isDead()) break;
+                    const WHY = { nolog: 'no log', nosyslog: 'no syslog', nolte: 'no LTE readings', notrack: 'no track', clock: 'clock mismatch', error: 'error' };
+                    st.notes = Object.keys(why).map(k => `${why[k]} ${WHY[k] || k}`).join(' · ');
+                    st.samples = pts.length;
+                    if (pts.length) {
+                        run.phase = `${st.name}: reading the FCC model`; lvRerender();
+                        let w = Infinity, s2 = Infinity, e = -Infinity, n2 = -Infinity;
+                        pts.forEach(p => { if (p[0] < s2) s2 = p[0]; if (p[0] > n2) n2 = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; });
+                        const pad = 0.004;
+                        const hexes = await lvFetchHexes({ w: w - pad, s: s2 - pad, e: e + pad, n: n2 + pad });
+                        if (isDead()) break;
+                        const b = lvBin(pts, hexes);
+                        st.cells = b.cells; st.noHex = b.noHex; st.thin = b.thin;
+                    }
+                } catch (e) {
+                    if (isDead()) break;
+                    st.err = String(e && e.message || e);
+                    console.warn(`${TAG} LTE validation: site ${sid} failed:`, e);
+                    if (/401\/403|login page/.test(st.err)) fatal = st.err;
+                }
+                lvView = lvBuildView(run);
+                lvRerender(true);
+            }
+        } finally {
+            if (!isDead()) {
+                run.running = false; run.phase = '';
+                lvView = lvBuildView(run);
+                try { gmSet('aim-ft-lv' + ENV_SUFFIX, JSON.stringify(lvView)); } catch (e) { console.warn(`${TAG} LTE validation: saving the result failed:`, e); }
+                const h = lvView.head;
+                setStatus(fatal ? `📶 LTE validation stopped — ${fatal}` : `📶 LTE validation done — ${lvView.flights} flight(s) on ${lvView.sites.length} site(s) · ${h.goodN + h.badN} hex(es) compared · ${Math.round(run.mb)} MB read`);
+                console.log(`${TAG} LTE validation: done — ${lvView.flights} flight(s), ${h.goodN} good-prediction hex(es) ${h.goodFine == null ? '—' : Math.round(h.goodFine) + '% fine'}, ${h.badN} weak-prediction hex(es) ${h.badFine == null ? '—' : Math.round(h.badFine) + '% fine'}`);
+                renderPanel();
+            }
+        }
+    }
+    let lvLastRender = 0;
+    function lvRerender(force) {
+        const now = Date.now();
+        if (!force && now - lvLastRender < 1500) return;
+        lvLastRender = now;
+        if (openSections.lv) renderPanel();
+    }
+    function lvStop() {
+        if (!lvRun || !lvRun.running) return;
+        lvSeq++;
+        esInflight.forEach(req => { try { req.abort(); } catch (e) { console.warn(`${TAG} LTE validation: abort failed`, e); } });
+        esInflight.clear();
+        lvRun.running = false; lvRun.phase = '';
+        lvView = lvBuildView(lvRun);
+        setStatus('📶 LTE validation stopped — the sites already finished are kept');
+        renderPanel();
+    }
+    const lvPctTxt = (v) => v == null ? '' : `${Math.round(v)}%`;
+    const lvCarLabel = (k) => (LV_CARS.find(c => c.key === k) || { label: k }).label;
+    const lvBandLabel = (k) => (LV_BANDS.find(b => b.key === k) || { label: k }).label;
+    function lvVerdict(h) {
+        if (!h || !(h.goodN + h.badN)) return { color: '#888', text: 'No hexes compared yet.' };
+        if (h.badN < LV_MIN_BAD_HEX) return { color: '#ffd54f', text: `Only ${h.badN} flown hex(es) had a Weak, Poor or None prediction — too few to judge whether a bad prediction means a bad flight. Add sites with weaker coverage.` };
+        if (h.goodN < LV_MIN_BAD_HEX) return { color: '#ffd54f', text: `Only ${h.goodN} flown hex(es) had a Fair-or-better prediction — too few to judge the good side.` };
+        const gap = h.goodFine - h.badFine;
+        if (gap >= 20) return { color: '#5fff5f', text: `The model separates good ground from bad here: a ${Math.round(gap)}-point gap.` };
+        if (gap >= 8) return { color: '#ffd54f', text: `Some signal: a ${Math.round(gap)}-point gap between good and weak predictions.` };
+        return { color: '#ff8585', text: `The model does not separate good ground from bad here (gap ${Math.round(gap)} points) — the drone did about as well where the model said weak.` };
+    }
+    function lvSummaryExport() {
+        const cols = ['Carrier', 'Model said', 'Hexes flown', 'Drone fine %', 'Hexes with a drop', 'Drone median dBm', 'Drone minus model dB'];
+        const rows = [];
+        (lvView ? lvView.table : []).forEach(r => {
+            if (r.band === 'head') rows.push([lvCarLabel(r.car), 'SUMMARY', r.goodN + r.badN, '', '', '', `good predictions fine ${lvPctTxt(r.goodFine)} (${r.goodN} hexes) · weak predictions fine ${lvPctTxt(r.badFine)} (${r.badN} hexes) · agreement ${lvPctTxt(r.agree)}`]);
+            else rows.push([lvCarLabel(r.car), lvBandLabel(r.band), r.hex, r.hex ? Math.round(100 * r.fine / r.hex) : '', r.out, r.med == null ? '' : Math.round(r.med), r.diff == null ? '' : Math.round(r.diff * 10) / 10]);
+        });
+        return { cols, rows };
+    }
+    function lvSitesExport() {
+        const cols = ['Site', 'Site id', 'Flights read', 'Flights skipped', 'Skipped why', 'Readings in flight', 'Hexes compared', 'Carriers', 'Good-prediction hexes', 'Drone fine there %', 'Weak-prediction hexes', 'Drone fine there %', 'Agreement %', 'Error'];
+        const r0 = (v) => v == null ? '' : Math.round(v);
+        const rows = (lvView ? lvView.sites : []).map(s => [s.name, s.sid, s.read, s.bad, s.notes, s.samples, s.hex, s.cars, s.goodN, r0(s.goodFine), s.badN, r0(s.badFine), r0(s.agree), s.err]);
+        return { cols, rows };
+    }
+    function lvCopy(which) {
+        lvEnsureLoaded();
+        if (!lvView || !lvView.table.length) { setStatus('📶 LTE validation: run it first'); return; }
+        const { cols, rows } = which === 'sites' ? lvSitesExport() : lvSummaryExport();
+        fcCopySheets2(cols, rows, `LTE validation ${which === 'sites' ? 'per site' : 'summary'} (${rows.length} rows)`);
+    }
+    function lvHeaderExtra() {
+        lvEnsureLoaded();
+        if (lvRun && lvRun.running) return `site ${lvRun.siteI}/${lvRun.siteN} · ${escapeHtml(lvRun.phase)}`;
+        if (!lvView || !(lvView.head.goodN + lvView.head.badN)) return 'is the FCC model right? — checked against the LTE signal our drones logged on flown sites';
+        const h = lvView.head;
+        return `model good → drone fine ${lvPctTxt(h.goodFine) || '—'} · model weak → fine ${lvPctTxt(h.badFine) || '—'} · ${h.goodN + h.badN} hex(es)`;
+    }
+    function renderLvSection() {
+        if (!openSections.lv) return '';
+        lvEnsureLoaded();
+        const running = !!(lvRun && lvRun.running);
+        const num = 'width:52px;background:#0e1218;color:#ddd;border:1px solid #2a3140;border-radius:3px;font:inherit;padding:1px 3px;';
+        const out = [];
+        out.push('<div style="padding:6px 10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;">'
+            + `<span style="color:${fdSelected.size ? '#5fff5f' : '#ffa030'}" title="The sites ticked in 📦 Fleet Data">${fdSelected.size} picked site(s)</span>`
+            + `<label style="color:#888" title="Newest flown flights read per site. Each one is a 30+ MB log download.">flights per site <input type="number" data-lv="n" value="${lvN}" min="1" max="200" step="1" ${running ? 'disabled' : ''} style="${num}"></label>`
+            + `<label style="color:#888" title="How far back to look for flown flights">days back <input type="number" data-lv="days" value="${lvDays}" min="1" max="365" step="1" ${running ? 'disabled' : ''} style="${num}"></label>`
+            + (running
+                ? `<span style="color:#ffd54f">site ${lvRun.siteI}/${lvRun.siteN} · ${escapeHtml(lvRun.phase)} · ${Math.round(lvRun.mb)} MB</span><span data-ft="lv-stop" style="cursor:pointer;color:#ff8585">■ Stop</span>`
+                : '<span data-ft="lv-run" style="cursor:pointer;color:#5fff5f;font-weight:bold">▶ Run</span>')
+            + (lvView && lvView.table.length && !running ? '<span data-ft="lv-copy" style="cursor:pointer;color:#7adfe6">📊 Copy summary</span><span data-ft="lv-copy-sites" style="cursor:pointer;color:#7adfe6">📊 Copy sites</span>' : '')
+            + (lvView && !running ? '<span data-ft="lv-clear" style="cursor:pointer;color:#888">✕ Clear</span>' : '')
+            + '</div>');
+        out.push('<div style="padding:4px 10px;color:#888;border-bottom:1px solid #222834;line-height:1.45">'
+            + 'Each LTE reading the drone logged in flight goes into the FCC hex under it. A hex counts once per carrier, with at least '
+            + `${LV_MIN_SAMPLES} readings. <b style="color:#ccc">Drone fine</b> = no drop in that hex and median signal Weak or better (${LV_FINE_MIN_DBM} dBm). `
+            + 'The carrier comes from the radio band; shared bands are listed as "not known" and compared with the best of the three.</div>');
+        if (!lvView) {
+            out.push(`<div style="padding:8px 10px;color:#888">${running ? 'Reading the first site…' : 'Not run yet. Pick sites in 📦 Fleet Data, then ▶ Run. Read-only. Start with one or two sites: every flight is a log download of 30 MB or more.'}</div>`);
+            return out.join('');
+        }
+        const h = lvView.head, vd = lvVerdict(h);
+        out.push('<div style="padding:6px 10px;border-bottom:1px solid #222834;line-height:1.5">'
+            + `<div>Model said <span style="color:#5fff5f">Fair or better</span> (${h.goodN} hexes): the drone was fine in <b style="color:#fff">${lvPctTxt(h.goodFine) || '—'}</b>. `
+            + `Model said <span style="color:#ffa000">Weak, Poor or None</span> (${h.badN} hexes): fine in <b style="color:#fff">${lvPctTxt(h.badFine) || '—'}</b>.</div>`
+            + `<div style="color:${vd.color}">${escapeHtml(vd.text)}</div>`
+            + `<div style="color:#666">${lvView.flights} flight(s) on ${lvView.sites.length} site(s) · newest ${lvView.n} per site, last ${lvView.days} day(s) · ${new Date(lvView.at).toLocaleString()}${lvView.done ? '' : ' · not finished'}</div>`
+            + '</div>');
+        const th = 'text-align:left;padding:3px 8px;color:#7adfe6;border-bottom:1px solid #2a3140;white-space:nowrap;';
+        const td = 'padding:3px 8px;border-bottom:1px solid #1d2430;white-space:nowrap;';
+        const fineCol = (p) => p == null ? '#555' : p >= 90 ? '#5fff5f' : p >= 70 ? '#ffd54f' : '#ff8585';
+        let body = '';
+        lvView.table.forEach(r => {
+            if (r.band === 'head') {
+                body += `<tr><td style="${td}border-bottom:1px solid #2a3140" colspan="7"><span style="color:#888">${escapeHtml(lvCarLabel(r.car))} — good predictions fine <b style="color:${fineCol(r.goodFine)}">${lvPctTxt(r.goodFine) || '—'}</b> · weak predictions fine <b style="color:${fineCol(r.badFine)}">${lvPctTxt(r.badFine) || '—'}</b> · agreement ${lvPctTxt(r.agree) || '—'}</span></td></tr>`;
+                return;
+            }
+            const b = LV_BANDS.find(x => x.key === r.band) || { label: r.band, color: '#ccc' };
+            const p = r.hex ? 100 * r.fine / r.hex : null;
+            body += '<tr>'
+                + `<td style="${td}">${escapeHtml(lvCarLabel(r.car))}</td>`
+                + `<td style="${td}color:${b.color}">${escapeHtml(b.label)}</td>`
+                + `<td style="${td}text-align:right">${r.hex}</td>`
+                + `<td style="${td}text-align:right;color:${fineCol(p)};font-weight:bold">${lvPctTxt(p)}</td>`
+                + `<td style="${td}text-align:right;color:${r.out ? '#ff8585' : '#666'}">${r.out}</td>`
+                + `<td style="${td}">${r.med == null ? '<span style="color:#555">—</span>' : cellFmtDbm(r.med)}</td>`
+                + `<td style="${td}text-align:right;color:#aaa" title="Average of (drone median − model value) per hex. The model value is the floor of a 10 dB band.">${r.diff == null ? '—' : (r.diff > 0 ? '+' : '') + Math.round(r.diff) + ' dB'}</td>`
+                + '</tr>';
+        });
+        out.push('<div style="max-height:320px;overflow:auto;"><table style="border-collapse:collapse;width:100%;font:inherit;">'
+            + `<thead><tr><th style="${th}">Carrier</th><th style="${th}">Model said</th><th style="${th}">Hexes flown</th><th style="${th}">Drone fine</th><th style="${th}">With a drop</th><th style="${th}">Drone median</th><th style="${th}">Drone − model</th></tr></thead><tbody>${body}</tbody></table></div>`);
+        let sb = '';
+        lvView.sites.forEach(st => {
+            sb += '<tr>'
+                + `<td style="${td}max-width:220px;overflow:hidden;text-overflow:ellipsis" title="${escapeHtml(st.name)} (${escapeHtml(String(st.sid))})">${escapeHtml(st.name)}</td>`
+                + `<td style="${td}text-align:right" title="${escapeHtml(st.notes || '')}">${st.read}${st.bad ? ` <span style="color:#ffa030">+${st.bad} skipped</span>` : ''}</td>`
+                + `<td style="${td}text-align:right;color:#aaa" title="${st.noHex} reading(s) had no FCC hex · ${st.thin} hex(es) had fewer than ${LV_MIN_SAMPLES} readings">${st.samples}</td>`
+                + `<td style="${td}text-align:right">${st.hex}</td>`
+                + `<td style="${td}color:#aaa">${escapeHtml(st.cars || '—')}</td>`
+                + `<td style="${td}text-align:right">${st.goodN} · <b style="color:${fineCol(st.goodFine)}">${lvPctTxt(st.goodFine) || '—'}</b></td>`
+                + `<td style="${td}text-align:right">${st.badN} · <b style="color:${fineCol(st.badFine)}">${lvPctTxt(st.badFine) || '—'}</b></td>`
+                + `<td style="${td}color:#ff8585;max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${escapeHtml(st.err || st.notes || '')}">${escapeHtml(st.err || st.notes || '')}</td>`
+                + '</tr>';
+        });
+        out.push('<div style="max-height:300px;overflow:auto;border-top:1px solid #2a3140"><table style="border-collapse:collapse;width:100%;font:inherit;">'
+            + `<thead><tr><th style="${th}">Site</th><th style="${th}">Flights</th><th style="${th}">Readings</th><th style="${th}">Hexes</th><th style="${th}">Carriers</th><th style="${th}">Model good · fine</th><th style="${th}">Model weak · fine</th><th style="${th}">Notes</th></tr></thead><tbody>${sb}</tbody></table></div>`);
+        return out.join('');
     }
 
     function renderXrefSection() {
@@ -17001,6 +17511,8 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
             + renderKmlSection()
             + sectionHeader('kc', '📶', 'KML Cell Check', kcHeaderExtra())
             + renderKcSection()
+            + sectionHeader('lv', '📶', 'LTE Validation', lvHeaderExtra())
+            + renderLvSection()
             + sectionHeader('xref', '📐', 'Cross-reference', 'KML vs sites / KML vs KML')
             + renderXrefSection()
             + sectionHeader('mx', '🖼', 'Map Export', 'PNG poster / interactive HTML of what the map shows')
@@ -17184,6 +17696,11 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     else if (cmd === 'kc-sheets') kcCopySheets();
                     else if (cmd === 'kc-csv') kcDownloadCsv();
                     else if (cmd === 'kc-clear') { kcSeq++; kcRes = null; renderPanel(); }
+                    else if (cmd === 'lv-run') lvStart().catch(e => { console.warn(`${TAG} LTE validation threw:`, e); setStatus(`📶 LTE validation failed — ${e.message}`); if (lvRun) lvRun.running = false; renderPanel(); });
+                    else if (cmd === 'lv-stop') lvStop();
+                    else if (cmd === 'lv-copy') lvCopy('summary');
+                    else if (cmd === 'lv-copy-sites') lvCopy('sites');
+                    else if (cmd === 'lv-clear') { lvSeq++; lvRun = null; lvView = null; try { gmSet('aim-ft-lv' + ENV_SUFFIX, 'null'); } catch (e) { console.warn(`${TAG} LTE validation: clearing the saved result failed:`, e); } renderPanel(); }
                     else if (cmd === 'xr-run') runXref();
                     else if (cmd === 'xr-abort') { xrefSeq++; if (xrefState) xrefState.running = false; setStatus('cross-ref aborted'); renderPanel(); }
                     else if (cmd === 'xr-copy') copyText(buildXrefReport(), 'cross-ref report copied');
@@ -17506,6 +18023,14 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     }
                     saveKmlStyles();
                     renderOverlay();
+                    return;
+                }
+                const lvIn = ev.target.closest('[data-lv]');
+                if (lvIn) {
+                    const v = Math.round(Number(lvIn.value));
+                    if (lvIn.getAttribute('data-lv') === 'n') lvN = isFinite(v) ? Math.min(200, Math.max(1, v)) : 20;
+                    else lvDays = isFinite(v) ? Math.min(365, Math.max(1, v)) : 30;
+                    renderPanel();
                     return;
                 }
                 const kcIn = ev.target.closest('[data-kc]');
