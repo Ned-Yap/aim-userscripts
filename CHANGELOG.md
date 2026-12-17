@@ -1,3 +1,12 @@
+## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.38 (latest only) — ✈ Aircraft history reads a sample
+
+- **✈ Aircraft history no longer tries to read every flight** (feature #364). A fleet flies tens of thousands of flights a year, which is days of downloads.
+  - New setting: **read 6 flights per site per month** (editable; 0 = every flight). It takes the longest flight of up to 6 different days, spread over the month.
+  - It reads one flight of every site and month first, then the second, and so on. A run you stop early has already touched every month.
+  - Tables show flights read / flights flown. Compare months by the per-100-flight-hours number.
+  - It now reads 3 flights at a time and 400 per run by default.
+- Checked offline only.
+
 ## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.37 (latest only) — ✈ Aircraft history in 🌾 Crops
 
 - **New block inside 🌾 Crops: ✈ Aircraft history** (feature #364). It reads a year of our own flight records to show when aircraft fly low over the crops near each site.
