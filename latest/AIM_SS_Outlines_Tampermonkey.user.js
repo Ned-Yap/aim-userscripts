@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Map Styler
 // @namespace    http://tampermonkey.net/
-// @version      34.183
+// @version      34.184
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_SS_Outlines_Tampermonkey.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_SS_Outlines_Tampermonkey.user.js
 // @description  Adds buffers/outlines to map lines and enforces line thicknesses. Toggle with Shift+O. Loads per-site shielding KMLs from a private GitHub repo.
@@ -69,7 +69,7 @@
     // referenced from init must be declared at top of IIFE.
     // Bump this whenever the @version header changes — it's what the
     // control panel displays so you can verify which version is loaded.
-    const SCRIPT_VERSION = '34.183';
+    const SCRIPT_VERSION = '34.184';
 
     console.log(`${TAG} 🎨 Initializing v${SCRIPT_VERSION}...`);
 
@@ -823,6 +823,7 @@
             id: 'styler-advanced',
             label: 'Advanced',
             children: [
+                { id: 'pause-while-moving', label: 'Hide outlines while the map moves (faster panning)', type: 'boolean', default: true },
                 { id: 'line-thickness', label: 'Line thickness', type: 'number',
                   min: 1, max: 20, step: 1, default: 10, unit: 'px' },
                 {
@@ -1124,8 +1125,67 @@
             try { runUpdate(); } catch (e) { console.error(`${TAG} restyle after a settings change failed:`, e); }
         }, 30);
     }
+    // v34.184 — while the map is being dragged or zoomed, our outline copies are
+    // hidden and not rebuilt; one rebuild runs when the map comes to rest. Before
+    // this, every pan frame repainted ~2x the shapes and the copies were wiped and
+    // rebuilt up to three times a second mid-drag (measured 23 fps on a dense site).
+    // Advanced → "Hide outlines while the map moves" turns it off. Not used on
+    // Data View, which redraws from its own map events.
+    const MOVE_ATTR = 'data-aim-styler-moving';
+    const MOVE_STYLE_ID = 'aim-styler-moving-style';
+    let mapMoving = false, moveLastAt = 0, moveEndTimer = null, moveWatchdog = null, moveContainer = null;
+    function movePauseEnabled() {
+        return toggleState['pause-while-moving'] !== false && !(CONTEXT === 'TOP' && isDataViewRoute());
+    }
+    function finishMove() {
+        if (moveEndTimer) { clearTimeout(moveEndTimer); moveEndTimer = null; }
+        if (moveWatchdog) { clearInterval(moveWatchdog); moveWatchdog = null; }
+        if (!mapMoving) return;
+        mapMoving = false;
+        try { if (moveContainer) moveContainer.removeAttribute(MOVE_ATTR); } catch (e) { console.warn(`${TAG} could not un-hide outlines after a map move:`, e); }
+        try { runUpdate(); } catch (e) { console.error(`${TAG} restyle after a map move failed:`, e); }
+    }
+    function onMapMoveStart() {
+        if (!isActive || !movePauseEnabled()) return;
+        moveLastAt = performance.now();
+        if (moveEndTimer) { clearTimeout(moveEndTimer); moveEndTimer = null; }
+        if (mapMoving) return;
+        try {
+            const map = getLeafletMap();
+            moveContainer = map && map.getContainer ? map.getContainer() : null;
+            if (!moveContainer) return;
+            if (!document.getElementById(MOVE_STYLE_ID)) {
+                const st = document.createElement('style');
+                st.id = MOVE_STYLE_ID;
+                st.textContent = `[${MOVE_ATTR}] [${CUSTOM_BUFFER_ATTR}] { display: none !important; }`;
+                (document.head || document.documentElement).appendChild(st);
+            }
+            moveContainer.setAttribute(MOVE_ATTR, '1');
+            mapMoving = true;
+            // Safety net: if the "ended" event never arrives, come back after 4 s of no movement.
+            if (!moveWatchdog) moveWatchdog = setInterval(() => { if (mapMoving && performance.now() - moveLastAt > 4000) finishMove(); }, 2000);
+        } catch (e) { console.warn(`${TAG} could not pause outlines for a map move:`, e); }
+    }
+    function onMapMoveTick() { moveLastAt = performance.now(); }
+    function onMapMoveEnd() {
+        if (!mapMoving) return;
+        if (moveEndTimer) clearTimeout(moveEndTimer);
+        moveEndTimer = setTimeout(finishMove, 120);   // lets Leaflet finish rewriting its paths, and joins wheel-zoom steps into one
+    }
+    function bindMovePause() {
+        try {
+            const map = getLeafletMap();
+            if (!map || map.__aimStylerMovePause || typeof map.on !== 'function') return;
+            map.__aimStylerMovePause = true;
+            map.on('movestart zoomstart', onMapMoveStart);
+            map.on('move zoom', onMapMoveTick);
+            map.on('moveend zoomend', onMapMoveEnd);
+        } catch (e) { console.warn(`${TAG} could not hook map movement:`, e); }
+    }
+    setInterval(bindMovePause, 5000);   // the map instance is replaced on site change
     function runUpdate() {
         if (!isActive) return;
+        if (mapMoving) return;            // v34.184: one rebuild when the map stops
         const _t0 = performance.now();
         try { runUpdateInner(); }
         finally {
@@ -11870,9 +11930,11 @@
             let relevant = false;
             for (let i = 0; i < recs.length; i++) { if (!isNoiseMutation(recs[i])) { relevant = true; break; } }
             if (!relevant) { _perf.ignored++; return; }
+            if (mapMoving) return;        // v34.184: finishMove() rebuilds once the map is at rest
             _perfFromObserver = true; debouncedUpdate();
         });
         observer.observe(container, observerConfig);
+        bindMovePause();
         // v34.122 — Data View zoom fix: on DV, Leaflet only rewrites ITS OWN
         // layers' attributes on zoom/pan — no SS-style mutation storm reaches
         // our observer, so our injected SVG sat stale in a shifted coordinate

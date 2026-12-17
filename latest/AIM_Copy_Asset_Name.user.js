@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.516
+// @version      4.517
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.516';
+    const SCRIPT_VERSION = '4.517';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -639,7 +639,53 @@
     // Old global blob — loaded once, lazily, only when a per-site lookup misses.
     // Read-only: we never write it, so the write-amplification is gone. Its points
     // get copied into the per-site cache as they're touched (self-migrating).
-    function loadLegacyElevCache() {
+    // v4.517 — the old blob (1.6 MB on a long-used install) was read from storage on
+    // every page load. Once a site's own cache is warm, its points are copied out of
+    // the blob ONE time (drainLegacyForSite) and that site never reads the blob again.
+    // Nothing is deleted: other sites still fall back to it until they are drained too.
+    const ELEV_DRAINED_KEY = 'aim-ai-elev-legacy-drained';
+    const EMPTY_LEGACY = Object.freeze({});
+    let elevDrained = null;
+    function elevDrainedMap() {
+        if (!elevDrained) {
+            try { elevDrained = elevGmGet(ELEV_DRAINED_KEY, {}) || {}; }
+            catch (e) { console.warn(`${TAG} could not read the drained-sites list:`, e); elevDrained = {}; }
+        }
+        return elevDrained;
+    }
+    function legacyDrainedHere() {
+        const sid = elevCacheSiteID || getCurrentSiteID();
+        return !!(sid && sid !== '_nosite_' && elevDrainedMap()[elevSiteKey(sid)]);
+    }
+    function drainLegacyForSite() {
+        const cache = loadElevationCache();
+        const sid = elevCacheSiteID;
+        if (!sid || sid === '_nosite_' || legacyDrainedHere()) return;
+        const keys = Object.keys(cache);
+        if (keys.length < 500) return;                       // site cache not warm yet: keep the fallback
+        let s = 90, n = -90, w = 180, e = -180;
+        for (const k of keys) {
+            const c = k.split(','); const la = +c[0], ln = +c[1];
+            if (!Number.isFinite(la) || !Number.isFinite(ln)) continue;
+            if (la < s) s = la; if (la > n) n = la; if (ln < w) w = ln; if (ln > e) e = ln;
+        }
+        if (s > n || w > e) return;
+        const PAD = 0.02;                                    // about 2 km around everything this site has cached
+        const legacy = loadLegacyElevCache(true);
+        let moved = 0;
+        for (const k in legacy) {
+            if (cache[k] != null || legacy[k] == null) continue;
+            const c = k.split(','); const la = +c[0], ln = +c[1];
+            if (la >= s - PAD && la <= n + PAD && ln >= w - PAD && ln <= e + PAD) { cache[k] = legacy[k]; moved++; }
+        }
+        if (moved) flushElevationCache();
+        elevDrainedMap()[elevSiteKey(sid)] = true;
+        elevGmSet(ELEV_DRAINED_KEY, elevDrained);
+        legacyElevCache = null;                              // free it; this site will not ask again
+        console.log(`${TAG} site ${sid}: copied ${moved.toLocaleString()} ground heights out of the old shared cache; this site no longer loads it.`);
+    }
+    function loadLegacyElevCache(force) {
+        if (!force && legacyDrainedHere()) return EMPTY_LEGACY;
         if (legacyElevCache) return legacyElevCache;
         try { legacyElevCache = elevGmGet(CACHE_KEY_ELEVATIONS, {}) || {}; }
         catch (e) { legacyElevCache = {}; }
@@ -936,7 +982,7 @@
         };
         unsafeWindow.__aimAIElevPurgeLegacy = () => {
             try {
-                const n = Object.keys(loadLegacyElevCache()).length;
+                const n = Object.keys(loadLegacyElevCache(true)).length;
                 elevGmSet(CACHE_KEY_ELEVATIONS, {}); legacyElevCache = {}; _nnLegArr = null; _nnLegSize = -1;
                 console.log(`${TAG} purged legacy global DEM blob (${n.toLocaleString()} points). Per-site caches are now the only store.`);
                 return n;
@@ -8050,7 +8096,8 @@
                 try {
                     if (!aglHoverTipEnabled || !getCurrentSiteID() || !getLeafletMap()) return;
                     loadElevationCache();
-                    loadLegacyElevCache();
+                    drainLegacyForSite();          // v4.517: warm site → take its points and stop reading the old blob
+                    loadLegacyElevCache();         // cold site → still warm the fallback (returns at once when drained)
                 } catch (e) { aglTipWarnOnce(e); }
             };
             if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 10000 });

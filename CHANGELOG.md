@@ -1,3 +1,11 @@
+## 2026-12-17 — ⚡ Faster panning and lighter page loads (latest only) — Map Styler v34.184 · Site Setup Tools v4.517 · Fleet Tools v1.41 · Site Watch v0.37
+
+Second round from the live perf measurements (feature #368).
+
+- **Map Styler v34.184 — outlines pause while the map moves.** While you drag or zoom, our outline and buffer copies are hidden and not rebuilt; they come back the moment the map stops. Before, every pan frame drew about twice the shapes and the copies were rebuilt up to three times a second mid-drag. To keep them visible while moving, untick **Advanced → Hide outlines while the map moves**.
+- **Site Setup Tools v4.517 — old ground-height cache no longer read on every load.** Once a site's own cache is warm, its points are copied out of the old shared cache one time, and that site stops loading it (1.6 MB on a long-used install). Nothing is deleted.
+- **Fleet Tools v1.41 and Site Watch v0.37** no longer load inside the map frame, where they did nothing. Fleet Tools alone is 1.7 MB the browser no longer reads twice per page.
+
 ## 2026-12-17 — ⚡ Site Setup Tools latest v4.516 (latest only) — first hover no longer stalls
 
 - The first time the cursor crossed an entity, the "ft AGL · ground at cursor" tip froze the map for about 160 ms on a large site while it read its ground-height caches. They are now read while the page is idle, and the script no longer re-encodes the old cache just to report its size (fixes #367).
