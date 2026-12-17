@@ -1,3 +1,16 @@
+## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.36 (latest only) — 🌾 Crops
+
+- **New section: 🌾 Crops** (feature #363). Crop dusters fly low over crop fields. This section shows how much of each site sits in and next to crops.
+  - For every picked site it reads the FFZs, flight paths and assets, then the USDA crop map around them.
+  - **On site %** = share of the ground within 100 ft of any FFZ / flight path / asset that is crop. **Within 0.5 mi %** = the same for everything within 0.5 mi. Both distances are editable.
+  - Also per site: crop acres nearby, distance to the nearest field, flight-path miles that run over crops, and the crops found (largest first).
+  - Yellow from 10 %, red from 25 % (editable). 🎯 flies the map to the nearest field, ↗ opens the site there.
+  - **Dusted crops only** by default (same 16 crops as Map Styler). Switch to **All crops**, or click any crop chip to turn that one crop off. Changing crops, limits or a smaller radius re-counts the last run at once. A wider radius needs a new run.
+  - **🌾 show crops on the map** draws the same crops on the landing map, with an opacity setting.
+  - 📋 Copy → Sheets and ⬇ CSV. Read-only.
+- Limits to know: the crop map is 30 m pixels, so distances are to the nearest ~100 ft. It shows last season's crop, and fields rotate. Read it as "this ground is farmed".
+- Checked offline on one saved site setup against live USDA data. Not yet run in the browser.
+
 ## 2026-12-15 — 🧩 AIM Mission Bank Tools latest v3.140 (latest only) — ⏱ Timeline: Navigate heading back to Auto
 
 - **New choice in 🧹 Steps → ⏱ Timeline: 🧭 Navigate heading → Auto** (feature #360). It lists every Navigate whose own heading is not on Auto, with the steps around it, on the same scrollable timeline.
