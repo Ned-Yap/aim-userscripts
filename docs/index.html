@@ -153,6 +153,34 @@
   .install-name { font-weight: 600; }
   .install-desc { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
   .install-row .btn { margin-left: auto; flex-shrink: 0; }
+  .install-list { counter-reset: tool; }
+  .install-row[hidden], .install-group[hidden] { display: none; }
+  .install-row { counter-increment: tool; }
+  .install-num::before { content: counter(tool); }
+  .install-group { display: flex; flex-direction: column; gap: 10px; }
+  .install-group-head {
+    margin: 16px 0 0; font-size: 0.8rem; color: var(--cyan);
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .install-group-head span {
+    display: block; margin-top: 3px; font-size: 0.85rem; font-weight: 400;
+    color: var(--text-muted); text-transform: none; letter-spacing: 0;
+  }
+
+  /* Role picker */
+  .role-pick { margin: 18px 0 4px; }
+  .role-q { font-weight: 600; margin: 0 0 10px; }
+  .role-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .role-btn {
+    flex: 1 1 170px; text-align: left; cursor: pointer; font: inherit; font-weight: 600;
+    color: var(--text); background: var(--bg-elevated);
+    border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px;
+  }
+  .role-btn span { display: block; margin-top: 3px; font-size: 0.82rem; font-weight: 400; color: var(--text-muted); }
+  .role-btn:hover { border-color: var(--cyan-dim); }
+  .role-btn.active { border-color: var(--cyan); background: rgba(95,221,229,0.08); }
+  .role-note { color: var(--text-muted); font-size: 0.92rem; margin: 14px 0 0; }
+  .role-link { background: none; border: 0; padding: 0; font: inherit; color: var(--cyan); cursor: pointer; text-decoration: underline; }
   .badge {
     display: inline-block; font-size: 0.65rem; color: var(--cyan);
     background: rgba(95,221,229,0.1); border: 1px solid var(--cyan-dim);
@@ -363,109 +391,150 @@
       <p class="lead">Click an <strong>Install</strong> button below. Tampermonkey pops up — click <strong>Install</strong> there too. That's it.</p>
       <div class="shot"><img src="img/step2-install-popup.png" alt="The Tampermonkey install page with its Install button"></div>
       <div class="callout">
-        <strong>Install Control Panel first</strong> — it's the home base everything else plugs into. You don't need all of them; grab what you want.
+        <strong>Install Control Panel first</strong> — it's the home base everything else plugs into. Then pick what you do below and install the tools in your list. Extra tools you don't use only slow the page down.
       </div>
 
-      <details class="mini">
-        <summary>Show all the tools to install</summary>
-        <div class="install-list">
-          <div class="install-row recommended">
-            <span class="install-num">1</span>
-            <div class="install-info"><div class="install-name">Control Panel <span class="badge">Install first</span></div><div class="install-desc">Gear icon + settings home for every other tool</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Control_Panel.user.js">Install</a>
+      <div class="role-pick">
+        <p class="role-q">What do you do? You only see the tools you need.</p>
+        <div class="role-btns">
+          <button type="button" class="role-btn" data-role="ro" aria-pressed="false">🛩 Remote Operator<span>I fly and review missions</span></button>
+          <button type="button" class="role-btn" data-role="fde" aria-pressed="false">🛠 FDE / CSM<span>I build and edit sites</span></button>
+          <button type="button" class="role-btn" data-role="all" aria-pressed="false">📋 Show everything<span>The full list</span></button>
+        </div>
+      </div>
+        <div class="install-list" id="installList">
+          <div class="install-group">
+            <h3 class="install-group-head">Everyone — install these first <span>Nothing else works right without them.</span></h3>
+            <div class="install-row recommended" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Control Panel <span class="badge">Install first</span></div><div class="install-desc">Gear icon + settings home for every other tool</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Control_Panel.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Map Styler</div><div class="install-desc">Power-line shielding overlays + coverage checker — plus FAA sectional/airspace, crop cover, Texas RRC wells &amp; land-owner lookup, dark-mode basemaps, color-coded terrain — <code>Shift+O</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_SS_Outlines_Tampermonkey.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Performance Shield</div><div class="install-desc">Stops background stuff that slows the page down</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Perf_Shield.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Issues</div><div class="install-desc">Flag problems on the map and track them — 🚩 in the map toolbar</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Issues.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Defaults</div><div class="install-desc">Land on the right page automatically + tidy map layers on every site</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Defaults.user.js">Install</a>
+            </div>
           </div>
-          <div class="install-row">
-            <span class="install-num">2</span>
-            <div class="install-info"><div class="install-name">Map Styler</div><div class="install-desc">Shielding overlays + coverage checker — plus FAA sectional/airspace, crop cover, Texas RRC wells &amp; land-owner lookup, dark-mode basemaps, color-coded terrain — <code>Shift+O</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_SS_Outlines_Tampermonkey.user.js">Install</a>
+          <div class="install-group">
+            <h3 class="install-group-head">Flying &amp; reviewing missions <span>Look things up and review flights. Nothing here changes a site.</span></h3>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Site Setup Tools</div><div class="install-desc">Right-click any entity for details; site summary + stats, SOP + Airspace validators (live FAA data, TFR alerts) — <code>Shift+Ctrl+Q</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Copy_Asset_Name.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Map Nav</div><div class="install-desc">Move the map with the keyboard — WASD pan, Q/E zoom, 🧭 jump to a GPS coordinate</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Map_Nav.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Video Validation</div><div class="install-desc">Mission Playback helpers — snapshots in flight order, click a picture to jump the video there, planned-vs-actual shot card, plan steps + camera footprints on the map</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Video_Validation.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Mission Logs</div><div class="install-desc">Read a mission's logs in plain English — signal, timeline, nearby aircraft, incident review — 🔎 on the Mission Log and Mission Dashboard</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Mission_Logs.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Mission Log Table</div><div class="install-desc">Reorder and resize the Mission Log columns + download a flight's path as a KML</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Mission_Log_Table.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="ro fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Mission Log CT</div><div class="install-desc">Shows Mission Log times in real Central Time</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Mission_Log_CT.user.js">Install</a>
+            </div>
           </div>
-          <div class="install-row">
-            <span class="install-num">3</span>
-            <div class="install-info"><div class="install-name">Performance Shield</div><div class="install-desc">Stops background stuff that slows the page down</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Perf_Shield.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">4</span>
-            <div class="install-info"><div class="install-name">Inspector</div><div class="install-desc">Diagnostic panel for troubleshooting — <code>Shift+I</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Inspector.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">5</span>
-            <div class="install-info"><div class="install-name">Absolute Altitude</div><div class="install-desc">Drop altitude pins on the map — <code>Shift+A</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Altitude_Tampermonkey.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">6</span>
-            <div class="install-info"><div class="install-name">Measure / Ruler</div><div class="install-desc">Measure distances on the map — <code>Shift+R</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Ruler_Tampermonkey.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">7</span>
-            <div class="install-info"><div class="install-name">Clear All</div><div class="install-desc">Wipe all your map drawings at once — <code>Shift+C</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Clear_All_Tampermonkey.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">8</span>
-            <div class="install-info"><div class="install-name">Site Setup Tools</div><div class="install-desc">Right-click any entity for details; site summary + stats, SOP + Airspace validators (live FAA data, TFR alerts) — <code>Shift+Ctrl+Q</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Copy_Asset_Name.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">9</span>
-            <div class="install-info"><div class="install-name">New Entity Macro</div><div class="install-desc">Create entities fast with number keys — <code>1</code>–<code>6</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_New_Entity_Macro.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">10</span>
-            <div class="install-info"><div class="install-name">Bulk Mission Adder</div><div class="install-desc">Add many missions at once — <code>Shift+B</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Bulk_Mission_Adder.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">11</span>
-            <div class="install-info"><div class="install-name">Mission Bank Tools</div><div class="install-desc">Summary panel + altitude/elevation tools + 👁 mission preview overlay (Site Setup &amp; Mission Bank)</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Mission_Bank_Tools.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">12</span>
-            <div class="install-info"><div class="install-name">Quick Mission Editor</div><div class="install-desc">Reorder mission steps quickly</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Quick_Mission_Editor.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">13</span>
-            <div class="install-info"><div class="install-name">Power Line Editor</div><div class="install-desc">Edit the power-line map data in place — ⚡ in the map toolbar</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Power_Line_Editor.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">14</span>
-            <div class="install-info"><div class="install-name">Map Nav</div><div class="install-desc">Move the map with the keyboard — WASD pan, Q/E zoom, 🧭 jump to a GPS coordinate</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Map_Nav.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">15</span>
-            <div class="install-info"><div class="install-name">Issues</div><div class="install-desc">Flag problems on the map and track them — 🚩 in the map toolbar</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Issues.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">16</span>
-            <div class="install-info"><div class="install-name">Bulk User Sites <span class="badge">Admin</span></div><div class="install-desc">Add users to many sites fast (admin batch page only) — <code>Shift+B</code></div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Bulk_User_Sites.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <div class="install-info"><div class="install-name">Video Validation</div><div class="install-desc">Mission Playback helpers — snapshots in flight order, click a picture to jump the video there, planned-vs-actual shot card, plan steps + camera footprints on the map</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Video_Validation.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">17</span>
-            <div class="install-info"><div class="install-name">Defaults</div><div class="install-desc">Land on the right page automatically + tidy map layers on every site</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Defaults.user.js">Install</a>
-          </div>
-          <div class="install-row">
-            <span class="install-num">18</span>
-            <div class="install-info"><div class="install-name">Site Diff</div><div class="install-desc">Compare two sites — shadow another site's setup on your map, swipe divider, flight-path diff, neighboring-site conflict flags</div></div>
-            <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Site_Diff.user.js">Install</a>
+          <div class="install-group">
+            <h3 class="install-group-head">Building &amp; editing sites <span>For people who draw, edit and maintain site setups and missions.</span></h3>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Mission Bank Tools</div><div class="install-desc">Summary panel + altitude/elevation tools + 👁 mission preview overlay (Site Setup &amp; Mission Bank)</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Mission_Bank_Tools.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Delete Guard</div><div class="install-desc">Keeps a copy of every entity and mission before it is deleted — 72-hour history with one-click restore</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Delete_Guard.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">New Entity Macro</div><div class="install-desc">Create entities fast with number keys — <code>1</code>–<code>6</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_New_Entity_Macro.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Absolute Altitude</div><div class="install-desc">Drop altitude pins on the map — <code>Shift+A</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Altitude_Tampermonkey.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Measure / Ruler</div><div class="install-desc">Measure distances on the map — <code>Shift+R</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Ruler_Tampermonkey.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Clear All</div><div class="install-desc">Wipe all your map drawings at once — <code>Shift+C</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Clear_All_Tampermonkey.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Bulk Mission Adder</div><div class="install-desc">Add many missions at once — <code>Shift+B</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Bulk_Mission_Adder.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Quick Mission Editor</div><div class="install-desc">Reorder mission steps quickly</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Quick_Mission_Editor.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Power Line Editor</div><div class="install-desc">Edit the power-line map data in place — ⚡ in the map toolbar</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Power_Line_Editor.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Site Diff</div><div class="install-desc">Compare two sites — shadow another site's setup on your map, swipe divider, flight-path diff, neighboring-site conflict flags</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Site_Diff.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Fleet Tools</div><div class="install-desc">Fleet-wide tools on the site list page — overlap sweep, metrics, KML layers, exports</div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Fleet_Tools.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Inspector</div><div class="install-desc">Diagnostic panel for troubleshooting — <code>Shift+I</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Inspector.user.js">Install</a>
+            </div>
+            <div class="install-row" data-roles="fde">
+              <span class="install-num"></span>
+              <div class="install-info"><div class="install-name">Bulk User Sites <span class="badge">Admin</span></div><div class="install-desc">Add users to many sites fast (admin batch page only) — <code>Shift+B</code></div></div>
+              <a class="btn btn-install" href="https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Bulk_User_Sites.user.js">Install</a>
+            </div>
           </div>
         </div>
-        <p class="muted" style="margin-top:14px;">Not sure what each does? See the <a href="guide.html">plain-English tool guide</a>.</p>
-      </details>
+      <p class="role-note" id="roleNote"></p>
+      <p class="muted" style="margin-top:6px;">Not sure what each does? See the <a href="guide.html">plain-English tool guide</a>.</p>
 
       <div class="callout note">
         <strong>Did it work?</strong> Open a site on <code>percepto.app</code> — you should see a gear icon (⚙) in the map toolbar.
@@ -590,8 +659,71 @@
   "use strict";
 
   var CP_URL = "https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Control_Panel.user.js";
-  var MS_URL = "https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_SS_Outlines_Tampermonkey.user.js";
-  var PS_URL = "https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Perf_Shield.user.js";
+
+  // ---------- Role picker: one list, filtered by what the person does ----------
+  // Each .install-row carries data-roles ("ro fde" or "fde"). "all" shows every row.
+  var ROLE_KEY = "aim-install-role";
+  var ROLE_LABEL = { ro: "Remote Operators", fde: "FDEs / CSMs", all: "everyone" };
+  var curRole = "all";
+  var listEl = document.getElementById("installList");
+  var noteEl = document.getElementById("roleNote");
+
+  function rowFits(row, role) {
+    if (role === "all") return true;
+    return (" " + (row.getAttribute("data-roles") || "") + " ").indexOf(" " + role + " ") !== -1;
+  }
+  function toolRows(role) {
+    var rows = listEl ? listEl.querySelectorAll(".install-row") : [];
+    var out = [];
+    for (var i = 0; i < rows.length; i++) if (rowFits(rows[i], role)) out.push(rows[i]);
+    return out;
+  }
+  function applyRole(role, save) {
+    if (!ROLE_LABEL[role]) role = "all";
+    curRole = role;
+    if (!listEl) return;
+    var rows = listEl.querySelectorAll(".install-row");
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var fit = rowFits(rows[i], role);
+      rows[i].hidden = !fit;
+      if (fit) shown++;
+    }
+    var groups = listEl.querySelectorAll(".install-group");
+    for (var g = 0; g < groups.length; g++) {
+      groups[g].hidden = !groups[g].querySelector(".install-row:not([hidden])");
+    }
+    var btns = document.querySelectorAll(".role-btn");
+    for (var b = 0; b < btns.length; b++) {
+      var on = save !== null && btns[b].getAttribute("data-role") === role;
+      btns[b].classList.toggle("active", on);
+      btns[b].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (noteEl) {
+      var hiddenN = rows.length - shown;
+      if (role === "all") {
+        noteEl.textContent = "Showing all " + rows.length + " tools. Pick what you do above to see only yours.";
+      } else {
+        noteEl.innerHTML = "Showing the " + shown + " tools for " + ROLE_LABEL[role] + ". " + hiddenN +
+          " you don't need are hidden — <button type=\"button\" class=\"role-link\" data-role=\"all\">show everything</button>.";
+      }
+    }
+    if (save) {
+      try { localStorage.setItem(ROLE_KEY, role); }
+      catch (e) { console.warn("[AIM INSTALL] could not remember the role", e); }
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest(".role-btn, .role-link") : null;
+    if (el) applyRole(el.getAttribute("data-role"), true);
+  });
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem(ROLE_KEY); }
+    catch (e) { console.warn("[AIM INSTALL] could not read the saved role", e); }
+    // null = nobody picked yet: show everything, highlight no button.
+    if (saved && ROLE_LABEL[saved]) applyRole(saved, false); else applyRole("all", null);
+  })();
 
   function shot(cap, src) {
     if (src) return '<div class="shot"><img src="' + src + '" alt="' + cap + '"></div>';
@@ -662,7 +794,7 @@
         shot("The Tampermonkey install page with its Install button", "img/step2-install-popup.png"),
       q: "Did a Tampermonkey install page open when you clicked?",
       answers: [
-        { label: "Yes, I installed it", tone: "yes", next: "tools-more" },
+        { label: "Yes, I installed it", tone: "yes", next: "tools-role" },
         { label: "No, nothing opened", tone: "no", next: "tools-trouble" }
       ]
     },
@@ -675,7 +807,7 @@
         "<li>Under <strong>Import from URL</strong>, paste the link and click <strong>Install</strong>.</li></ol>",
       q: "Installed now?",
       answers: [
-        { label: "Yes, got it", tone: "yes", next: "tools-more" },
+        { label: "Yes, got it", tone: "yes", next: "tools-role" },
         { label: "Still not working", tone: "no", next: "tools-trouble2" }
       ]
     },
@@ -688,20 +820,39 @@
         "<li>Then try the green Install button again.</li></ul>",
       q: "How'd it go?",
       answers: [
-        { label: "Installed now", tone: "yes", next: "tools-more" },
+        { label: "Installed now", tone: "yes", next: "tools-role" },
         { label: "I need help", tone: "neutral", next: "help" }
+      ]
+    },
+    "tools-role": {
+      phase: 2,
+      title: "What do you do?",
+      body: "<p>Control Panel's in — nice. Tell us what you do and you only get the tools you need.</p>",
+      q: "Which one fits you best?",
+      answers: [
+        { label: "🛩 Remote Operator — I fly and review missions", tone: "neutral", role: "ro", next: "tools-more" },
+        { label: "🛠 FDE / CSM — I build and edit sites", tone: "neutral", role: "fde", next: "tools-more" }
       ]
     },
     "tools-more": {
       phase: 2,
-      title: "Add the other tools (optional)",
-      body: "<p>Control Panel's in — nice. Most people also grab these two. Install now, or skip and add more later from the main page.</p>" +
-        '<div style="display:flex;flex-direction:column;gap:8px;margin:6px 0 4px;">' +
-        '<a class="wiz-inline-install" target="_blank" rel="noopener" href="' + MS_URL + '">⬇ Install Map Styler</a>' +
-        '<a class="wiz-inline-install" target="_blank" rel="noopener" href="' + PS_URL + '">⬇ Install Performance Shield</a>' +
-        "</div>" +
-        '<p class="muted" style="font-size:0.9rem;">Want the rest? Open the <a href="guide.html" target="_blank" rel="noopener">tool guide</a> to see them all.</p>',
-      q: "Ready to check it's working?",
+      title: "Install your tools",
+      body: function () {
+        var rows = toolRows(curRole);
+        var html = "<p>Here is your list (" + ROLE_LABEL[curRole] + "). Click each one — a Tampermonkey tab opens — click <strong>Install</strong> there, then come back for the next.</p>" +
+          '<div style="display:flex;flex-direction:column;gap:8px;margin:6px 0 4px;">';
+        for (var i = 0; i < rows.length; i++) {
+          var link = rows[i].querySelector("a.btn-install");
+          var nameEl = rows[i].querySelector(".install-name");
+          if (!link || !nameEl || link.href === CP_URL) continue;
+          var name = nameEl.firstChild ? nameEl.firstChild.textContent.replace(/\s+$/, "") : nameEl.textContent;
+          html += '<a class="wiz-inline-install" target="_blank" rel="noopener" href="' + link.href + '">⬇ Install ' + name + "</a>";
+        }
+        html += "</div>" +
+          '<p class="muted" style="font-size:0.9rem;">Not sure what one does? Open the <a href="guide.html" target="_blank" rel="noopener">tool guide</a>.</p>';
+        return html;
+      },
+      q: "All installed? Ready to check it's working?",
       answers: [
         { label: "Yes, check it", tone: "yes", next: "tools-verify" }
       ]
@@ -900,13 +1051,14 @@
 
     var html = "";
     if (node.title) html += '<h3 class="wiz-title">' + node.title + "</h3>";
-    if (node.body) html += '<div class="wiz-body">' + node.body + "</div>";
+    var body = typeof node.body === "function" ? node.body() : node.body;
+    if (body) html += '<div class="wiz-body">' + body + "</div>";
     if (node.q) html += '<p class="wiz-q">' + node.q + "</p>";
     html += '<div class="wiz-answers">';
     var ans = node.answers || [];
     for (var i = 0; i < ans.length; i++) {
       var a = ans[i];
-      html += '<button class="wiz-ans ' + (a.tone || "neutral") + '" data-next="' + (a.next || "") + '" data-act="' + (a.act || "") + '">' + a.label + "</button>";
+      html += '<button class="wiz-ans ' + (a.tone || "neutral") + '" data-next="' + (a.next || "") + '" data-act="' + (a.act || "") + '" data-role="' + (a.role || "") + '">' + a.label + "</button>";
     }
     html += "</div>";
     contentEl.innerHTML = html;
@@ -917,6 +1069,8 @@
       btns[j].addEventListener("click", function () {
         var act = this.getAttribute("data-act");
         if (act === "close") { closeWizard(); return; }
+        var rl = this.getAttribute("data-role");
+        if (rl) applyRole(rl, true);
         var nx = this.getAttribute("data-next");
         if (nx) go(nx);
       });
