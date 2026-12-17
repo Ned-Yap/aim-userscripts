@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.515
+// @version      4.516
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.515';
+    const SCRIPT_VERSION = '4.516';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -644,7 +644,7 @@
         try { legacyElevCache = elevGmGet(CACHE_KEY_ELEVATIONS, {}) || {}; }
         catch (e) { legacyElevCache = {}; }
         const n = Object.keys(legacyElevCache).length;
-        if (n) console.log(`${TAG} legacy global DEM cache available as read-only fallback: ${n.toLocaleString()} points (migrating per-site on access; run __aimAIElevPurgeLegacy() once per-site is warm to reclaim ~${Math.round(JSON.stringify(legacyElevCache).length / 1024)} KB)`);
+        if (n) console.log(`${TAG} legacy global DEM cache available as read-only fallback: ${n.toLocaleString()} points (migrating per-site on access; run __aimAIElevPurgeLegacy() once per-site is warm to reclaim roughly ${Math.round(n * 0.04).toLocaleString()} KB)`);
         return legacyElevCache;
     }
     // Cache write strategy (v3.37):
@@ -8041,9 +8041,26 @@
             if (sid && !siteAltModeCache[sid]) siteAltMode(sid).catch(aglTipWarnOnce);
         } catch (e) { aglTipWarnOnce(e); }
     }
+    // v4.516 — read the ground-height caches while the page is idle, in the frame
+    // that owns the map, so the first hover over an entity no longer stalls
+    // (measured: one 160 ms call on a large site). No-op when the tip is off.
+    function warmElevCachesWhenIdle() {
+        setTimeout(() => {
+            const run = () => {
+                try {
+                    if (!aglHoverTipEnabled || !getCurrentSiteID() || !getLeafletMap()) return;
+                    loadElevationCache();
+                    loadLegacyElevCache();
+                } catch (e) { aglTipWarnOnce(e); }
+            };
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 10000 });
+            else run();
+        }, 6000);
+    }
     function watchAglHoverTips() {
         try {
             warmAglTipMode();
+            warmElevCachesWhenIdle();
             window.addEventListener('hashchange', warmAglTipMode);
             document.addEventListener('mousemove', (e) => {
                 try {

@@ -1,3 +1,8 @@
+## 2026-12-17 — ⚡ Site Setup Tools latest v4.516 (latest only) — first hover no longer stalls
+
+- The first time the cursor crossed an entity, the "ft AGL · ground at cursor" tip froze the map for about 160 ms on a large site while it read its ground-height caches. They are now read while the page is idle, and the script no longer re-encodes the old cache just to report its size (fixes #367).
+- Re-measured after the three fixes below: script time during page load fell from 2.6 s to 0.4 s on Site Setup and 3.4 s to 0.6 s on Mission Bank.
+
 ## 2026-12-17 — ⚡ Page-load and map-release slowdowns fixed (latest only) — Control Panel v1.59 · Map Editor v0.60 · Map Styler v34.183
 
 Found by measuring AIM live with the new perf probe (feature #366, fixes #367).
