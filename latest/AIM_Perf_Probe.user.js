@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Perf Probe
 // @namespace    http://tampermonkey.net/
-// @version      0.1
+// @version      0.2
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Perf_Probe.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Perf_Probe.user.js
 // @description  Dev tool. Measures which userscript (and which callback) is slowing the page, live, and hands the answer to whoever asks through window.__aimPerf. No UI, no hotkeys. Does nothing until armed (__aimPerf.arm()); armed, it times every timer / observer / listener callback and tags it with the script that registered it.
@@ -11,6 +11,8 @@
 // @match        https://percepto.app/static/dist/react-pages/*
 // @match        https://qa.percepto.app/static/dist/react-pages/*
 // @grant        GM_xmlhttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
 // @grant        unsafeWindow
 // @connect      raw.githubusercontent.com
 // @run-at       document-start
@@ -37,9 +39,13 @@
 //   __aimPerf.report({ sinceLoad: true })  same, for everything since the page loaded
 //   __aimPerf.source('AIM Map Styler', 'fnName')   fetch that function's code; read it with __aimPerf.out()
 //   __aimPerf.stop()                       end the window, remove the mutation counters
+//   __aimPerf.health()                     "did anything break?" - which scripts answered, which of our page elements and
+//                                          globals exist, errors since load, compared with the saved known-good state for
+//                                          this kind of page. Takes ~1.5 s; read the answer with __aimPerf.out()
+//   __aimPerf.healthSave()                 save the current state of this page as known-good (also ~1.5 s, then out())
 //   __aimPerf.help()
 // If the caller cannot see page globals, the same commands work through the DOM:
-//   document.documentElement.setAttribute('data-aim-perf-cmd', 'report');   // or arm / disarm / start / stop / sinceLoad
+//   document.documentElement.setAttribute('data-aim-perf-cmd', 'report');   // or arm / disarm / start / stop / sinceLoad / health / healthSave
 //   document.dispatchEvent(new Event('aim-perf'));
 //   document.getElementById('aim-perf-out').textContent                      // the answer
 
@@ -47,7 +53,7 @@
     'use strict';
 
     const TAG = '[AIM PERF]';
-    const SCRIPT_VERSION = '0.1';
+    const SCRIPT_VERSION = '0.2';
     const ARM_KEY = 'aim-perf-armed';
     const IS_TOP = window === window.top;
     const PAGE = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
@@ -232,7 +238,50 @@
         log('armed - callback timing on in ' + (IS_TOP ? 'top' : 'iframe'));
     }
 
+    // ------------------------------------------------------------------ errors (every frame, always on, passive)
+
+    const errorsSeen = [];        // uncaught errors + rejections; when armed, also console.error lines from our scripts
+    function ownerFromStack(stack) {
+        const lines = String(stack || '').split('\n');
+        for (const line of lines) {
+            const m = line.match(FRAME_RE);
+            if (m && !(SELF_URL && m[1] === SELF_URL)) return ownerOf(m[1]);
+        }
+        return '';
+    }
+    function noteError(kind, text, owner) {
+        errorsSeen.push({ t: Date.now(), kind, owner: owner || '(unknown)', text: String(text || '').slice(0, 260) });
+        if (errorsSeen.length > 120) errorsSeen.shift();
+    }
+    try {
+        PAGE.addEventListener('error', (ev) => {
+            const owner = ownerFromStack(ev && ev.error && ev.error.stack) || ownerOf((ev && ev.filename) || '');
+            noteError('uncaught error', ev && ev.message, owner);
+        });
+        PAGE.addEventListener('unhandledrejection', (ev) => {
+            const r = ev && ev.reason;
+            noteError('unhandled rejection', (r && (r.message || r)) || 'rejection', ownerFromStack(r && r.stack));
+        });
+    } catch (e) { warn('could not listen for page errors', e); }
+    if (armed) {
+        // console.error from our scripts (they log failures as "[AIM ...] ..."). Armed only, because
+        // wrapping the console makes DevTools show this probe as the source of every such line.
+        try {
+            const nativeError = PAGE.console.error;
+            PAGE.console.error = function(...a) {
+                try {
+                    const first = typeof a[0] === 'string' ? a[0] : '';
+                    if (first.startsWith('[AIM') && !first.startsWith(TAG)) {
+                        noteError('console.error', a.map((x) => (x && x.message) || String(x)).join(' '), ownerFromStack(new Error().stack));
+                    }
+                } catch (e) { void e; }
+                return nativeError.apply(this, a);
+            };
+        } catch (e) { warn('could not watch console.error', e); }
+    }
+
     const frameApi = {
+        errors() { return errorsSeen.slice(); },
         mark() { epoch++; },
         collect(sinceLoad) {
             const rows = [];
@@ -581,6 +630,11 @@
                         .map(([what, n]) => ({ what, n, perSecond: r1(n / secs) })) };
             }
         }
+        if (session && !o.sinceLoad) {
+            const byScript = {};
+            for (const x of res.byScript) if (x.owner.startsWith('US: ')) byScript[x.owner] = x.msPerSecond;
+            lastPerf = { mode: (res.mutations ? 'with mutation counts' : 'plain'), fps: res.frameRate.fps, byScript };
+        }
         return emit(res);
     }
 
@@ -631,6 +685,151 @@
         return lastOut;
     }
 
+    // ------------------------------------------------------------------ health check ("did anything break?")
+
+    const BASELINE_KEY = 'aim-perf-baselines';
+    const registrations = new Map();   // scriptId -> Map(version -> { name, hotkeys, toggles, frames:Set, lastSeen })
+    let healthChannel = null;
+    let lastPerf = null;               // compact numbers from the last measured report on this page
+    try {
+        healthChannel = new BroadcastChannel('AIM_CONTROL_CHANNEL');
+        healthChannel.addEventListener('message', (ev) => {
+            const m = ev.data || {};
+            if (m.type !== 'REGISTER' || !m.scriptId) return;
+            let byVer = registrations.get(m.scriptId);
+            if (!byVer) { byVer = new Map(); registrations.set(m.scriptId, byVer); }
+            const v = String(m.version || '?');
+            const rec = byVer.get(v) || { name: m.name || m.scriptId, hotkeys: 0, toggles: 0, frames: new Set(), lastSeen: 0 };
+            rec.hotkeys = Array.isArray(m.hotkeys) ? m.hotkeys.length : 0;
+            rec.toggles = Array.isArray(m.toggles) ? m.toggles.length : 0;
+            if (m.frame) rec.frames.add(String(m.frame).slice(0, 40));
+            rec.lastSeen = Date.now();
+            byVer.set(v, rec);
+        });
+    } catch (e) { warn('control channel unavailable - the health check cannot see script registrations', e); }
+
+    function pageKind() {
+        // Same kind of page on any site: numbers become "#", query strings go.
+        const route = (location.hash || '').replace(/\?.*$/, '').replace(/\d+/g, '#');
+        return location.hostname + ' ' + (route || location.pathname.replace(/\d+/g, '#'));
+    }
+
+    function snapshot(since) {
+        const scripts = {};
+        for (const [id, byVer] of registrations) {
+            const live = [...byVer.entries()].filter(([, r]) => r.lastSeen >= since);
+            if (!live.length) continue;
+            scripts[id] = {
+                name: live[0][1].name, versions: live.map(([v]) => v).sort(),
+                hotkeys: Math.max(...live.map(([, r]) => r.hotkeys)), toggles: Math.max(...live.map(([, r]) => r.toggles)),
+            };
+        }
+        const anchors = {};
+        const globals = new Set();
+        const errors = [];
+        for (const w of sameOriginWindows()) {
+            const where = w === PAGE ? 'top' : 'iframe';
+            try {
+                const ids = new Set(anchors[where] || []);
+                for (const el of w.document.querySelectorAll('[id^="aim"],[id^="AIM"]')) {
+                    if (el.id === 'aim-perf-out') continue;
+                    ids.add(el.id.replace(/\d+/g, '#'));
+                    if (ids.size >= 400) break;
+                }
+                anchors[where] = [...ids].sort();
+                for (const k of Object.getOwnPropertyNames(w)) {
+                    if (/^__aim/i.test(k) && !/^__aimPerf/.test(k)) globals.add(where + ':' + k);
+                }
+                if (w.__aimPerfFrame && w.__aimPerfFrame.errors) {
+                    for (const er of w.__aimPerfFrame.errors()) errors.push({ ...er, where });
+                }
+            } catch (e) { warn('health: could not read a frame', e); }
+        }
+        return { kind: pageKind(), at: new Date().toISOString(), scripts, anchors, globals: [...globals].sort(), errors, perf: lastPerf };
+    }
+
+    function loadBaselines() {
+        try { return JSON.parse(GM_getValue(BASELINE_KEY, '{}') || '{}') || {}; }
+        catch (e) { warn('could not read saved baselines', e); return {}; }
+    }
+
+    function compare(now, base) {
+        const out = { missingScripts: [], newScripts: [], versionChanges: [], lostHotkeys: [], missingElements: [], newElements: [], missingGlobals: [], slower: [] };
+        for (const id of Object.keys(base.scripts || {})) {
+            const b = base.scripts[id], n = now.scripts[id];
+            if (!n) { out.missingScripts.push(`${b.name} (${id}) v${b.versions.join('/')}`); continue; }
+            if (n.versions.join('/') !== b.versions.join('/')) out.versionChanges.push(`${b.name}: ${b.versions.join('/')} -> ${n.versions.join('/')}`);
+            if (n.hotkeys < b.hotkeys) out.lostHotkeys.push(`${b.name}: ${b.hotkeys} -> ${n.hotkeys} hotkeys`);
+        }
+        for (const id of Object.keys(now.scripts)) if (!(base.scripts || {})[id]) out.newScripts.push(`${now.scripts[id].name} (${id})`);
+        for (const where of Object.keys(base.anchors || {})) {
+            const have = new Set(now.anchors[where] || []);
+            for (const a of base.anchors[where]) if (!have.has(a)) out.missingElements.push(where + ' #' + a);
+        }
+        for (const where of Object.keys(now.anchors)) {
+            const had = new Set((base.anchors || {})[where] || []);
+            for (const a of now.anchors[where]) if (!had.has(a)) out.newElements.push(where + ' #' + a);
+        }
+        const haveG = new Set(now.globals);
+        for (const g of base.globals || []) if (!haveG.has(g)) out.missingGlobals.push(g);
+        if (now.perf && base.perf && now.perf.mode === base.perf.mode) {
+            for (const owner of Object.keys(now.perf.byScript)) {
+                const a = now.perf.byScript[owner], b = base.perf.byScript[owner] || 0;
+                if (a > 5 && a > b * 2) out.slower.push(`${owner}: ${b} -> ${a} ms per second (${now.perf.mode})`);
+            }
+        }
+        out.newElements = out.newElements.slice(0, 25);
+        return out;
+    }
+
+    function health(save) {
+        const since = Date.now();
+        emit({ pending: true, note: 'Asking every script to answer. Read __aimPerf.out() in about 2 seconds.' });
+        try { if (healthChannel) healthChannel.postMessage({ type: 'REQUEST_REGISTRATIONS' }); }
+        catch (e) { warn('could not ask scripts to register', e); }
+        setTimeout(() => {
+            try {
+                const now = snapshot(since);
+                const all = loadBaselines();
+                const dup = Object.values(now.scripts).filter((x) => x.versions.length > 1)
+                    .map((x) => `${x.name}: versions ${x.versions.join(' and ')} both answered (another open tab not reloaded, or a duplicate install)`);
+                if (save) {
+                    all[now.kind] = { ...now, errors: [] };
+                    GM_setValue(BASELINE_KEY, JSON.stringify(all));
+                    emit({ ok: true, saved: now.kind, scripts: Object.keys(now.scripts).length,
+                        elements: Object.values(now.anchors).reduce((n, a) => n + a.length, 0), globals: now.globals.length,
+                        perfSaved: !!now.perf, duplicateVersions: dup, errorsSinceLoad: now.errors.slice(-15),
+                        note: 'Saved as the known-good state for this kind of page.' });
+                    return;
+                }
+                const base = all[now.kind];
+                const res = {
+                    probe: SCRIPT_VERSION, page: now.kind, armed,
+                    scriptsAnswering: Object.values(now.scripts).map((x) => `${x.name} v${x.versions.join('/')}`).sort(),
+                    duplicateVersions: dup,
+                    errorsSinceLoad: now.errors.slice(-25).map((er) => `[${er.where}] ${er.kind} - ${er.owner}: ${er.text}`),
+                    errorNote: armed ? 'Includes console.error lines from our scripts.' : 'Not armed: only uncaught errors are caught, not console.error lines.',
+                };
+                if (!base) {
+                    res.verdict = 'NO BASELINE';
+                    res.note = 'Nothing saved for this kind of page yet. When this page is known to be working, run __aimPerf.healthSave().';
+                } else {
+                    const d = compare(now, base);
+                    const bad = d.missingScripts.length + d.lostHotkeys.length + d.missingElements.length + d.missingGlobals.length + d.slower.length + dup.length + now.errors.filter((er) => String(er.owner).startsWith('US: ')).length;
+                    res.verdict = bad ? 'CHECK' : 'PASS';
+                    res.baselineSavedAt = base.at;
+                    res.comparedWithBaseline = d;
+                    res.explain = 'Only errors traced to a userscript (owner "US: ...") count against the verdict; the page\'s own errors are listed for information. missingScripts / lostHotkeys / missingElements / missingGlobals = present in the saved state, absent now. An element can be missing only because a panel was open when the baseline was saved; judge by name. versionChanges and new* are information, not failures. slower needs a measured report() run before health() on both occasions.';
+                }
+                emit(res);
+            } catch (e) {
+                warn('health check failed', e);
+                emit({ ok: false, error: String(e) });
+            }
+        }, 1500);
+        return lastOut;
+    }
+
     function setArmed(on) {
         try {
             if (on) localStorage.setItem(ARM_KEY, '1'); else localStorage.removeItem(ARM_KEY);
@@ -647,8 +846,8 @@
         return emit({
             probe: SCRIPT_VERSION,
             armed,
-            commands: ['arm()', 'disarm()', 'start({mutations:true})', 'report()', 'report({sinceLoad:true})', 'source(scriptName, functionName)', 'out()', 'stop()'],
-            domBridge: "setAttribute('data-aim-perf-cmd', 'arm'|'disarm'|'start'|'report'|'sinceLoad'|'stop') on <html>, dispatch Event('aim-perf') on document, read #aim-perf-out",
+            commands: ['arm()', 'disarm()', 'start({mutations:true})', 'report()', 'report({sinceLoad:true})', 'source(scriptName, functionName)', 'health()', 'healthSave()', 'out()', 'stop()'],
+            domBridge: "setAttribute('data-aim-perf-cmd', 'arm'|'disarm'|'start'|'report'|'sinceLoad'|'stop'|'health'|'healthSave') on <html>, dispatch Event('aim-perf') on document, read #aim-perf-out",
         });
     }
 
@@ -682,6 +881,8 @@
             else if (cmd === 'stop') stop();
             else if (cmd === 'arm') setArmed(true);
             else if (cmd === 'disarm') setArmed(false);
+            else if (cmd === 'health') health(false);
+            else if (cmd === 'healthSave') health(true);
             else if (cmd === 'sinceLoad') report({ sinceLoad: true });
             else if (cmd.startsWith('source ')) { const p = cmd.slice(7).split('::'); source(p[0], p[1]); }
             else report();
@@ -691,7 +892,7 @@
         }
     });
 
-    const api = { start, stop, report, source, help, arm: () => setArmed(true), disarm: () => setArmed(false), out: () => lastOut };
+    const api = { start, stop, report, source, help, health: () => health(false), healthSave: () => health(true), arm: () => setArmed(true), disarm: () => setArmed(false), out: () => lastOut };
     try {
         PAGE.__aimPerf = api;
     } catch (e) {
