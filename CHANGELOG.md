@@ -1,3 +1,15 @@
+## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.40 (latest only) — 🏠 Landowners
+
+- **New section: 🏠 Landowners** (feature #365). It shows whose land each site is over and next to, and how much of it the same few owners hold.
+  - For every picked site it reads the FFZs, flight paths and assets, then the county parcel records around them (the same Texas source as Map Styler's 🏠 owner lookup).
+  - **Under us** = land inside an FFZ or asset, or on a flight path. **Near** = within 500 ft of any of them (editable).
+  - **Owners** table: acres under us, share of all the land under us, acres nearby, flight-path miles over their land, assets on it, how many sites.
+  - Headline: "top 1 / 5 / 10 / 20 owners hold N % of the land under us".
+  - **Sites** table: how many owners are under each site and who the largest is. **Site × owner** table: every pair.
+  - 📋 Copy → Sheets (three tables) and ⬇ CSV. Read-only.
+- Limits to know: Texas only. The parcel service is slow, so allow up to a minute per site. Owner names are the county's spelling, so one person can appear under two spellings.
+- Tampermonkey will ask to allow one new host: `feature.geographic.texas.gov`.
+
 ## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.39 (latest only) — 🌾 Crops: clearer "Nearest field"
 
 - The "Nearest ft" column is now **Nearest field**. It says **on site** instead of 0 when a crop field touches or lies under an FFZ, flight path or asset. A number means the site is clear of crops by that many feet.

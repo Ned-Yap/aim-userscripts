@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.39
+// @version      1.40
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
-// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.39 (#363): 🌾 Crops — the 'Nearest ft' column is now 'Nearest field' and says 'on site' instead of 0 when a crop field touches or lies under the site. v1.38 (#364): ✈ Aircraft history reads a SAMPLE — the longest flights of up to 6 different days per site per month (editable, 0 = every flight), spread over every month first, so a year of a whole fleet is hours of reading instead of days; tables show flights read / flown. v1.37 (#364): ✈ Aircraft history inside 🌾 Crops — a year of our own flight records per site: aircraft heard at / below 500 ft over the crop radius (ADS-B + radar-only tracks from each flight's DAA archive), by month and per 100 flight hours, the aircraft themselves (registration lookup, ag aircraft flagged), every low pass with a Mission Logs link, miles + minutes our drones flew over crops, airstrips within 5 mi; optional drone DAA decisions. v1.36 (#363): 🌾 Crops — how much of each site is in and next to crop fields (USDA Cropland Data Layer): % crops on site, % within 0.5 mi of any FFZ / flight path / asset (editable), nearest field, flight-path miles over crops, crop mix; dusted crops by default, all crops optional, any crop can be switched off; crops layer on the landing map; Sheets / CSV. v1.35 (#362): 📶 LTE Validation — the FCC coverage model checked against the LTE signal our drones logged on flown sites. v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
+// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.40 (#365): 🏠 Landowners — whose land each site is over and within 500 ft of (editable), from the Texas county parcel records: per owner the acres under us, share of all land under us, acres nearby, flight-path miles over their land, assets on it, sites; 'top 5 owners hold N %' headline; owners / sites / site × owner tables, Sheets / CSV. v1.39 (#363): 🌾 Crops — the 'Nearest ft' column is now 'Nearest field' and says 'on site' instead of 0 when a crop field touches or lies under the site. v1.38 (#364): ✈ Aircraft history reads a SAMPLE — the longest flights of up to 6 different days per site per month (editable, 0 = every flight), spread over every month first, so a year of a whole fleet is hours of reading instead of days; tables show flights read / flown. v1.37 (#364): ✈ Aircraft history inside 🌾 Crops — a year of our own flight records per site: aircraft heard at / below 500 ft over the crop radius (ADS-B + radar-only tracks from each flight's DAA archive), by month and per 100 flight hours, the aircraft themselves (registration lookup, ag aircraft flagged), every low pass with a Mission Logs link, miles + minutes our drones flew over crops, airstrips within 5 mi; optional drone DAA decisions. v1.36 (#363): 🌾 Crops — how much of each site is in and next to crop fields (USDA Cropland Data Layer): % crops on site, % within 0.5 mi of any FFZ / flight path / asset (editable), nearest field, flight-path miles over crops, crop mix; dusted crops by default, all crops optional, any crop can be switched off; crops layer on the landing map; Sheets / CSV. v1.35 (#362): 📶 LTE Validation — the FCC coverage model checked against the LTE signal our drones logged on flown sites. v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -21,6 +21,7 @@
 // @connect      pdi.scinet.usda.gov
 // @connect      services6.arcgis.com
 // @connect      hexdb.io
+// @connect      feature.geographic.texas.gov
 // @require      https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/vendor/lerc-2.0.0.js
 // @require      https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/vendor/polygon-clipping-0.15.7.umd.js
 // @run-at       document-end
@@ -60,6 +61,9 @@
 //     Dusted crops by default, any crop on / off; crops layer on the map.
 //     ✈ Aircraft history (#364): low aircraft over those crops from each
 //     flight's DAA archive, by month — plus our own miles flown over crops.
+//   🏠 Landowners (#365): whose land each site is over and within 500 ft of
+//     (Texas county parcel records) — acres, flight-path miles and assets
+//     per owner, and how much of it the same few owners hold.
 //   ⛰ Base & Safe Zone Altitude (#351): saved altitude of every base
 //     station / safe zone vs the ground elevation under it, all sites —
 //     yellow over 5 ft, red over 10 ft; Sheets / CSV / HTML report.
@@ -191,7 +195,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.39';
+    const SCRIPT_VERSION = '1.40';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -290,6 +294,8 @@
             hc: { picked: true, prodOnly: true, custom: false, start: '', end: '', unit: 'auto', minMin: 2, minRuns: 5, exclude: 'mapping, demo' },
             // v1.14 (#351): ⛰ Base & Safe Zone Altitude — scope, yellow / red limits (ft, saved altitude vs ground), row filter
             ba: { picked: true, prodOnly: true, warnFt: 5, redFt: 10, show: 'all' },
+            // v1.40 (#365): 🏠 Landowners — scope, how close counts as 'next to us' (ft)
+            lo: { picked: true, prodOnly: true, nearFt: 500 },
             // v1.36 (#363): 🌾 Crops — scope, radius around the site (mi), on-site distance (ft), dusted / all crops, crops switched off, yellow / red limits (%), row filter, map layer
             cr: { picked: true, prodOnly: true, radiusMi: 0.5, onFt: 100, mode: 'dusted', off: {}, warnPct: 10, redPct: 25, show: 'all', map: false, mapOpacity: 0.7,
                 // v1.37 (#364): ✈ Aircraft history — days back, flights per run, low height (ft above site ground), airstrip distance (mi), read the drone's DAA decisions (app log)
@@ -373,6 +379,10 @@
                 if (typeof s.gf.bufFt === 'number' && s.gf.bufFt >= 1 && s.gf.bufFt <= 5000) d.gf.bufFt = s.gf.bufFt;
                 if (['outline', 'zones'].includes(s.gf.mode)) d.gf.mode = s.gf.mode;
                 if (['geojson', 'kml'].includes(s.gf.fmt)) d.gf.fmt = s.gf.fmt;
+            }
+            if (s.lo && typeof s.lo === 'object') {
+                ['picked', 'prodOnly'].forEach(k => { if (typeof s.lo[k] === 'boolean') d.lo[k] = s.lo[k]; });
+                if (typeof s.lo.nearFt === 'number' && s.lo.nearFt >= 0 && s.lo.nearFt <= 5280) d.lo.nearFt = s.lo.nearFt;
             }
             if (s.cr && typeof s.cr === 'object') {
                 ['picked', 'prodOnly', 'map'].forEach(k => { if (typeof s.cr[k] === 'boolean') d.cr[k] = s.cr[k]; });
@@ -4691,7 +4701,7 @@
     let buttonEl = null;
     let panelEl = null;
     // v0.31: every section starts COLLAPSED (user request) — open what you need.
-    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, cr: false, gf: false, tp: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, kc: false, lv: false, xref: false, mx: false, metrics: false, surveys: false };
+    let openSections = { issues: false, data: false, fc: false, pilots: false, sweep: false, sop: false, ba: false, cr: false, lo: false, gf: false, tp: false, sk: false, nv: false, fi: false, hc: false, pd: false, pc: false, es: false, map: false, cov: false, kml: false, kc: false, lv: false, xref: false, mx: false, metrics: false, surveys: false };
     // v0.25 (#257): 🚩 Fleet Issues front door. AIM Issues owns the engine +
     // panel (one copy of the merge/Slack/role rules); we ask it for a summary
     // and open it over tab-local DOM events on `document` (NOT the
@@ -11023,6 +11033,407 @@
             if (v.passes.length > 300) tb.push(`<tr><td colspan="7" style="${td}color:#888">${v.passes.length - 300} more — in Copy → Sheets / CSV</td></tr>`);
         }
         h.push(tb.length > 1 ? `<div style="max-height:340px;overflow:auto"><table style="border-collapse:collapse;width:100%;font-size:11px">${tb.join('')}</table></div>` : `<div style="padding:8px 10px;color:#888">${chRes.listing ? 'listing flights…' : (chTab === 'months' || chTab === 'sites' ? 'no flight read yet' : 'none ✓')}</div>`);
+        return h.join('');
+    }
+
+    // ==================================================================
+    // 🏠 LANDOWNERS (v1.40, #365) — whose land are we over? For every site
+    // in scope: read the LIVE /map_objects/ (FFZs, flight paths, assets) and
+    // every county-appraisal parcel that touches the site + nearFt (500),
+    // from the same Texas statewide parcel service as Map Styler's 🏠 owner
+    // lookup (TxGIO StratMap). The `query` op is token-locked, so parcels
+    // come from `identify` with an ENVELOPE, in ~4 km tiles (a tile that
+    // hits the 2,000-record cap is split in four).
+    //   Grid (10 m pixels): a canvas marks "under us" (inside an FFZ / asset,
+    //   or on a flight path) and "within nearFt"; each parcel is scan-line
+    //   filled into an id grid (no anti-aliasing — a blended edge pixel must
+    //   never become another parcel's id). Counts per parcel → per owner.
+    //   Per owner: acres under us, acres within nearFt (under included),
+    //   flight-path miles over their land, assets on it, parcels, sites.
+    // Owner names are the appraisal district's spelling — the same person
+    // can appear under two spellings; names are only upper-cased and trimmed.
+    // Texas only. Read-only. Session memory only (owner names are not stored).
+    // ==================================================================
+    const LO_URL = 'https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer/identify';
+    const LO_CELL_M = 10, LO_MAX_PX = 2048;
+    const LO_TILE_DEG = 0.04;            // ≈ 4 km — a 4 km suburban box returned 707 parcels in the 2026-12-17 probe
+    const LO_CAP = 2000;                 // service maxRecordCount
+    const LO_SPLIT_DEPTH = 3;
+    const LO_TILE_CONCURRENCY = 2;
+    const LO_TIMEOUT_MS = 150000;        // the service is slow (55 s for the probe box)
+    const LO_NO_PARCEL = '(no parcel record — road / gap)';
+    const LO_NO_OWNER = '(no owner on the record)';
+    let loRes = null;      // { at, running, seq, scope, nearFt, sites: { sid: { name, client, status, err, empty, owners:{}, tot:{}, parcels, tiles, capped } }, order, done, total, aborted, phase }
+    let loSeq = 0;
+    let loTab = 'owners';
+
+    function loScopeIds() {
+        const all = rawSites ? Object.keys(rawSites) : [];
+        let ids = (ftCfg.lo.picked && fdSelected.size) ? all.filter(id => fdSelected.has(String(id))) : all.slice();
+        if (ftCfg.lo.prodOnly) ids = ids.filter(id => { const st = siteStatus(id); return !st || st === 'Production'; });
+        return ids;
+    }
+    function loOwnerKey(a) {
+        const raw = String((a && a.OWNER_NAME) || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        return (!raw || raw === 'NULL') ? LO_NO_OWNER : raw.replace(/[ ,.;]+$/, '');
+    }
+    function loFetchTile(w, s, e, n) {
+        const params = new URLSearchParams({ f: 'json', geometry: `${w},${s},${e},${n}`, geometryType: 'esriGeometryEnvelope', sr: '4326', layers: 'all:0', tolerance: '0',
+            mapExtent: `${w},${s},${e},${n}`, imageDisplay: '800,800,96', returnGeometry: 'true', geometryPrecision: '6' });
+        const url = `${LO_URL}?${params.toString()}`;
+        const once = () => new Promise((resolve, reject) => {
+            if (typeof GM_xmlhttpRequest !== 'function') { reject(new Error('GM_xmlhttpRequest not available — check @grant')); return; }
+            try {
+                GM_xmlhttpRequest({ method: 'GET', url, timeout: LO_TIMEOUT_MS,
+                    onload: (r) => {
+                        if (r.status < 200 || r.status >= 300) { reject(new Error(`parcel service HTTP ${r.status}`)); return; }
+                        let j;
+                        try { j = JSON.parse(r.responseText); } catch (err) { reject(new Error('parcel service answer is not JSON')); return; }
+                        if (j && j.error) { reject(new Error(`parcel service: ${j.error.message || 'error'}`)); return; }
+                        if (!j || !Array.isArray(j.results)) { reject(new Error('parcel service: no results list')); return; }
+                        resolve(j.results);
+                    },
+                    onerror: () => reject(new Error('parcel service network error (is feature.geographic.texas.gov allowed for this script?)')),
+                    ontimeout: () => reject(new Error(`parcel service timed out (${LO_TIMEOUT_MS / 1000} s)`)) });
+            } catch (err) { reject(err); }
+        });
+        return once().catch(async (err) => {
+            console.warn(`${TAG} landowners: tile failed (${err.message}) — one retry in 4 s`);
+            await new Promise(r => setTimeout(r, 4000));
+            return once();
+        });
+    }
+    // Every parcel touching the boxes, de-duplicated by objectid. A box at the record cap is split in four.
+    async function loFetchParcels(boxes, dead, onTile) {
+        const byId = new Map(); let capped = 0, tiles = 0;
+        const queue = boxes.map(b => ({ b, depth: 0 }));
+        const worker = async () => {
+            while (queue.length) {
+                if (dead()) return;
+                const { b, depth } = queue.shift();
+                const got = await loFetchTile(b[0], b[1], b[2], b[3]);
+                tiles++;
+                if (got.length >= LO_CAP && depth < LO_SPLIT_DEPTH) {
+                    const mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2;
+                    [[b[0], b[1], mx, my], [mx, b[1], b[2], my], [b[0], my, mx, b[3]], [mx, my, b[2], b[3]]].forEach(q => queue.push({ b: q, depth: depth + 1 }));
+                } else {
+                    if (got.length >= LO_CAP) capped++;
+                    got.forEach(r => {
+                        const a = r.attributes || {}, g = r.geometry;
+                        const id = String(a.objectid != null ? a.objectid : (a.OBJECTID != null ? a.OBJECTID : `${a.PROP_ID}|${a.GEO_ID}|${a.FIPS}`));
+                        if (!g || !Array.isArray(g.rings) || !g.rings.length || byId.has(id)) return;
+                        byId.set(id, { owner: loOwnerKey(a), county: String(a.COUNTY || '').trim(), mail: [a.MAIL_CITY, a.MAIL_STAT].filter(x => x && x !== 'Null').join(', '), rings: g.rings });
+                    });
+                }
+                if (onTile) onTile(tiles, queue.length);
+            }
+        };
+        // workers may finish while a split is still being fetched by another — loop until the queue stays empty
+        for (;;) {
+            await Promise.all(Array.from({ length: LO_TILE_CONCURRENCY }, worker));
+            if (!queue.length || dead()) break;
+        }
+        return { parcels: Array.from(byId.values()), capped, tiles };
+    }
+    // Scan-line fill of one parcel (even-odd over all its rings) into the id grid. Pure.
+    function loFillParcel(ids, w, h, rings, id) {
+        let y0 = Infinity, y1 = -Infinity;
+        rings.forEach(r => r.forEach(p => { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }));
+        const rowA = Math.max(0, Math.ceil(y0 - 0.5)), rowB = Math.min(h - 1, Math.floor(y1 - 0.5));
+        const xs = [];
+        for (let row = rowA; row <= rowB; row++) {
+            const yc = row + 0.5;
+            xs.length = 0;
+            for (const r of rings) {
+                for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+                    const ay = r[j][1], by = r[i][1];
+                    if ((ay > yc) !== (by > yc)) xs.push(r[j][0] + (yc - ay) * (r[i][0] - r[j][0]) / (by - ay));
+                }
+            }
+            if (xs.length < 2) continue;
+            xs.sort((a, b) => a - b);
+            for (let k = 0; k + 1 < xs.length; k += 2) {
+                const cA = Math.max(0, Math.ceil(xs[k] - 0.5)), cB = Math.min(w - 1, Math.ceil(xs[k + 1] - 0.5) - 1);
+                for (let c = cA; c <= cB; c++) ids[row * w + c] = id;
+            }
+        }
+    }
+    // One site: geometry → under / near mask → parcels → per-owner numbers. Returns null when stopped.
+    async function loAnalyzeSite(ents, nearM, dead, onTile) {
+        const polys = [], lines = [], assets = [];
+        let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+        ents.forEach(e => {
+            let g = null;
+            try { g = nbEntityToGeom(e); } catch (err) { console.warn(`${TAG} landowners: geometry failed for entity ${e && e.id}:`, err); }
+            if (!g) return;
+            g.parts.forEach(part => {
+                const pts = part.filter(pt => isFinite(pt[0]) && isFinite(pt[1]));
+                if (pts.length < 2) return;
+                (g.closed ? polys : lines).push(pts);
+                if (g.cls === 'asset') assets.push([pts.reduce((t, q) => t + q[0], 0) / pts.length, pts.reduce((t, q) => t + q[1], 0) / pts.length]);
+                pts.forEach(pt => { if (pt[0] < minLat) minLat = pt[0]; if (pt[0] > maxLat) maxLat = pt[0]; if (pt[1] < minLng) minLng = pt[1]; if (pt[1] > maxLng) maxLng = pt[1]; });
+            });
+        });
+        if (!polys.length && !lines.length) return { empty: true };
+        const cosLat = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180);
+        let pxM = LO_CELL_M / cosLat;
+        const padM = nearM / cosLat;
+        const X1 = tpMercX(minLng) - padM - 2 * pxM, Y1 = tpMercY(minLat) - padM - 2 * pxM;
+        const X2 = tpMercX(maxLng) + padM + 2 * pxM, Y2 = tpMercY(maxLat) + padM + 2 * pxM;
+        let w = Math.ceil((X2 - X1) / pxM), h = Math.ceil((Y2 - Y1) / pxM);
+        if (Math.max(w, h) > LO_MAX_PX) { pxM *= Math.max(w, h) / LO_MAX_PX; w = Math.ceil((X2 - X1) / pxM); h = Math.ceil((Y2 - Y1) / pxM); }
+        w = Math.max(8, w); h = Math.max(8, h);
+        const cellM = pxM * cosLat;
+        const toX = (lng) => (tpMercX(lng) - X1) / pxM, toY = (lat) => (Y1 + h * pxM - tpMercY(lat)) / pxM;
+        // ---- under / near mask: background 255, near 100, under 0 (thresholds absorb the anti-aliased edges) ----
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d', { willReadFrequently: true });
+        if (!ctx) throw new Error('could not create the drawing surface');
+        const pPoly = new Path2D(), pLine = new Path2D();
+        polys.forEach(ring => { ring.forEach((pt, i) => { if (i) pPoly.lineTo(toX(pt[1]), toY(pt[0])); else pPoly.moveTo(toX(pt[1]), toY(pt[0])); }); pPoly.closePath(); });
+        lines.forEach(part => { part.forEach((pt, i) => { if (i) pLine.lineTo(toX(pt[1]), toY(pt[0])); else pLine.moveTo(toX(pt[1]), toY(pt[0])); }); });
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.fillStyle = 'rgb(255,0,0)'; ctx.fillRect(0, 0, w, h);
+        [[100, 2 * nearM / cellM], [0, 1]].forEach(([val, lw]) => {
+            const col = `rgb(${val},0,0)`;
+            ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, lw);
+            ctx.fill(pPoly); ctx.stroke(pPoly); ctx.stroke(pLine);
+        });
+        const img = ctx.getImageData(0, 0, w, h).data;
+        cv.width = 0; cv.height = 0;
+        const zone = new Uint8Array(w * h);                  // 0 outside · 1 within nearFt · 2 under us
+        const tilesHit = new Set();
+        const yTop = Y1 + h * pxM;
+        for (let i = 0, n = w * h; i < n; i++) {
+            const b = img[i * 4];
+            if (b >= 178) continue;
+            zone[i] = b < 50 ? 2 : 1;
+            if ((i % w) % 8 === 0 || zone[i] === 2) {         // every pixel would be wasteful — a tile is 400 px wide
+                const lng = crInvMercLng(X1 + ((i % w) + 0.5) * pxM), lat = crInvMercLat(yTop - (Math.floor(i / w) + 0.5) * pxM);
+                tilesHit.add(`${Math.floor(lng / LO_TILE_DEG)}|${Math.floor(lat / LO_TILE_DEG)}`);
+            }
+        }
+        const boxes = Array.from(tilesHit).map(k => { const [tx, ty] = k.split('|').map(Number); return [tx * LO_TILE_DEG, ty * LO_TILE_DEG, (tx + 1) * LO_TILE_DEG, (ty + 1) * LO_TILE_DEG]; });
+        const got = await loFetchParcels(boxes, dead, onTile);
+        if (dead()) return null;
+        // ---- parcels → id grid ----
+        const ids = new Int32Array(w * h);                   // 0 = no parcel
+        got.parcels.forEach((p, k) => {
+            const rings = p.rings.map(r => r.map(pt => [toX(pt[0]), toY(pt[1])]));
+            loFillParcel(ids, w, h, rings, k + 1);
+        });
+        const cellAc = cellM * cellM * CR_AC_PER_M2;
+        const owners = {};
+        const own = (name) => owners[name] || (owners[name] = { owner: name, parcels: new Set(), underAc: 0, nearAc: 0, fpMi: 0, assets: 0, county: '', mail: '' });
+        const tot = { underAc: 0, nearAc: 0, fpMi: 0, assets: assets.length };
+        for (let i = 0, n = w * h; i < n; i++) {
+            const z = zone[i];
+            if (!z) continue;
+            const pid = ids[i], p = pid ? got.parcels[pid - 1] : null;
+            const o = own(p ? p.owner : LO_NO_PARCEL);
+            if (p) { o.parcels.add(pid); if (!o.county) o.county = p.county; if (!o.mail) o.mail = p.mail; }
+            o.nearAc += cellAc; tot.nearAc += cellAc;
+            if (z === 2) { o.underAc += cellAc; tot.underAc += cellAc; }
+        }
+        const at = (x, y) => { const c = Math.floor(x), r = Math.floor(y); if (c < 0 || r < 0 || c >= w || r >= h) return LO_NO_PARCEL; const pid = ids[r * w + c]; return pid ? got.parcels[pid - 1].owner : LO_NO_PARCEL; };
+        lines.forEach(part => {
+            for (let s = 1; s < part.length; s++) {
+                const ax = toX(part[s - 1][1]), ay = toY(part[s - 1][0]), bx = toX(part[s][1]), by = toY(part[s][0]);
+                const lenPx = Math.hypot(bx - ax, by - ay);
+                if (!(lenPx > 0)) continue;
+                const lenMi = lenPx * cellM / 1609.344, n = Math.max(1, Math.ceil(lenPx * 2));
+                tot.fpMi += lenMi;
+                for (let q = 0; q < n; q++) { const t = (q + 0.5) / n; own(at(ax + (bx - ax) * t, ay + (by - ay) * t)).fpMi += lenMi / n; }
+            }
+        });
+        assets.forEach(c => { own(at(toX(c[1]), toY(c[0]))).assets++; });
+        Object.keys(owners).forEach(k => { owners[k].parcels = owners[k].parcels.size; });
+        return { empty: false, owners, tot, parcels: got.parcels.length, tiles: got.tiles, capped: got.capped, cellM };
+    }
+    async function loRun() {
+        if (loRes && loRes.running) return;
+        try { await fetchRawSites(false); } catch (e) { console.warn(`${TAG} landowners: /sites/ failed:`, e); setStatus(`Landowners: /sites/ failed — ${e.message}`); return; }
+        const ids = loScopeIds();
+        if (!ids.length) { setStatus('Landowners: no sites in scope (pick sites in 📦 Fleet Data or untick "picked only")'); return; }
+        const seq = ++loSeq; const t0 = Date.now();
+        loRes = { at: t0, running: true, seq, scope: (ftCfg.lo.picked && fdSelected.size) ? `picked (${ids.length})` : `all (${ids.length})`, nearFt: ftCfg.lo.nearFt, sites: {}, order: ids.slice(), done: 0, total: ids.length, aborted: false, phase: '' };
+        const res = loRes;
+        const dead = () => loSeq !== seq || res.aborted;
+        renderPanel();
+        console.log(`${TAG} landowners ${seq}: start — ${ids.length} site(s), near ${res.nearFt} ft`);
+        // one site at a time — the parcel service is slow and each site already asks for two tiles at once
+        for (const sid of ids) {
+            if (dead()) break;
+            const rec = { name: siteName(sid), client: clientOf(siteName(sid)), status: siteStatus(sid), err: null, empty: false, owners: {}, tot: null };
+            try {
+                const live = await fdFetchSetup(sid, false);
+                if (dead()) break;
+                const out = await loAnalyzeSite(Array.isArray(live.entities) ? live.entities : [], res.nearFt / FT_PER_M, dead, (tiles, left) => { res.phase = `${rec.name}: ${tiles} parcel tile(s) read, ${left} waiting`; setStatus(`Landowners ${res.done + 1}/${res.total} — ${res.phase}`); });
+                if (!out) break;
+                if (out.empty) rec.empty = true; else Object.assign(rec, out);
+            } catch (e) {
+                if (dead()) break;
+                rec.err = e && e.message ? e.message : String(e);
+                console.warn(`${TAG} landowners: site ${sid} failed:`, e);
+            }
+            res.sites[sid] = rec; res.done++;
+            fdRenderKeepScroll();
+        }
+        if (loSeq !== seq) return;
+        res.running = false; res.phase = '';
+        const v = loView();
+        setStatus(`Landowners done in ${Math.round((Date.now() - t0) / 1000)} s — ${v.owners.length} owner(s) under ${v.tot.sites} site(s)${v.failed.length ? ` · ${v.failed.length} site(s) failed` : ''}${res.aborted ? ' · STOPPED EARLY' : ''}`);
+        console.log(`${TAG} landowners ${seq}: done in ${Math.round((Date.now() - t0) / 1000)} s — ${v.tot.sites} site(s), ${v.owners.length} owner(s), ${v.failed.length} failed`);
+        renderPanel();
+    }
+    const loIsReal = (name) => name !== LO_NO_PARCEL && name !== LO_NO_OWNER;
+    function loView() {
+        const tot = { sites: 0, underAc: 0, nearAc: 0, fpMi: 0, assets: 0, parcels: 0, capped: 0 };
+        const failed = [], empty = [], noData = [], by = {}, siteRows = [], pairs = [];
+        if (!loRes) return { tot, owners: [], siteRows, pairs, failed, empty, noData, top: [] };
+        loRes.order.forEach(sid => {
+            const s = loRes.sites[sid];
+            if (!s) return;
+            if (s.err) { failed.push({ sid, name: s.name, err: s.err }); return; }
+            if (s.empty) { empty.push({ sid, name: s.name }); return; }
+            if (!s.parcels) { noData.push({ sid, name: s.name }); return; }
+            tot.sites++; tot.underAc += s.tot.underAc; tot.nearAc += s.tot.nearAc; tot.fpMi += s.tot.fpMi; tot.assets += s.tot.assets; tot.parcels += s.parcels; tot.capped += s.capped || 0;
+            const list = Object.keys(s.owners).map(k => s.owners[k]).sort((a, b) => (b.underAc - a.underAc) || (b.nearAc - a.nearAc));
+            const real = list.filter(o => loIsReal(o.owner));
+            const topO = real.find(o => o.underAc > 0) || real[0] || null;
+            siteRows.push({ sid, name: s.name, client: s.client, owners: real.filter(o => o.underAc > 0 || o.fpMi > 0 || o.assets > 0).length, ownersNear: real.length, top: topO, underAc: s.tot.underAc, nearAc: s.tot.nearAc, fpMi: s.tot.fpMi, parcels: s.parcels, capped: s.capped || 0 });
+            list.forEach(o => {
+                pairs.push({ sid, site: s.name, client: s.client, o, siteUnder: s.tot.underAc });
+                const g = by[o.owner] || (by[o.owner] = { owner: o.owner, sites: new Set(), parcels: 0, underAc: 0, nearAc: 0, fpMi: 0, assets: 0, county: new Set(), mail: o.mail });
+                g.sites.add(s.name); g.parcels += o.parcels; g.underAc += o.underAc; g.nearAc += o.nearAc; g.fpMi += o.fpMi; g.assets += o.assets;
+                if (o.county) g.county.add(o.county); if (!g.mail) g.mail = o.mail;
+            });
+        });
+        const owners = Object.keys(by).map(k => by[k]).sort((a, b) => (b.underAc - a.underAc) || (b.fpMi - a.fpMi) || (b.nearAc - a.nearAc));
+        // "the same few people": cumulative share of the land under us held by the largest owners (real owners only)
+        const real = owners.filter(o => loIsReal(o.owner));
+        const realUnder = real.reduce((n, o) => n + o.underAc, 0);
+        const top = [1, 5, 10, 20].filter(n => real.length >= n).map(n => ({ n, pct: realUnder ? real.slice(0, n).reduce((t, o) => t + o.underAc, 0) / realUnder * 100 : 0 }));
+        siteRows.sort((a, b) => b.underAc - a.underAc);
+        return { tot, owners, real, realUnder, siteRows, pairs, failed, empty, noData, top };
+    }
+    function loTables() {
+        const v = loView(), nf = loRes.nearFt;
+        const pct = (a, b) => b ? crRound1(a / b * 100) : '';
+        return { v,
+            owners: { cols: ['Owner', 'Sites', 'Parcels', 'Acres under us', '% of all land under us', `Acres within ${nf} ft`, 'Flight path mi over', 'Assets on', 'County', 'Mailing city', 'Site names'],
+                rows: v.owners.map(o => [o.owner, o.sites.size, o.parcels, crRound1(o.underAc), pct(o.underAc, v.tot.underAc), crRound1(o.nearAc), crRound1(o.fpMi), o.assets, Array.from(o.county).join(', '), o.mail || '', Array.from(o.sites).join(', ')]) },
+            sites: { cols: ['Site ID', 'Site', 'Client', 'Owners under us', `Owners within ${nf} ft`, 'Largest owner', 'Largest owner % of land under us', 'Acres under us', `Acres within ${nf} ft`, 'Flight path mi', 'Parcels read'],
+                rows: v.siteRows.map(s => [s.sid, s.name, s.client, s.owners, s.ownersNear, s.top ? s.top.owner : '', s.top ? pct(s.top.underAc, s.underAc) : '', crRound1(s.underAc), crRound1(s.nearAc), crRound1(s.fpMi), s.parcels]) },
+            pairs: { cols: ['Site ID', 'Site', 'Client', 'Owner', 'Parcels', 'Acres under us', '% of the land under this site', `Acres within ${nf} ft`, 'Flight path mi over', 'Assets on', 'County', 'Mailing city'],
+                rows: v.pairs.map(p => [p.sid, p.site, p.client, p.o.owner, p.o.parcels, crRound1(p.o.underAc), pct(p.o.underAc, p.siteUnder), crRound1(p.o.nearAc), crRound1(p.o.fpMi), p.o.assets, p.o.county, p.o.mail]) } };
+    }
+    function loHeadline(v) {
+        if (!v.real || !v.real.length) return '';
+        return v.top.map(t => `top ${t.n} = ${crNum(t.pct, 0)} %`).join(' · ');
+    }
+    function loCopySheets() {
+        if (!loRes || loRes.running) { setStatus('Landowners: run it first'); return; }
+        const t = loTables();
+        if (!t.owners.rows.length) { setStatus('Landowners: nothing to copy'); return; }
+        const esc = (x) => escapeHtml(String(x == null ? '' : x));
+        const tbl = (title, o) => `<p><b>${esc(title)}</b></p><table border="1" style="border-collapse:collapse"><tr>${o.cols.map(h => `<th style="background:#1a2029;color:#7adfe6">${esc(h)}</th>`).join('')}</tr>${o.rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+        const head = `AIM Landowners — ${new Date(loRes.at).toLocaleString()} — ${loRes.scope} — under us = inside an FFZ / asset or on a flight path · near = within ${loRes.nearFt} ft — share of the land under us: ${loHeadline(t.v)}`;
+        const parts = [['Owners (all sites)', t.owners], ['Sites', t.sites], ['Site × owner', t.pairs]];
+        copyHtmlToClipboard(`<p><b>${esc(head)}</b></p>` + parts.map(p => tbl(p[0], p[1])).join('<p></p>'),
+            [head].concat(parts.map(p => [p[0], p[1].cols.join('\t')].concat(p[1].rows.map(r => r.join('\t'))).join('\n'))).join('\n\n'), `Landowners copied — 3 tables for Sheets (${t.owners.rows.length} owner(s))`);
+    }
+    function loDownloadCsv() {
+        if (!loRes || loRes.running) { setStatus('Landowners: run it first'); return; }
+        const t = loTables().pairs;
+        if (!t.rows.length) { setStatus('Landowners: nothing to export'); return; }
+        const q = (x) => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
+        fdDownload(new Blob(['﻿' + [t.cols.map(q).join(',')].concat(t.rows.map(r => r.map(q).join(','))).join('\r\n')], { type: 'text/csv;charset=utf-8' }), `AIM_Landowners_${fdYmd(new Date(loRes.at))}.csv`);
+        setStatus(`Landowners CSV — ${t.rows.length} site × owner row(s)`);
+    }
+    function loOpt(t) {
+        const k = t.getAttribute('data-lo-opt'); const c = ftCfg.lo;
+        if (k === 'picked' || k === 'prodOnly') c[k] = !!t.checked;
+        else if (k === 'tab') { if (['owners', 'sites', 'pairs'].includes(t.value)) loTab = t.value; fdRenderKeepScroll(); return; }
+        else if (k === 'nearFt') {
+            const n = Number(t.value);
+            if (String(t.value).trim() === '' || !isFinite(n) || n < 0 || n > 5280) { setStatus('Landowners: the distance must be 0–5,280 ft'); fdRenderKeepScroll(); return; }
+            c.nearFt = Math.round(n);
+        } else return;
+        saveCfg(); fdRenderKeepScroll();
+    }
+    function loHeaderExtra() {
+        if (!loRes) return 'whose land we are over and next to — how much is held by the same few owners';
+        if (loRes.running) return `reading ${loRes.done}/${loRes.total}`;
+        const v = loView();
+        return `${v.real ? v.real.length : 0} owner(s) · ${v.tot.sites} site(s)${loHeadline(v) ? ` · ${loHeadline(v)}` : ''}`;
+    }
+    function renderLoSection() {
+        if (!openSections.lo) return '';
+        const c = ftCfg.lo, h = [];
+        const running = !!(loRes && loRes.running);
+        const dis = running ? 'disabled' : '';
+        const ids = rawSites ? loScopeIds() : [];
+        const inCss = 'background:#11151c;color:#ddd;border:1px solid #333;border-radius:3px;padding:1px 3px;';
+        const row = 'padding:4px 10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;';
+        h.push(`<div style="${row}padding-top:6px;padding-bottom:6px;">`
+            + `<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;" title="Only the sites ticked in 📦 Fleet Data. Nothing picked → every site."><input type="checkbox" data-lo-opt="picked" ${c.picked ? 'checked' : ''} ${dis}> picked only <span style="color:${fdSelected.size ? '#5fff5f' : '#888'}">(${fdSelected.size})</span></label>`
+            + `<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;" title="Skip sites whose /sites/ status is not Production"><input type="checkbox" data-lo-opt="prodOnly" ${c.prodOnly ? 'checked' : ''} ${dis}> Production only</label>`
+            + `<label title="Land this close to any FFZ / flight path / asset counts as 'next to us'. Takes effect on the next run.">near = within <input type="number" data-lo-opt="nearFt" min="0" max="5280" step="50" value="${escapeHtml(String(c.nearFt))}" style="${inCss}width:56px" ${dis}> ft</label>`
+            + `<span style="color:#888">scope: ${rawSites ? `${ids.length} site(s)` : 'roster not loaded yet'}</span>`
+            + '</div>');
+        const ready = loRes && !running;
+        h.push(`<div style="${row}gap:14px;padding-top:6px;padding-bottom:6px;">`
+            + (running
+                ? `<span data-ft="lo-abort" style="cursor:pointer;color:#ff5252;font-weight:bold">■ Stop (${loRes.done}/${loRes.total})</span>`
+                : '<span data-ft="lo-run" style="cursor:pointer;color:#5fff5f;font-weight:bold">▶ Run</span>')
+            + `<span data-ft="lo-sheets" style="cursor:pointer;color:${ready ? '#7adfe6' : '#555'}" title="Three tables on the clipboard: owners, sites, site × owner">📋 Copy → Sheets</span>`
+            + `<span data-ft="lo-csv" style="cursor:pointer;color:${ready ? '#7adfe6' : '#555'}" title="One row per site and owner">⬇ CSV</span>`
+            + (ready ? '<span data-ft="lo-clear" style="cursor:pointer;color:#888">✕ Clear</span>' : '')
+            + '</div>');
+        if (!loRes) { h.push('<div style="padding:8px 10px;color:#888">Not run yet. Reads each site\'s live setup and the county parcel records around it. The parcel service is slow — allow up to a minute per site, more for large sites. Texas only. Read-only.</div>'); return h.join(''); }
+        const t = loTables(), v = t.v, T = v.tot;
+        const names = (arr) => escapeHtml(arr.map(s => s.name).join('\n'));
+        h.push(`<div style="padding:4px 10px;color:#aaa;border-bottom:1px solid #222834;">${running ? `Running — ${loRes.done}/${loRes.total}${loRes.phase ? ` · ${escapeHtml(loRes.phase)}` : ''}` : `Ran ${new Date(loRes.at).toLocaleString()} · ${escapeHtml(loRes.scope)}${loRes.aborted ? ' · <span style="color:#ff5252">STOPPED EARLY</span>' : ''}`}`
+            + ` → <b>${v.real ? v.real.length : 0}</b> owner(s) on ${T.sites} site(s) · ${crNum(T.underAc, 0)} ac under us · ${crNum(T.nearAc, 0)} ac within ${loRes.nearFt} ft`
+            + (v.top && v.top.length ? ` · <span style="color:#ffd23f;cursor:help" title="Share of all the land under us (parcel records only) that the largest owners hold">${escapeHtml(loHeadline(v))} of the land under us</span>` : '')
+            + (v.failed.length ? ` · <span style="color:#ffa030;cursor:help" title="${escapeHtml(v.failed.map(s => `${s.name}: ${s.err}`).join('\n'))}">${v.failed.length} site(s) failed</span>` : '')
+            + (v.noData.length ? ` · <span style="color:#888;cursor:help" title="${names(v.noData)}">${v.noData.length} with no parcel records (outside Texas?)</span>` : '')
+            + (v.empty.length ? ` · <span style="color:#888;cursor:help" title="${names(v.empty)}">${v.empty.length} with no FFZ / flight path / asset</span>` : '')
+            + (T.capped ? ` · <span style="color:#ffa030" title="A very dense area still hit the 2,000-record limit after splitting — some parcels there are missing">${T.capped} dense tile(s) incomplete</span>` : '')
+            + '</div>');
+        h.push(`<div style="${row}"><label>show <select data-lo-opt="tab" style="${inCss}">${[['owners', `Owners (${v.owners.length})`], ['sites', `Sites (${v.siteRows.length})`], ['pairs', `Site × owner (${v.pairs.length})`]].map(o => `<option value="${o[0]}" ${loTab === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label></div>`);
+        const th = 'padding:3px 6px;text-align:left;color:#888;font-weight:normal;position:sticky;top:0;background:#141922;white-space:nowrap;';
+        const td = 'padding:3px 6px;border-top:1px solid #1e2430;';
+        const num = `${td}text-align:right;white-space:nowrap;`;
+        const tb = [];
+        const ownerCell = (name, tip) => `<td style="${td}${loIsReal(name) ? '' : 'color:#888;'}" title="${escapeHtml(tip || '')}">${escapeHtml(name)}</td>`;
+        if (loTab === 'owners') {
+            const peak = Math.max(1e-9, ...v.owners.map(o => o.underAc));
+            tb.push(`<tr><th style="${th}">Owner</th><th style="${th}text-align:right">Sites</th><th style="${th}text-align:right">Parcels</th><th style="${th}" title="Acres of this owner's land inside an FFZ / asset or on a flight path, and its share of all the land under us">Under us</th><th style="${th}text-align:right">Within ${loRes.nearFt} ft</th><th style="${th}text-align:right" title="Flight-path miles over this owner's land">FP mi</th><th style="${th}text-align:right">Assets</th></tr>`);
+            v.owners.slice(0, 300).forEach(o => {
+                tb.push(`<tr class="aim-ft-row">${ownerCell(o.owner, `${Array.from(o.county).join(', ')}${o.mail ? ` · mail: ${o.mail}` : ''}\n${Array.from(o.sites).join('\n')}`)}<td style="${num}">${o.sites.size}</td><td style="${num}">${o.parcels}</td>`
+                    + `<td style="${td}white-space:nowrap"><span style="display:inline-block;height:8px;width:${Math.round(o.underAc / peak * 80)}px;background:#7adfe6;border-radius:2px;vertical-align:middle;margin-right:5px"></span><b>${crNum(o.underAc, 1)}</b> ac <span style="color:#888">${T.underAc ? crNum(o.underAc / T.underAc * 100, 1) : '0'} %</span></td>`
+                    + `<td style="${num}">${crNum(o.nearAc, 1)}</td><td style="${num}color:${o.fpMi >= 0.05 ? '#ddd' : '#888'}">${crNum(o.fpMi, 1)}</td><td style="${num}color:${o.assets ? '#ddd' : '#888'}">${o.assets}</td></tr>`);
+            });
+            if (v.owners.length > 300) tb.push(`<tr><td colspan="7" style="${td}color:#888">${v.owners.length - 300} more — in Copy → Sheets</td></tr>`);
+        } else if (loTab === 'sites') {
+            tb.push(`<tr><th style="${th}">Site</th><th style="${th}text-align:right" title="Owners whose land is under an FFZ / asset / flight path">Owners under us</th><th style="${th}text-align:right">+ within ${loRes.nearFt} ft</th><th style="${th}">Largest owner</th><th style="${th}text-align:right">Under us ac</th><th style="${th}"></th></tr>`);
+            v.siteRows.forEach(s => {
+                tb.push(`<tr class="aim-ft-row"><td style="${td}">${escapeHtml(s.name)}</td><td style="${num}font-weight:bold">${s.owners}</td><td style="${num}color:#aaa">${s.ownersNear}</td>`
+                    + `<td style="${td}">${s.top ? `${escapeHtml(s.top.owner)} <span style="color:#888">${s.underAc ? crNum(s.top.underAc / s.underAc * 100, 0) : 0} %</span>` : '<span style="color:#888">—</span>'}</td><td style="${num}">${crNum(s.underAc, 1)}</td>`
+                    + `<td style="${td}"><a href="${escapeHtml(siteSetupUrl(s.sid))}" target="_blank" rel="noopener" title="Open the site in a new tab" style="color:#7adfe6;text-decoration:none">↗</a></td></tr>`);
+            });
+        } else {
+            tb.push(`<tr><th style="${th}">Site</th><th style="${th}">Owner</th><th style="${th}text-align:right">Parcels</th><th style="${th}text-align:right" title="Acres under us and the share of the land under THIS site">Under us</th><th style="${th}text-align:right">Within ${loRes.nearFt} ft</th><th style="${th}text-align:right">FP mi</th><th style="${th}text-align:right">Assets</th></tr>`);
+            v.pairs.slice(0, 400).forEach(p => {
+                tb.push(`<tr class="aim-ft-row"><td style="${td}">${escapeHtml(p.site)}</td>${ownerCell(p.o.owner, `${p.o.county}${p.o.mail ? ` · mail: ${p.o.mail}` : ''}`)}<td style="${num}">${p.o.parcels}</td>`
+                    + `<td style="${num}"><b>${crNum(p.o.underAc, 1)}</b> <span style="color:#888">${p.siteUnder ? crNum(p.o.underAc / p.siteUnder * 100, 0) : 0} %</span></td><td style="${num}">${crNum(p.o.nearAc, 1)}</td><td style="${num}">${crNum(p.o.fpMi, 1)}</td><td style="${num}">${p.o.assets}</td></tr>`);
+            });
+            if (v.pairs.length > 400) tb.push(`<tr><td colspan="7" style="${td}color:#888">${v.pairs.length - 400} more — in Copy → Sheets / CSV</td></tr>`);
+        }
+        h.push(tb.length > 1 ? `<div style="max-height:380px;overflow:auto"><table style="border-collapse:collapse;width:100%;font-size:11px">${tb.join('')}</table></div>` : `<div style="padding:8px 10px;color:#888">${loRes.done ? 'No parcel records were found for the sites read.' : 'waiting for the first site…'}</div>`);
         return h.join('');
     }
 
@@ -18769,6 +19180,8 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
             + renderBaSection()
             + sectionHeader('cr', '🌾', 'Crops', crHeaderExtra())
             + renderCrSection()
+            + sectionHeader('lo', '🏠', 'Landowners', loHeaderExtra())
+            + renderLoSection()
             + sectionHeader('gf', '🔷', 'Coverage Export', gfRes ? (gfRes.running ? `reading ${gfRes.done}/${gfRes.total}` : `${gfView().ready} site(s) ready`) : 'where the drone can go on the picked sites — FFZs + flight paths as GeoJSON / KML')
             + renderGfSection()
             + sectionHeader('tp', '⛰', 'Terrain Profile', tpRes ? (tpRes.running ? `profiling ${tpRes.done}/${tpRes.total}` : `${tpView().tot.sites} site(s) · ${tpView().tot.need} FFZ(s) needed · ${tpView().tot.overD} FFZ(s) today over the limit`) : 'hardest ground first — relief and how many FFZs each site would need')
@@ -18828,7 +19241,7 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
 
             // Delegated — the body is rebuilt on every render, the root never is
             panelEl.addEventListener('click', (ev) => {
-                if (ev.target.closest('input[data-ft-class],input[data-ft-flag],select[data-es-opt],input[data-es-opt],select[data-sk-opt],input[data-sk-opt],input[data-sop-check],select[data-nv-days],input[data-nv-min],input[data-nv-date],input[data-nv-check],input[data-hc-opt],select[data-hc-opt],input[data-ba-opt],select[data-ba-opt],input[data-cr-opt],select[data-cr-opt],input[data-ch-opt],select[data-ch-opt],input[data-gf-opt],select[data-gf-opt],input[data-tp-opt],select[data-tp-opt],input[data-pc-opt],select[data-pc-opt],input[data-fi-opt],select[data-fi-opt],input[data-ft-view],input[data-kml-show],input[data-kml-fill],input[data-kml-color],input[data-fd-site],input[data-fd-clientsel],select[data-fd-pick],input[data-fd-dataset],select[data-fd-range],input[data-fd-date],input[data-kx-inc],select[data-kx-mode],input[data-kx-pad],input[data-fx-inc],input[data-fx-opt],select[data-ss-key],input[data-ss-active],input[data-fc-thr],input[data-pu-opt],input[data-pu-chk],select[data-pu-tz],select[data-pu-end],select[data-pu-rule],input[data-pu-rule],select[data-pu-bulk],#aim-ft-xr-picked')) return;   // checkbox/color/select → change handler
+                if (ev.target.closest('input[data-ft-class],input[data-ft-flag],select[data-es-opt],input[data-es-opt],select[data-sk-opt],input[data-sk-opt],input[data-sop-check],select[data-nv-days],input[data-nv-min],input[data-nv-date],input[data-nv-check],input[data-hc-opt],select[data-hc-opt],input[data-ba-opt],select[data-ba-opt],input[data-cr-opt],select[data-cr-opt],input[data-ch-opt],select[data-ch-opt],input[data-lo-opt],select[data-lo-opt],input[data-gf-opt],select[data-gf-opt],input[data-tp-opt],select[data-tp-opt],input[data-pc-opt],select[data-pc-opt],input[data-fi-opt],select[data-fi-opt],input[data-ft-view],input[data-kml-show],input[data-kml-fill],input[data-kml-color],input[data-fd-site],input[data-fd-clientsel],select[data-fd-pick],input[data-fd-dataset],select[data-fd-range],input[data-fd-date],input[data-kx-inc],select[data-kx-mode],input[data-kx-pad],input[data-fx-inc],input[data-fx-opt],select[data-ss-key],input[data-ss-active],input[data-fc-thr],input[data-pu-opt],input[data-pu-chk],select[data-pu-tz],select[data-pu-end],select[data-pu-rule],input[data-pu-rule],select[data-pu-bulk],#aim-ft-xr-picked')) return;   // checkbox/color/select → change handler
                 const clAll = ev.target.closest('[data-ft-clients]');
                 if (clAll) {
                     if (clAll.getAttribute('data-ft-clients') === 'all') {
@@ -18922,6 +19335,11 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     else if (cmd === 'ch-sheets') chCopySheets();
                     else if (cmd === 'ch-csv') chDownloadCsv();
                     else if (cmd === 'ch-clear') { chSeq++; chRes = null; renderPanel(); }
+                    else if (cmd === 'lo-run') loRun().catch(e => { console.warn(`${TAG} landowners threw:`, e); setStatus(`Landowners failed — ${e.message}`); if (loRes) loRes.running = false; renderPanel(); });
+                    else if (cmd === 'lo-abort') { if (loRes) loRes.aborted = true; setStatus('Landowners: stopping after the parcel tile being read…'); }
+                    else if (cmd === 'lo-sheets') loCopySheets();
+                    else if (cmd === 'lo-csv') loDownloadCsv();
+                    else if (cmd === 'lo-clear') { loSeq++; loRes = null; renderPanel(); }
                     else if (cmd === 'cr-allon') { ftCfg.cr.off = {}; saveCfg(); crUpdateTiles(); renderPanel(); }
                     else if (cmd === 'gf-run') gfRun().catch(e => { console.error(`${TAG} coverage export threw:`, e); setStatus(`Coverage export failed — ${e.message}`); if (gfRes) gfRes.running = false; renderPanel(); });
                     else if (cmd === 'gf-abort') { if (gfRes) gfRes.aborted = true; setStatus('Coverage export: stopping after the sites already being read…'); }
@@ -19240,6 +19658,7 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                 if (t.hasAttribute && t.hasAttribute('data-ba-opt')) { baOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-cr-opt')) { crOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-ch-opt')) { chOpt(t); return; }
+                if (t.hasAttribute && t.hasAttribute('data-lo-opt')) { loOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-gf-opt')) { gfOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-tp-opt')) { tpOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-pc-opt')) { pcOpt(t); return; }
