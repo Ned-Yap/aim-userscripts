@@ -162,6 +162,20 @@
     margin: 16px 0 0; font-size: 0.8rem; color: var(--cyan);
     text-transform: uppercase; letter-spacing: 0.08em;
   }
+  .group-toggle {
+    display: block; width: 100%; text-align: left; cursor: pointer;
+    background: none; border: 0; border-bottom: 1px solid var(--border);
+    padding: 6px 0 8px 20px; position: relative;
+    font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit;
+  }
+  .group-toggle::before {
+    content: "▶"; position: absolute; left: 2px; top: 7px; font-size: 0.8em;
+    transform: rotate(90deg); transition: transform 0.15s;
+  }
+  .install-group.collapsed .group-toggle::before { transform: none; }
+  .group-toggle:hover { border-bottom-color: var(--cyan-dim); }
+  .group-count { font-style: normal; color: var(--text-faint); margin-left: 6px; }
+  .install-group.collapsed .install-row { display: none; }
   .install-group-head span {
     display: block; margin-top: 3px; font-size: 0.85rem; font-weight: 400;
     color: var(--text-muted); text-transform: none; letter-spacing: 0;
@@ -404,7 +418,7 @@
       </div>
         <div class="install-list" id="installList">
           <div class="install-group">
-            <h3 class="install-group-head">Everyone — install these first <span>Nothing else works right without them.</span></h3>
+            <h3 class="install-group-head"><button type="button" class="group-toggle" aria-expanded="true" title="Click to collapse or expand">Everyone — install these first <em class="group-count"></em><span>Nothing else works right without them.</span></button></h3>
             <div class="install-row recommended" data-roles="ro fde">
               <span class="install-num"></span>
               <div class="install-info"><div class="install-name">Control Panel <span class="badge">Install first</span></div><div class="install-desc">Gear icon + settings home for every other tool</div></div>
@@ -432,7 +446,7 @@
             </div>
           </div>
           <div class="install-group">
-            <h3 class="install-group-head">Flying &amp; reviewing missions <span>Look things up and review flights. Nothing here changes a site.</span></h3>
+            <h3 class="install-group-head"><button type="button" class="group-toggle" aria-expanded="true" title="Click to collapse or expand">Flying &amp; reviewing missions <em class="group-count"></em><span>Look things up and review flights. Nothing here changes a site.</span></button></h3>
             <div class="install-row" data-roles="ro fde">
               <span class="install-num"></span>
               <div class="install-info"><div class="install-name">Site Setup Tools</div><div class="install-desc">Right-click any entity for details; site summary + stats, SOP + Airspace validators (live FAA data, TFR alerts) — <code>Shift+Ctrl+Q</code></div></div>
@@ -465,7 +479,7 @@
             </div>
           </div>
           <div class="install-group">
-            <h3 class="install-group-head">Building &amp; editing sites <span>For people who draw, edit and maintain site setups and missions.</span></h3>
+            <h3 class="install-group-head"><button type="button" class="group-toggle" aria-expanded="true" title="Click to collapse or expand">Building &amp; editing sites <em class="group-count"></em><span>For people who draw, edit and maintain site setups and missions.</span></button></h3>
             <div class="install-row" data-roles="fde">
               <span class="install-num"></span>
               <div class="install-info"><div class="install-name">Mission Bank Tools</div><div class="install-desc">Summary panel + altitude/elevation tools + 👁 mission preview overlay (Site Setup &amp; Mission Bank)</div></div>
@@ -691,7 +705,10 @@
     }
     var groups = listEl.querySelectorAll(".install-group");
     for (var g = 0; g < groups.length; g++) {
-      groups[g].hidden = !groups[g].querySelector(".install-row:not([hidden])");
+      var inGroup = groups[g].querySelectorAll(".install-row:not([hidden])").length;
+      groups[g].hidden = !inGroup;
+      var countEl = groups[g].querySelector(".group-count");
+      if (countEl) countEl.textContent = "· " + inGroup + (inGroup === 1 ? " tool" : " tools");
     }
     var btns = document.querySelectorAll(".role-btn");
     for (var b = 0; b < btns.length; b++) {
@@ -715,7 +732,14 @@
   }
   document.addEventListener("click", function (e) {
     var el = e.target.closest ? e.target.closest(".role-btn, .role-link") : null;
-    if (el) applyRole(el.getAttribute("data-role"), true);
+    if (el) { applyRole(el.getAttribute("data-role"), true); return; }
+    var tg = e.target.closest ? e.target.closest(".group-toggle") : null;
+    if (tg) {
+      var grp = tg.closest(".install-group");
+      if (!grp) return;
+      var collapsed = grp.classList.toggle("collapsed");
+      tg.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }
   });
   (function () {
     var saved = null;
