@@ -1,3 +1,9 @@
+## 2026-12-17 — ⭐ AIM Control Panel v1.59 → PROD — pages load faster
+
+- While a page loaded, the Control Panel re-saved the whole settings file on every settings message from the other scripts, even when nothing had changed. On a large site that cost 1.5 to 2 seconds per page load. Unchanged settings are no longer saved, and changed ones are saved once after the burst. Measured after the fix: 0.04 to 0.05 seconds.
+- Nothing changes in how the panel looks or works. Changes you make in the panel still save immediately.
+- Update: Tampermonkey dashboard → Check for userscript updates, then reload AIM.
+
 ## 2026-12-17 — ⚡ Faster panning and lighter page loads (latest only) — Map Styler v34.184 · Site Setup Tools v4.517 · Fleet Tools v1.41 · Site Watch v0.37
 
 Second round from the live perf measurements (feature #368).
