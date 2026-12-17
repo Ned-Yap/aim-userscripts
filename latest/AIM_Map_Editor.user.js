@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Map Editor
 // @namespace    http://tampermonkey.net/
-// @version      0.59
+// @version      0.60
 // @description  Edit Percepto map entities (flight paths + FFZs) from the map. AGL VIEW (Shift+G): on Mountain-terrain (MSL) sites, an overlay over the native editor shows + edits altitudes as height-above-ground (AGL/Δ/MSL columns, color-coded, live-linked) — backend stays MSL; works for flight-path segments AND FFZ bands; also augments Percepto's hover ALT tooltip with AGL. Edit Percepto flight paths from the map while natively editing one: HOLD ALT to peek terrain — yellow elevation-check dots reveal near the cursor (paths can be hundreds of segments, so only nearby dots draw); hover one for live ground + AGL. (0) SMART ALTITUDE — as you draw an under-vertexed path, each new segment auto-gets a terrain-following band (highest ground under it +100/+30 ft, controllable) and, where the ground varies more than 30 ft, the tool inserts the fewest step vertices needed; a continuity bridge keeps connected segments overlapping by the 2 m the server requires. Auto-on-draw + a ⛰ Smart-fill button / Control Panel section to (re)analyze an existing path with a preview. (1) click any segment number to insert a vertex in the MIDDLE of that segment; (2) an "OPEN PATH" item in the double-click vertex popup un-closes a snapped/closed loop (reverses CLOSE PATH) — and on ANY other mid-path vertex it SEVERS the path there; then either delete the unwanted piece and Save, or use the red chip's "💾 Save as N separate paths" to keep BOTH pieces as independent flight paths (direct POST /map_objects/: largest piece keeps the original id+name, others created as <name>_splitN; JSON backup + create-before-trim ordering + fresh-fetch verify + mandatory refresh overlay; a validated path's pieces stay validated). After the refresh an AUTO-VERIFY re-audits the saved paths against a fresh server fetch and toasts the verdict (structure, counts, shape parity, validated flag). SEAMLESS (Path B): edits are spliced straight into the flight path's live React editor working copy, so they appear instantly as real draggable/branchable waypoints, coexist with native drags, and a native Save persists them — NO page refresh. Every edit passes a validation gate (abort + visible error on any malformed result) so we can never push a bad flight path into Percepto's state. Also auto-blocks Percepto's native "phantom vertex on drop" bug. DEV/personal.
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -88,7 +88,7 @@
     // fewest possible) so each sub-segment stays within maxVar. A final continuity bridge
     // keeps connected segments overlapping by the 2 m the server demands. See the smart
     // block below + reference_map_objects_save_endpoint / feedback_percepto_location_altitude_endpoint.
-    const SCRIPT_VERSION = '0.59';
+    const SCRIPT_VERSION = '0.60';
     const SMART_SAMPLE_SPACING_FT = 100;  // terrain sampling along a segment (for split detection) — coarser = fewer rate-limited DEM calls
     const SMART_MAX_SAMPLES = 60;         // cap DEM calls per segment
     const SMART_MIN_STEP_FT = 60;         // never place auto-steps closer than this (avoid over-splitting)
@@ -309,16 +309,40 @@
     // the other's commit→verify window (that race made verifyEdit see an unexpected arc count and
     // auto-revert every click on heavily-edited paths). Declared here so both writers can see it.
     let smartBusy = false;
-    function editingFP() { return !!document.querySelector(ARC_BADGE_SEL) || findFpWorkingCopies().length > 0; }
-    function editingFfz() { return findFfzWorkingCopies().length > 0; }
+    // v0.60 — "is an editor open?" costs a walk of the whole React tree (up to 60,000
+    // nodes, ~100 ms on a large site). It used to run up to four times per mouse release
+    // (mouseup + pointerup, flight path + zone). Now ONE walk answers both questions and
+    // the answer is reused for a quarter second. Only the yes/no is cached; anything that
+    // edits still reads the live working copy through findFpWorkingCopies().
+    const EDITING_CACHE_MS = 250;
+    let editingCache = { at: -1e9, fp: false, ffz: false };
+    function editingState() {
+        const now = performance.now();
+        if (now - editingCache.at < EDITING_CACHE_MS) return editingCache;
+        let fp = false, ffz = false;
+        findWorkingCopies(s => {
+            if (s.type === 15 && Array.isArray(s.arcs) && s.arcs.length && Array.isArray(s.coords)) fp = true;
+            else if (s.type === 16 && s.restrictions && typeof s.restrictions === 'object' && !Array.isArray(s.restrictions) && Array.isArray(s.coords)) ffz = true;
+            return false;
+        });
+        editingCache = { at: now, fp, ffz };
+        return editingCache;
+    }
+    function editingFP() { return !!document.querySelector(ARC_BADGE_SEL) || editingState().fp; }
+    function editingFfz() { return editingState().ffz; }
     function onDownTrack(e) {
         mouseDown = true;
         lastDown = { x: e.clientX, y: e.clientY, onVertex: !!(e.target && e.target.closest && e.target.closest(VERTEX_SEL)) };
     }
     // On drop/snap (mouseup) while editing a flight path, re-check for new segments and
     // smart-fill them. Debounced so a drag fires the pass once, after the geometry settles.
+    let lastUpAt = -1e9;
     function onUpTrack() {
         mouseDown = false;
+        const now = performance.now();
+        if (now - lastUpAt < 100) return;                     // pointerup + mouseup are one release
+        lastUpAt = now;
+        if (!settings.master || !settings.autoDraw) return;   // both passes are no-ops when off
         if (editingFP()) scheduleSmartPass();
         if (editingFfz()) scheduleFfzSmartPass();
     }

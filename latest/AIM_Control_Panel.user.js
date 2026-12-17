@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Control Panel
 // @namespace    http://tampermonkey.net/
-// @version      1.58
+// @version      1.59
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Control_Panel.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Control_Panel.user.js
 // @description  v1.56: My settings can no longer inherit the all-off base (tools were switching themselves off). v1.55: floating gear joins the top of a native button column instead of covering it (Live Map). v1.53: Data View gear sits on the map, under the asset-creation button. v1.51: ⏻ All off starts a separate "New profile" (never overwrites My settings); favorites are per profile and travel with saved / published profiles. v1.50 (#336): profiles (My settings / RO / Regulations / saved, team presets from the data repo, first-run picker, builder: all-off / save-as / copy / import / publish), ★ favorites, FDE label, fallback gear on site pages without .map-tools. v1.49 (#329): check groups — a header toggle with soloGroup renders ☑ All / ☐ None over every boolean toggle sharing that soloGroup, and each such toggle gets a ◎ solo button (only this one on). Native-style control panel injected into the map-tools bar. Hosts toggles + hotkey rebinding for all AIM scripts. Click the gear icon next to the layer menu.
@@ -58,7 +58,7 @@
     // ============================================================
     // 1. CONSTANTS
     // ============================================================
-    const VERSION = '1.58';
+    const VERSION = '1.59';
     const IS_TOP = window === window.top;
     const TAG = `[AIM CONTROL ${IS_TOP ? 'TOP' : 'IF'}]`;
     const CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
@@ -243,9 +243,28 @@
         } catch (e) { state.panelUi = { locked: false, pos: null, size: null }; }
     }
     function savePrefs() {
+        if (_mirrorSaveTimer) { clearTimeout(_mirrorSaveTimer); _mirrorSaveTimer = null; }
         lsSetMirrored(PREFS_KEY, JSON.stringify(state.prefs));
         lsSetMirrored(HOTKEYS_KEY, JSON.stringify(state.hotkeys));
     }
+    // v1.59 — settings mirrored from OTHER frames/tabs are saved once, shortly
+    // after the last one, instead of on every message. On page load every
+    // script's settings are echoed to every Control Panel copy (top + iframe,
+    // every open tab); saving per message meant thousands of full-prefs
+    // stringify + localStorage + GM_setValue writes (measured 2 s per load).
+    // Changes the user makes in THIS panel still save immediately.
+    let _mirrorSaveTimer = null;
+    function savePrefsSoon() {
+        if (_mirrorSaveTimer) return;
+        _mirrorSaveTimer = setTimeout(() => {
+            _mirrorSaveTimer = null;
+            try { savePrefs(); } catch (e) { console.error(`${TAG} deferred settings save failed:`, e); }
+        }, 400);
+    }
+    window.addEventListener('pagehide', () => {
+        if (!_mirrorSaveTimer) return;
+        try { savePrefs(); } catch (e) { console.error(`${TAG} settings save on page exit failed:`, e); }
+    });
     function savePanelUi() {
         lsSetMirrored(PANEL_UI_KEY, JSON.stringify(state.panelUi));
     }
@@ -984,13 +1003,18 @@
             // renderPanel(), destroying inputs the user just clicked.
             const v = msg.value !== undefined ? msg.value : msg.enabled;
             const prev = state.prefs[msg.scriptId] && state.prefs[msg.scriptId][msg.toggleId];
-            const changed = prev !== v;
-            setToggle(msg.scriptId, msg.toggleId, v);
-            if (changed && state.panelOpen) scheduleRender();
+            // v1.59: an unchanged value is not saved at all, and a changed one
+            // is saved once after the burst (savePrefsSoon), not per message.
+            if (prev === v) return;
+            if (!state.prefs[msg.scriptId]) state.prefs[msg.scriptId] = {};
+            state.prefs[msg.scriptId][msg.toggleId] = v;
+            savePrefsSoon();
+            if (state.panelOpen) scheduleRender();
         } else if (msg.type === 'PREFS_REPLACED') {
             // v1.50 — another Control Panel instance (other frame / tab) swapped
             // the whole settings set (profile switch). Re-read, or our stale copy
             // would be written back on the next save.
+            if (_mirrorSaveTimer) { clearTimeout(_mirrorSaveTimer); _mirrorSaveTimer = null; }   // v1.59: never write the old set over the new one
             loadPrefs();
             scheduleRender();
         } else if (msg.type === 'REQUEST_TOKEN') {

@@ -1,3 +1,11 @@
+## 2026-12-17 — ⚡ Page-load and map-release slowdowns fixed (latest only) — Control Panel v1.59 · Map Editor v0.60 · Map Styler v34.183
+
+Found by measuring AIM live with the new perf probe (feature #366, fixes #367).
+
+- **Control Panel v1.59 — the biggest one.** While a page loaded, every script's saved settings were echoed to every Control Panel copy (top page and map frame, in every open AIM tab), and each copy re-saved the whole settings file on every message, even when nothing had changed. Measured at up to 2 seconds per page load. Now an unchanged value is not saved at all, and changed ones are saved once after the burst. Changes you make in the panel still save immediately.
+- **Map Editor v0.60.** Letting go of the mouse on the map cost about 200 ms on a large site, even when nothing was being edited, because the "is an editor open?" check ran four times per release. It now runs once, and not at all when smart altitude is switched off.
+- **Map Styler v34.183.** A burst of settings (page load, profile switch) now causes one restyle instead of one per setting.
+
 ## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.40 (latest only) — 🏠 Landowners
 
 - **New section: 🏠 Landowners** (feature #365). It shows whose land each site is over and next to, and how much of it the same few owners hold.

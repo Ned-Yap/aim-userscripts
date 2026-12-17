@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Map Styler
 // @namespace    http://tampermonkey.net/
-// @version      34.182
+// @version      34.183
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_SS_Outlines_Tampermonkey.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_SS_Outlines_Tampermonkey.user.js
 // @description  Adds buffers/outlines to map lines and enforces line thicknesses. Toggle with Shift+O. Loads per-site shielding KMLs from a private GitHub repo.
@@ -69,7 +69,7 @@
     // referenced from init must be declared at top of IIFE.
     // Bump this whenever the @version header changes — it's what the
     // control panel displays so you can verify which version is loaded.
-    const SCRIPT_VERSION = '34.182';
+    const SCRIPT_VERSION = '34.183';
 
     console.log(`${TAG} 🎨 Initializing v${SCRIPT_VERSION}...`);
 
@@ -1113,6 +1113,17 @@
         _perf.runs = 0; _perf.ms = 0; _perf.max = 0; _perf.obs = 0; _perf.cellMs = 0; _perf.cellMax = 0; _perf.lastLog = now; _perf.stages = {}; _perf.mut = {}; _perf.mutN = 0; _perf.skips = 0; _perf.ignored = 0;
     }
     setInterval(() => perfFlush(false), 5000);
+    // v34.183 — settings arrive from the Control Panel in bursts (every saved
+    // value on page load, a whole profile on a switch). One restyle after the
+    // burst instead of one full restyle per setting.
+    let _toggleUpdateTimer = null;
+    function scheduleToggleUpdate() {
+        if (_toggleUpdateTimer) return;
+        _toggleUpdateTimer = setTimeout(() => {
+            _toggleUpdateTimer = null;
+            try { runUpdate(); } catch (e) { console.error(`${TAG} restyle after a settings change failed:`, e); }
+        }, 30);
+    }
     function runUpdate() {
         if (!isActive) return;
         const _t0 = performance.now();
@@ -12121,7 +12132,7 @@
                     }
                     setActiveState(!!newVal);
                 } else if (isActive && prev !== newVal) {
-                    runUpdate();
+                    scheduleToggleUpdate();
                 }
             } else if (msg.type === 'SET_TOGGLE' && msg.scriptId === HZ_SCRIPT_ID) {
                 handleHazardToggle(msg);   // v34.154: 🚧 Hazard Layer card (own scriptId)
