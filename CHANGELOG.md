@@ -1,3 +1,8 @@
+## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.39 (latest only) — 🌾 Crops: clearer "Nearest field"
+
+- The "Nearest ft" column is now **Nearest field**. It says **on site** instead of 0 when a crop field touches or lies under an FFZ, flight path or asset. A number means the site is clear of crops by that many feet.
+- 🌾 Crops itself is confirmed working live (42 sites in 28 s).
+
 ## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.38 (latest only) — ✈ Aircraft history reads a sample
 
 - **✈ Aircraft history no longer tries to read every flight** (feature #364). A fleet flies tens of thousands of flights a year, which is days of downloads.
