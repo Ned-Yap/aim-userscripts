@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.36
+// @version      1.37
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
-// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.36 (#363): 🌾 Crops — how much of each site is in and next to crop fields (USDA Cropland Data Layer): % crops on site, % within 0.5 mi of any FFZ / flight path / asset (editable), nearest field, flight-path miles over crops, crop mix; dusted crops by default, all crops optional, any crop can be switched off; crops layer on the landing map; Sheets / CSV. v1.35 (#362): 📶 LTE Validation — the FCC coverage model checked against the LTE signal our drones logged on flown sites. v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
+// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.37 (#364): ✈ Aircraft history inside 🌾 Crops — a year of our own flight records per site: aircraft heard at / below 500 ft over the crop radius (ADS-B + radar-only tracks from each flight's DAA archive), by month and per 100 flight hours, the aircraft themselves (registration lookup, ag aircraft flagged), every low pass with a Mission Logs link, miles + minutes our drones flew over crops, airstrips within 5 mi; optional drone DAA decisions. v1.36 (#363): 🌾 Crops — how much of each site is in and next to crop fields (USDA Cropland Data Layer): % crops on site, % within 0.5 mi of any FFZ / flight path / asset (editable), nearest field, flight-path miles over crops, crop mix; dusted crops by default, all crops optional, any crop can be switched off; crops layer on the landing map; Sheets / CSV. v1.35 (#362): 📶 LTE Validation — the FCC coverage model checked against the LTE signal our drones logged on flown sites. v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -19,6 +19,8 @@
 // @connect      api.opentopodata.org
 // @connect      elevation.nationalmap.gov
 // @connect      pdi.scinet.usda.gov
+// @connect      services6.arcgis.com
+// @connect      hexdb.io
 // @require      https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/vendor/lerc-2.0.0.js
 // @require      https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/vendor/polygon-clipping-0.15.7.umd.js
 // @run-at       document-end
@@ -56,6 +58,8 @@
 //     (crop-duster exposure) — % crops on site and within 0.5 mi of any FFZ /
 //     flight path / asset, nearest field, flight path over crops; USDA CDL.
 //     Dusted crops by default, any crop on / off; crops layer on the map.
+//     ✈ Aircraft history (#364): low aircraft over those crops from each
+//     flight's DAA archive, by month — plus our own miles flown over crops.
 //   ⛰ Base & Safe Zone Altitude (#351): saved altitude of every base
 //     station / safe zone vs the ground elevation under it, all sites —
 //     yellow over 5 ft, red over 10 ft; Sheets / CSV / HTML report.
@@ -187,7 +191,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.36';
+    const SCRIPT_VERSION = '1.37';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -287,7 +291,9 @@
             // v1.14 (#351): ⛰ Base & Safe Zone Altitude — scope, yellow / red limits (ft, saved altitude vs ground), row filter
             ba: { picked: true, prodOnly: true, warnFt: 5, redFt: 10, show: 'all' },
             // v1.36 (#363): 🌾 Crops — scope, radius around the site (mi), on-site distance (ft), dusted / all crops, crops switched off, yellow / red limits (%), row filter, map layer
-            cr: { picked: true, prodOnly: true, radiusMi: 0.5, onFt: 100, mode: 'dusted', off: {}, warnPct: 10, redPct: 25, show: 'all', map: false, mapOpacity: 0.7 },
+            cr: { picked: true, prodOnly: true, radiusMi: 0.5, onFt: 100, mode: 'dusted', off: {}, warnPct: 10, redPct: 25, show: 'all', map: false, mapOpacity: 0.7,
+                // v1.37 (#364): ✈ Aircraft history — days back, flights per run, low height (ft above site ground), airstrip distance (mi), read the drone's DAA decisions (app log)
+                ch: { days: 365, cap: 200, lowFt: 500, stripMi: 5, daaDec: false } },
             // v1.31 (#358): 🔷 Coverage Export — scope, flight paths in / out, flight-path width each side (ft), output shape, file format
             gf: { picked: true, prodOnly: true, fps: true, bufFt: 50, mode: 'outline', fmt: 'geojson' },
             // v1.17 (#353): ⛰ Terrain Profile — scope, ground change per FFZ (Δ ft), AGL window, elevation cell, margin, profile area, sort
@@ -376,6 +382,11 @@
                 if (typeof s.cr.mapOpacity === 'number' && s.cr.mapOpacity >= 0.1 && s.cr.mapOpacity <= 1) d.cr.mapOpacity = s.cr.mapOpacity;
                 if (['dusted', 'all'].includes(s.cr.mode)) d.cr.mode = s.cr.mode;
                 if (['all', 'flag', 'red'].includes(s.cr.show)) d.cr.show = s.cr.show;
+                if (s.cr.ch && typeof s.cr.ch === 'object') {
+                    const lim = { days: [1, 1100], cap: [1, 5000], lowFt: [50, 1500], stripMi: [1, 30] };
+                    Object.keys(lim).forEach(k => { const n = s.cr.ch[k]; if (typeof n === 'number' && n >= lim[k][0] && n <= lim[k][1]) d.cr.ch[k] = n; });
+                    if (typeof s.cr.ch.daaDec === 'boolean') d.cr.ch.daaDec = s.cr.ch.daaDec;
+                }
                 if (s.cr.off && typeof s.cr.off === 'object') Object.keys(s.cr.off).forEach(k => { if (s.cr.off[k] === true && /^\d+$/.test(k)) d.cr.off[k] = true; });
             }
             if (s.ba && typeof s.ba === 'object') {
@@ -9991,15 +10002,18 @@
         }
         const img = ctx.getImageData(0, 0, w, h).data;
         cv.width = 0; cv.height = 0;                         // release the backing store
+        // v1.37: the class + ring grids stay (1 byte per pixel each) — ✈ Aircraft history looks positions up in them
+        const gCls = new Uint8Array(w * h), gRing = new Uint8Array(w * h);
 
         // ---- count ----
         const tot = new Uint32Array(nb + 1), nd = new Uint32Array(nb + 1);
         const by = {}, nearBin = {}, nearIdx = {};
         for (let i = 0, n = w * h; i < n; i++) {
             const b = img[i * 4];
+            const c = (mask && !mask[i]) ? 0 : (cls[i] | 0);
+            gCls[i] = c; gRing[i] = b;
             if (b > nb) continue;                            // beyond the radius
             tot[b]++;
-            const c = (mask && !mask[i]) ? 0 : (cls[i] | 0);
             if (c === 0 || c === 81) { nd[b]++; continue; }  // background / clouds-no-data
             if (!CR_NAME[c]) continue;                       // not cropland
             let a = by[c];
@@ -10032,7 +10046,7 @@
                 }
             }
         });
-        return { empty: false, counts, cellM, stepM, nb, w, h, tot, nd, by, near, fpM, fpBy };
+        return { empty: false, counts, cellM, stepM, nb, w, h, tot, nd, by, near, fpM, fpBy, grid: { X1, Y2, pxM, w, h, cls: gCls, ring: gRing } };
     }
 
     async function crRun() {
@@ -10041,6 +10055,7 @@
         const ids = crScopeIds();
         if (!ids.length) { setStatus('Crops: no sites in scope (pick sites in 📦 Fleet Data or untick "picked only")'); return; }
         const seq = ++crSeq;
+        chSeq++; chRes = null;                                // the aircraft history belongs to the crop grids of the run it was made on
         const t0 = Date.now();
         const radiusMi = ftCfg.cr.radiusMi;
         crRes = { at: t0, running: true, seq, scope: (ftCfg.cr.picked && fdSelected.size) ? `picked (${ids.length})` : `all (${ids.length})`,
@@ -10274,8 +10289,8 @@
         const t = crView().tot;
         return `${t.red} red · ${t.yellow} yellow · ${t.sites} site(s) · ${crNum(t.cropAc, 0)} crop ac nearby`;
     }
-    function renderCrSection() {
-        if (!openSections.cr) return '';
+    function renderCrSection() { return openSections.cr ? renderCrMain() + renderChBlock() : ''; }
+    function renderCrMain() {
         const c = ftCfg.cr; const h = [];
         const running = !!(crRes && crRes.running);
         const dis = running ? 'disabled' : '';
@@ -10364,6 +10379,616 @@
                 + '</tr>');
         });
         h.push('</table></div>');
+        return h.join('');
+    }
+
+    // ------------------------------------------------------------------
+    // ✈ AIRCRAFT HISTORY (v1.37, #364) — the ag season from our own records.
+    // Needs a finished 🌾 Crops run (it reuses each site's crop grid + rings).
+    // For every flown flight of those sites in the window (default 1 year):
+    //   • /mission_positions/ → OUR exposure: miles + minutes flown over crops
+    //   • DAA archive (/missions/<id>/logs/daa_file/) → pingstation ADS-B feed
+    //     + radar-only tracks (radars_service.log ids that are not a heard
+    //     ICAO): every aircraft position inside the crop radius, with its
+    //     height above the site ground, + closest approach to the drone
+    //   • optional: the drone's own DAA decisions (__daa.log in the app-log
+    //     archive — a big download, off by default)
+    // "Low" = at / below lowFt (500) above the site ground. Site ground = the
+    // lowest 2 % of the drone's own track (it starts on the base). ADS-B
+    // altitude is PRESSURE altitude (altitudeType 0) — expect ± ~150 ft.
+    // We only hear aircraft WHILE a drone flies, so every count is also
+    // shown per 100 flight hours. No transponder + no radar = not seen.
+    // Per-flight results live in IndexedDB (re-runs skip finished flights);
+    // crop on / off, lowFt and a smaller radius re-count without a download.
+    // Extras: private / public airstrips near each site (FAA US_Airport) and
+    // a registration lookup (hexdb.io, ICAO hex only) that flags ag aircraft.
+    // ------------------------------------------------------------------
+    const CH_DB = 'aim-fleet-crophist', CH_STORE = 'flights', CH_V = 1;   // CH_V: bump when the stored per-flight shape changes
+    const CH_CONCURRENCY = 2, CH_LIST_CONCURRENCY = 3;
+    const CH_STORE_AGL_FT = 1500;        // samples above this are not kept (lowFt can be raised up to here without a re-read)
+    const CH_SAMPLE_GAP_S = 5, CH_SAMPLE_MAX = 150;
+    const CH_NEAR_KEEP_M = 5556;         // 3 NM — an aircraft that never came low is still kept when it passed this close to the drone
+    const CH_AIRBORNE_M = 10;            // drone counts as flying this far above the site ground
+    const CH_STRIP_URL = 'https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/US_Airport/FeatureServer/0/query';
+    const CH_HEX_URL = 'https://hexdb.io/api/v1/aircraft/';
+    const CH_HEX_CAP = 80;               // registration lookups per run
+    const CH_EMITTER = { 1: 'light', 2: 'small', 3: 'large', 4: 'large', 5: 'heavy', 6: 'high performance', 7: 'helicopter', 9: 'glider', 12: 'ultralight', 14: 'UAV' };
+    // Ag aircraft: purpose-built types, and owner names that say what they do. A hint, not proof.
+    const CH_AG_TYPE = /air tractor|thrush|ayres|ag[- ]?cat|pawnee|ag ?wagon|ag ?truck|ag ?husky|weatherly|dromader|callair|piper brave|snow s-?2|\bAT[- ]?[34568]0[124]/i;
+    const CH_AG_CODE = /^(AT3P|AT3T|AT4T|AT5T|AT6T|AT8T|SS2P|SS2T|G164|PA25|PA36|C188|M18|WW24|TBR1)$/i;
+    const CH_AG_OWNER = /\b(ag|agri\w*|aerial|spray\w*|crop\w*|dust\w*|applicat\w*|flying service)\b/i;
+    let chRes = null;       // { at, running, listing, stop, startYmd, endYmd, queue:[{sid,id,when,dur,name}], rows:{id:result}, siteErr:[], strips:{sid:[…]}, sitesDone, sitesTotal, runLeft, fresh, t:{n,bytes} }
+    let chSeq = 0;
+    let chAc = {};          // hex → { reg, mfr, type, tc, owner, ag } | { miss: true }
+    let chLastRender = 0;
+    let chTab = 'months';
+    const chDistM = (aLat, aLng, bLat, bLng) => {
+        const r = Math.PI / 180, dLat = (bLat - aLat) * r, dLng = (bLng - aLng) * r;
+        const x = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(dLng / 2) ** 2;
+        return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(x)));
+    };
+    // US ICAO hex → N-number. Copied from AIM Mission Logs (mlIcaoToN) — edit there, re-copy here.
+    function chIcaoToN(hex) {
+        let icao = parseInt(hex, 16);
+        if (!(icao >= 0xA00001 && icao <= 0xADF7C7)) return null;
+        icao -= 0xA00001;
+        const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        const suffix = (rem) => { if (rem === 0) return ''; rem -= 1; const a = Math.floor(rem / 25), b = rem % 25; return L[a] + (b > 0 ? L[b - 1] : ''); };
+        let n = 'N';
+        n += String(Math.floor(icao / 101711) + 1); icao %= 101711;
+        if (icao < 601) return n + suffix(icao); icao -= 601;
+        n += String(Math.floor(icao / 10111)); icao %= 10111;
+        if (icao < 601) return n + suffix(icao); icao -= 601;
+        n += String(Math.floor(icao / 951)); icao %= 951;
+        if (icao < 601) return n + suffix(icao); icao -= 601;
+        n += String(Math.floor(icao / 35)); icao %= 35;
+        if (icao === 0) return n; icao -= 1;
+        return icao < 24 ? n + L[icao] : n + String(icao - 24);
+    }
+    function chDbOp(mode, fn) {
+        return new Promise((resolve, reject) => {
+            let open;
+            try { open = indexedDB.open(CH_DB, 1); } catch (e) { reject(e); return; }
+            open.onupgradeneeded = () => { if (!open.result.objectStoreNames.contains(CH_STORE)) open.result.createObjectStore(CH_STORE); };
+            open.onerror = () => reject(open.error || new Error('IndexedDB open failed'));
+            open.onsuccess = () => {
+                const db = open.result; let rq;
+                try {
+                    const tx = db.transaction(CH_STORE, mode);
+                    rq = fn(tx.objectStore(CH_STORE));
+                    tx.oncomplete = () => { db.close(); resolve(rq ? rq.result : undefined); };
+                    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || new Error('IndexedDB transaction failed')); };
+                } catch (e) { db.close(); reject(e); }
+            };
+        });
+    }
+    const chKey = (id) => `${location.hostname}|${id}`;
+    // A stored flight is only reused when it was counted on the same crop grid and with the same options.
+    function chSig(sid) {
+        const s = crRes && crRes.sites[sid], r = s && s.rec;
+        return r ? `${CH_V}|${crRes.timeMs}|${crRes.radiusMi}|${r.w}x${r.h}|${ftCfg.cr.ch.daaDec ? 1 : 0}` : '';
+    }
+    // lat/lng → index into the site's grid, or -1 outside it
+    function chGridIdx(g, lat, lng) {
+        const col = Math.floor((tpMercX(lng) - g.X1) / g.pxM), row = Math.floor((g.Y2 - tpMercY(lat)) / g.pxM);
+        return (col < 0 || row < 0 || col >= g.w || row >= g.h) ? -1 : row * g.w + col;
+    }
+
+    // ---- parsers (pure) ----
+    // pingstation NDJSON (pretty-printed objects back to back) → Map(hex → { cs, em, pts:[{t,lat,lng,altM}] })
+    function chParsePing(bytes) {
+        const text = new TextDecoder('utf-8').decode(bytes);
+        const by = new Map();
+        let depth = 0, start = 0, bad = 0, recs = 0;
+        for (let i = 0; i < text.length; i++) {
+            const c = text.charCodeAt(i);
+            if (c === 123) { if (depth === 0) start = i; depth++; }
+            else if (c === 125 && depth > 0) {
+                depth--;
+                if (depth !== 0) continue;
+                let rec;
+                try { rec = JSON.parse(text.slice(start, i + 1)); } catch (e) { bad++; continue; }
+                recs++;
+                for (const a of (rec.aircraft || [])) {
+                    if (typeof a.latDD !== 'number' || typeof a.lonDD !== 'number' || typeof a.altitudeMM !== 'number') continue;
+                    const t = a.timeStamp ? Date.parse(a.timeStamp) : NaN;
+                    if (!isFinite(t)) continue;
+                    const key = String(a.icaoAddress || '').toUpperCase();
+                    if (!key) continue;
+                    let o = by.get(key);
+                    if (!o) { o = { cs: '', em: null, pts: [] }; by.set(key, o); }
+                    o.pts.push({ t, lat: a.latDD, lng: a.lonDD, altM: a.altitudeMM / 1000 });
+                    if (a.callsign && String(a.callsign).trim()) o.cs = String(a.callsign).trim();
+                    if (a.emitterType != null) o.em = a.emitterType;
+                }
+            }
+        }
+        return { by, bad, recs };
+    }
+    // radars_service.log → tracks whose id is NOT a heard ICAO (the fused feed repeats ADS-B aircraft under the decimal ICAO)
+    function chParseRadar(bytes, heard) {
+        const text = new TextDecoder('utf-8').decode(bytes);
+        const by = new Map();
+        const tag = 'Radars tracks published: ';
+        let p = 0;
+        for (;;) {
+            const a = text.indexOf(tag, p);
+            if (a < 0) break;
+            let b = text.indexOf('\n', a); if (b < 0) b = text.length;
+            p = b;
+            let j;
+            try { j = JSON.parse(text.slice(a + tag.length, b)); } catch (e) { continue; }
+            for (const d of ((j && j.detections) || [])) {
+                if (typeof d.lat !== 'number' || typeof d.lon !== 'number' || typeof d.alt !== 'number' || !(d.timestamp > 0)) continue;
+                const hex = Number(d.id).toString(16).toUpperCase().padStart(6, '0');
+                if (heard.has(hex)) continue;
+                const key = `R${d.id}`;
+                let o = by.get(key);
+                if (!o) { o = { cs: '', em: null, pts: [] }; by.set(key, o); }
+                const t = d.timestamp * 1000;
+                if (o.pts.length && o.pts[o.pts.length - 1].t === t) continue;      // the same track is published several times a second
+                o.pts.push({ t, lat: d.lat, lng: d.lon, altM: d.alt });
+            }
+        }
+        return by;
+    }
+    // drone __daa.log → seconds with an active threat + the threat ids
+    function chParseDaaLog(bytes) {
+        const text = new TextDecoder('utf-8').decode(bytes);
+        const re = /Decision made: \{'decision': \{'action': (-?\d+)[^\n]*?'threats': \[([^\]]*)\]/g;
+        const ids = new Set(); let thr = 0, act = 0, runs = 0, m;
+        while ((m = re.exec(text))) {
+            runs++;
+            const list = m[2].trim();
+            if (!list) continue;
+            thr++;
+            if (m[1] !== '0') act++;
+            list.split(',').forEach(x => { const n = Number(x.trim()); if (isFinite(n) && n > 0) ids.add(n <= 0xFFFFFF ? n.toString(16).toUpperCase().padStart(6, '0') : `R${n}`); });
+        }
+        return { runs, thr, act, ids: Array.from(ids) };
+    }
+    // One flight's aircraft against the site grid + the drone track → compact rows (pure)
+    function chAircraftRows(by, track, g, nb, groundM) {
+        const out = [];
+        for (const [key, o] of by) {
+            const pts = o.pts.sort((a, b) => a.t - b.t);
+            const low = []; let lastKeep = -Infinity, minAgl = null, closest = null;
+            for (const p of pts) {
+                const d = lvAt(track, p.t);
+                if (d) {
+                    const dist = chDistM(p.lat, p.lng, d.lat, d.lng);
+                    if (!closest || dist < closest[0]) closest = [dist, d.asl != null ? p.altM - d.asl : null, p.t];
+                }
+                const i = chGridIdx(g, p.lat, p.lng);
+                if (i < 0) continue;
+                const ring = g.ring[i];
+                if (ring > nb) continue;                                    // outside the crop radius
+                const agl = Math.round((p.altM - groundM) * FT_PER_M);
+                if (agl > CH_STORE_AGL_FT) continue;
+                if (minAgl == null || agl < minAgl) minAgl = agl;
+                if (p.t - lastKeep < CH_SAMPLE_GAP_S * 1000 || low.length >= CH_SAMPLE_MAX) continue;
+                lastKeep = p.t;
+                low.push([Math.round(p.t / 1000), Math.round(p.lat * 1e5) / 1e5, Math.round(p.lng * 1e5) / 1e5, agl, g.cls[i], ring]);                      // [s, lat, lng, ft above ground, crop class, ring]
+            }
+            if (!low.length && !(closest && closest[0] <= CH_NEAR_KEEP_M)) continue;
+            out.push({ ic: key, cs: o.cs, em: o.em, minAgl, low, cl: closest ? [Math.round(closest[0] * FT_PER_M), closest[1] != null ? Math.round(closest[1] * FT_PER_M) : null, closest[2]] : null });
+        }
+        return out;
+    }
+    // Our own exposure: miles + minutes flown per crop class while airborne (pure)
+    function chOwnExposure(track, g, groundM) {
+        const by = {}; let mi = 0, min = 0;
+        const a = track.pts;
+        for (let k = 1; k < a.length; k++) {
+            const p = a[k - 1], q = a[k];
+            const dt = (q.t - p.t) / 60000;
+            if (!(dt > 0) || dt > 1) continue;                               // a gap in the track is not flight time
+            if (p.asl == null || p.asl - groundM < CH_AIRBORNE_M) continue;
+            const dMi = chDistM(p.lat, p.lng, q.lat, q.lng) / 1609.344;
+            mi += dMi; min += dt;
+            const i = chGridIdx(g, (p.lat + q.lat) / 2, (p.lng + q.lng) / 2);
+            if (i < 0) continue;
+            const c = g.cls[i];
+            if (!CR_NAME[c]) continue;
+            const e = by[c] || (by[c] = [0, 0]);
+            e[0] += dMi; e[1] += dt;
+        }
+        Object.keys(by).forEach(c => { by[c] = [Math.round(by[c][0] * 1000) / 1000, Math.round(by[c][1] * 100) / 100]; });
+        return { mi: Math.round(mi * 100) / 100, min: Math.round(min * 10) / 10, by };
+    }
+
+    async function chOneFlight(q, isDead) {
+        const s = crRes.sites[q.sid], r = s && s.rec;
+        if (!r || !r.grid) return { st: 'error', note: 'the site has no crop grid — run 🌾 Crops again' };
+        const out = { st: 'ok', sid: q.sid, id: q.id, when: q.when, durMin: Math.round(q.dur / 6000) / 10, name: q.name, heard: 0, ac: [], own: null, daa: null, note: '', mb: 0 };
+        try {
+            const pos = await fdFetchTrack(q.id);
+            if (isDead()) return null;
+            const track = lvTrack(pos);
+            if (!track.pts.length || track.ground == null) return Object.assign(out, { st: 'notrack', note: 'no flown track on the server' });
+            out.own = chOwnExposure(track, r.grid, track.ground);
+            let link = null;
+            try { link = await fdGetJson(`/missions/${encodeURIComponent(q.id)}/logs/daa_file/`, 30000); }
+            catch (e) { if (!/HTTP 404/.test(String(e && e.message))) throw e; }
+            if (isDead()) return null;
+            if (!link || !link.download_link) { out.st = 'nodaa'; out.note = 'no DAA archive on the server'; }
+            else {
+                let gz = await esFetchBinary(link.download_link);
+                if (isDead()) return null;
+                out.mb += gz.length / 1048576;
+                const un = await esUnpackWanted(gz, (base) => /^pingstation/i.test(base) || /^radars_service\.log$/i.test(base));
+                gz = null;
+                const ping = un.files.find(f => /^pingstation/i.test(f.base)), radar = un.files.find(f => /^radars_service\.log$/i.test(f.base));
+                if (!ping && !radar) { out.st = 'nodaa'; out.note = 'DAA archive holds no ADS-B feed or radar log'; }
+                else {
+                    const parsed = ping ? chParsePing(ping.bytes) : { by: new Map(), bad: 0, recs: 0 };
+                    const by = parsed.by;
+                    if (radar) chParseRadar(radar.bytes, new Set(by.keys())).forEach((v, k) => by.set(k, v));
+                    out.heard = by.size;
+                    out.ac = chAircraftRows(by, track, r.grid, r.nb, track.ground);
+                    if (parsed.bad) out.note = `${parsed.bad} unreadable ADS-B record(s) skipped`;
+                }
+            }
+            if (ftCfg.cr.ch.daaDec) {
+                let alink = null;
+                try { alink = await fdGetJson(`/missions/${encodeURIComponent(q.id)}/logs/new_app_log/`, 30000); }
+                catch (e) { if (!/HTTP 404/.test(String(e && e.message))) throw e; }
+                if (isDead()) return null;
+                if (alink && alink.download_link) {
+                    let gz = await esFetchBinary(alink.download_link);
+                    if (isDead()) return null;
+                    out.mb += gz.length / 1048576;
+                    const un = await esUnpackWanted(gz, (base) => /__daa\.log$/i.test(base));
+                    gz = null;
+                    if (un.files[0]) out.daa = chParseDaaLog(un.files[0].bytes);
+                }
+            }
+            return out;
+        } catch (e) {
+            if (isDead()) return null;
+            const msg = String(e && e.message || e);
+            console.warn(`${TAG} aircraft history: mission ${q.id} failed:`, e);
+            return Object.assign(out, { st: /too large/.test(msg) ? 'toolarge' : 'error', note: msg, fatal: /401\/403|login page/.test(msg) });
+        }
+    }
+    function chGmJson(url, ms) {
+        return new Promise((resolve, reject) => {
+            if (typeof GM_xmlhttpRequest !== 'function') { reject(new Error('GM_xmlhttpRequest not available')); return; }
+            try {
+                GM_xmlhttpRequest({ method: 'GET', url, timeout: ms || 20000,
+                    onload: (r) => { if (r.status === 404) { resolve(null); return; } if (r.status < 200 || r.status >= 300) { reject(new Error(`HTTP ${r.status}`)); return; } try { resolve(JSON.parse(r.responseText)); } catch (e) { reject(new Error('answer is not JSON')); } },
+                    onerror: () => reject(new Error('network error')), ontimeout: () => reject(new Error('timed out')) });
+            } catch (e) { reject(e); }
+        });
+    }
+    // Airports / airstrips within stripMi of the site (FAA US_Airport). Private-use strips are where ag aircraft usually work from.
+    async function chFetchStrips(sid) {
+        const g = crRes.sites[sid].rec.grid;
+        const lat = crInvMercLat(g.Y2 - g.h * g.pxM / 2), lng = crInvMercLng(g.X1 + g.w * g.pxM / 2);
+        const params = new URLSearchParams({ geometry: `${lng},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326', distance: String(Math.round(ftCfg.cr.ch.stripMi * 1609.344)), units: 'esriSRUnit_Meter',
+            outFields: 'IDENT,NAME,TYPE_CODE,PRIVATEUSE', returnGeometry: 'true', outSR: '4326', f: 'json' });
+        const j = await chGmJson(`${CH_STRIP_URL}?${params.toString()}`, 30000);
+        if (!j || !Array.isArray(j.features)) throw new Error(j && j.error && j.error.message ? j.error.message : 'unexpected airport answer');
+        return j.features.filter(f => f && f.geometry && isFinite(f.geometry.x)).map(f => {
+            const a = f.attributes || {};
+            return { ident: a.IDENT || '', name: a.NAME || '', heli: a.TYPE_CODE === 'HP', priv: Number(a.PRIVATEUSE) === 1, lat: f.geometry.y, lng: f.geometry.x, mi: Math.round(chDistM(lat, lng, f.geometry.y, f.geometry.x) / 160.9344) / 10 };
+        }).sort((a, b) => a.mi - b.mi);
+    }
+    function chAgOf(a) {
+        if (!a || a.miss) return false;
+        return CH_AG_CODE.test(a.tc || '') || CH_AG_TYPE.test(`${a.mfr || ''} ${a.type || ''}`) || CH_AG_OWNER.test(a.owner || '');
+    }
+    // Registration lookups for the aircraft that came low (ICAO hex only goes out). Kept in IndexedDB.
+    async function chLookupAircraft(isDead) {
+        const want = new Set();
+        Object.keys(chRes.rows).forEach(id => (chRes.rows[id].ac || []).forEach(a => { if (a.low && a.low.length && /^[0-9A-F]{6}$/.test(a.ic) && !chAc[a.ic]) want.add(a.ic); }));
+        let n = 0;
+        for (const hex of want) {
+            if (isDead() || n >= CH_HEX_CAP) break;
+            let rec = null;
+            try { rec = await chDbOp('readonly', st => st.get(`ac|${hex}`)); } catch (e) { console.warn(`${TAG} aircraft history: registration cache read failed:`, e); }
+            if (!rec) {
+                n++;
+                try {
+                    const j = await chGmJson(`${CH_HEX_URL}${hex.toLowerCase()}`, 15000);
+                    rec = (j && (j.Registration || j.Type || j.RegisteredOwners)) ? { reg: j.Registration || '', mfr: j.Manufacturer || '', type: j.Type || '', tc: j.ICAOTypeCode || '', owner: j.RegisteredOwners || '' } : { miss: true };
+                    chDbOp('readwrite', st => st.put(rec, `ac|${hex}`)).catch(e => console.warn(`${TAG} aircraft history: registration cache write failed:`, e));
+                } catch (e) { console.warn(`${TAG} aircraft history: registration lookup ${hex} failed (${e.message})`); continue; }
+                await new Promise(r => setTimeout(r, 300));
+            }
+            rec.ag = chAgOf(rec);
+            chAc[hex] = rec;
+        }
+    }
+    function chPending() { return chRes ? chRes.queue.filter(q => !chRes.rows[q.id] || chRes.rows[q.id].st === 'error') : []; }
+    function chRerender(force) {
+        const now = Date.now();
+        if (!force && now - chLastRender < 1500) return;
+        chLastRender = now;
+        fdRenderKeepScroll();
+    }
+    async function chRun(cont) {
+        if (chRes && chRes.running) return;
+        if (!crRes || crRes.running) { setStatus('Aircraft history: run 🌾 Crops first — it reuses each site\'s crop map'); return; }
+        const sids = crRes.order.filter(sid => crRes.sites[sid] && crRes.sites[sid].rec && crRes.sites[sid].rec.grid);
+        if (!sids.length) { setStatus('Aircraft history: the Crops run has no site with a crop map'); return; }
+        const seq = ++chSeq;
+        const isDead = () => chSeq !== seq || !chRes || chRes.stop;
+        const c = ftCfg.cr.ch;
+        if (!cont || !chRes) {
+            const end = new Date(); const start = new Date(); start.setDate(start.getDate() - c.days);
+            chRes = { at: Date.now(), running: true, listing: true, stop: false, startYmd: fdYmd(start), endYmd: fdYmd(end), days: c.days, queue: [], rows: {}, siteErr: [], strips: {}, sitesDone: 0, sitesTotal: sids.length, runLeft: 0, fresh: 0, t: { n: 0, bytes: 0 } };
+            chRerender(true);
+            console.log(`${TAG} aircraft history: listing flights on ${sids.length} site(s), ${chRes.startYmd} → ${chRes.endYmd}`);
+            const seen = new Set(); const now = Date.now(); let ci = 0;
+            const lister = async () => {
+                while (ci < sids.length) {
+                    if (isDead()) return;
+                    const sid = sids[ci++];
+                    try {
+                        const got = await nvFetchSite(sid, start, end, isDead);
+                        got.rows.forEach(m => {
+                            if (!m || m.id == null || seen.has(m.id)) return;
+                            seen.add(m.id);
+                            const dur = Number(m.duration);
+                            if (!(dur > 0)) return;                                  // never flew
+                            const t0 = Date.parse(m.when);
+                            if (isFinite(t0) && now - (t0 + dur) < NV_FRESH_MIN * 60000) { chRes.fresh++; return; }   // logs may still be uploading
+                            chRes.queue.push({ sid, id: m.id, when: m.when || '', dur, name: m.app_name || '' });
+                        });
+                        if (got.partial) chRes.siteErr.push(`${siteName(sid)}: page cap hit — older flights not listed`);
+                    } catch (e) {
+                        if (isDead()) return;
+                        chRes.siteErr.push(`${siteName(sid)}: ${(e && e.message) || e}`);
+                        console.warn(`${TAG} aircraft history: listing site ${sid} failed:`, e);
+                    }
+                    try { chRes.strips[sid] = await chFetchStrips(sid); }
+                    catch (e) { chRes.strips[sid] = null; console.warn(`${TAG} aircraft history: airstrips for site ${sid} not read (${e.message})`); }
+                    chRes.sitesDone++;
+                    setStatus(`Aircraft history: listing flights… ${chRes.sitesDone}/${chRes.sitesTotal} site(s) · ${chRes.queue.length} flown`);
+                }
+            };
+            await Promise.all(Array.from({ length: Math.min(CH_LIST_CONCURRENCY, sids.length) }, lister));
+            if (chSeq !== seq) return;
+            chRes.queue.sort((a, b) => (Date.parse(b.when) || 0) - (Date.parse(a.when) || 0));
+            chRes.listing = false;
+            if (chRes.stop) { chRes.running = false; setStatus('Aircraft history stopped while listing flights'); chRerender(true); return; }
+        }
+        chRes.running = true; chRes.stop = false;
+        const pending = chPending();
+        let budget = c.cap, cursor = 0, fatal = null;
+        chRes.runLeft = Math.min(c.cap, pending.length);
+        chRerender(true);
+        console.log(`${TAG} aircraft history: ${pending.length} flight(s) to read, cap ${c.cap} this run`);
+        const worker = async () => {
+            for (;;) {
+                if (isDead() || cursor >= pending.length) return;
+                const q = pending[cursor++];
+                const sig = chSig(q.sid);
+                let r = null;
+                try { const got = await chDbOp('readonly', st => st.get(chKey(q.id))); if (got && got.sig === sig && got.r && got.r.st !== 'error') r = Object.assign({ cached: true }, got.r); }
+                catch (e) { console.warn(`${TAG} aircraft history: cache read failed for ${q.id}:`, e); }
+                if (isDead()) return;
+                if (!r) {
+                    if (budget <= 0) { cursor--; return; }
+                    budget--;
+                    r = await chOneFlight(q, isDead);
+                    if (!r) return;                                          // stopped mid-flight — stays pending
+                    chRes.t.n++; chRes.t.bytes += (r.mb || 0) * 1048576;
+                    if (r.fatal) { fatal = r.note; chRes.stop = true; }
+                    chRes.runLeft = Math.max(0, chRes.runLeft - 1);
+                    if (r.st !== 'error') chDbOp('readwrite', st => st.put({ sig, at: Date.now(), r }, chKey(q.id))).catch(e => console.warn(`${TAG} aircraft history: cache write failed for ${q.id}:`, e));
+                }
+                chRes.rows[q.id] = r;
+                const done = Object.keys(chRes.rows).length;
+                setStatus(`Aircraft history… ${done}/${chRes.queue.length} flight(s) read`);
+                chRerender(false);
+                await ftYield();
+            }
+        };
+        await Promise.all(Array.from({ length: CH_CONCURRENCY }, worker));
+        if (chSeq !== seq || !chRes) return;
+        if (!chRes.stop) { try { await chLookupAircraft(isDead); } catch (e) { console.warn(`${TAG} aircraft history: registration lookups failed:`, e); } }
+        if (chSeq !== seq || !chRes) return;
+        chRes.running = false; chRes.runLeft = 0;
+        const left = chPending().length, v = chView();
+        setStatus(fatal ? `Aircraft history stopped — ${fatal}` : `Aircraft history ${chRes.stop ? 'stopped' : left ? 'batch done' : 'done'} — ${v.tot.flights} flight(s) read · ${v.tot.lowAc} low aircraft pass(es), ${v.tot.lowCrop} over crops${left ? ` · ${left} left — ▶ Continue` : ''}`);
+        console.log(`${TAG} aircraft history: run finished — ${v.tot.flights}/${chRes.queue.length} read, ${v.tot.lowAc} low pass(es), ${left} left · ${chRes.t.n} download(s), ${(chRes.t.bytes / 1048576).toFixed(0)} MB`);
+        chRerender(true);
+    }
+    function chStop() {
+        if (!chRes || !chRes.running) return;
+        chRes.stop = true;
+        esInflight.forEach(req => { try { req.abort(); } catch (e) { console.warn(`${TAG} aircraft history: abort failed`, e); } });
+        esInflight.clear();
+        setStatus('Aircraft history stopping…');
+    }
+
+    // Everything under the CURRENT settings (low height, crops on / off, radius up to the Crops run's).
+    function chView() {
+        const c = ftCfg.cr, lowFt = c.ch.lowFt;
+        const sel = new Set(crSelCodes());
+        const radM = Math.min(c.radiusMi, crRes ? crRes.radiusMi : c.radiusMi) * 1609.344;
+        const kROf = {};       // sid → last ring inside the radius — the same rule the crop percentages use
+        const kR = (sid) => { if (kROf[sid] == null) { const s = crRes && crRes.sites[sid], r = s && s.rec; kROf[sid] = r ? Math.max(1, Math.min(r.nb, Math.round(radM / r.stepM))) : 255; } return kROf[sid]; };
+        const mk = () => ({ flights: 0, hrs: 0, ownMi: 0, ownCropMi: 0, ownCropMin: 0, heard: 0, lowAc: 0, lowCrop: 0, ag: 0, noDaa: 0, noTrack: 0, err: 0, thr: 0, minAgl: null, closeFt: null });
+        const tot = mk(), months = {}, sites = {}, acs = {}, passes = [];
+        if (!chRes) return { tot, months: [], sites: [], acs: [], passes };
+        chRes.queue.forEach(q => {
+            const r = chRes.rows[q.id];
+            if (!r) return;
+            const ym = (q.when || '').slice(0, 7) || '?';
+            const M = months[ym] || (months[ym] = Object.assign(mk(), { ym })), S = sites[q.sid] || (sites[q.sid] = Object.assign(mk(), { sid: q.sid, name: siteName(q.sid) }));
+            const add = (k, n) => { tot[k] += n; M[k] += n; S[k] += n; };
+            if (r.st === 'error' || r.st === 'toolarge') { add('err', 1); return; }
+            if (r.st === 'notrack') { add('noTrack', 1); return; }
+            add('flights', 1);
+            if (r.st === 'nodaa') add('noDaa', 1);
+            if (r.own) {
+                add('hrs', r.own.min / 60); add('ownMi', r.own.mi);
+                Object.keys(r.own.by).forEach(code => { if (sel.has(Number(code))) { add('ownCropMi', r.own.by[code][0]); add('ownCropMin', r.own.by[code][1]); } });
+            }
+            add('heard', r.heard || 0);
+            if (r.daa && r.daa.thr) add('thr', 1);
+            (r.ac || []).forEach(a => {
+                [tot, M, S].forEach(o => { if (a.cl && (o.closeFt == null || a.cl[0] < o.closeFt)) o.closeFt = a.cl[0]; });
+                const low = (a.low || []).filter(p => p[3] <= lowFt && p[5] <= kR(q.sid));
+                if (!low.length) return;
+                const over = low.filter(p => sel.has(p[4]));
+                const minAgl = Math.min(...low.map(p => p[3]));
+                const info = chAc[a.ic], ag = !!(info && info.ag);
+                add('lowAc', 1); if (over.length) add('lowCrop', 1); if (ag) add('ag', 1);
+                [tot, M, S].forEach(o => { if (o.minAgl == null || minAgl < o.minAgl) o.minAgl = minAgl; });
+                const A = acs[a.ic] || (acs[a.ic] = { ic: a.ic, cs: '', em: a.em, passes: 0, over: 0, minAgl: null, sites: new Set(), months: new Set(), last: '' });
+                A.passes++; if (over.length) A.over++; if (a.cs) A.cs = a.cs; A.sites.add(siteName(q.sid)); A.months.add(ym);
+                if (A.minAgl == null || minAgl < A.minAgl) A.minAgl = minAgl;
+                if (q.when > A.last) A.last = q.when;
+                const at = (over[0] || low[0]);
+                passes.push({ q, a, minAgl, secs: low.length * CH_SAMPLE_GAP_S, over: over.length > 0, crop: over.length ? CR_NAME[over[0][4]] : '', lat: at[1], lng: at[2], ag, thr: !!(r.daa && r.daa.ids && r.daa.ids.includes(a.ic)) });
+            });
+        });
+        passes.sort((x, y) => (y.q.when || '').localeCompare(x.q.when || ''));
+        return { tot, months: Object.keys(months).sort().map(k => months[k]), sites: Object.keys(sites).map(k => sites[k]).sort((a, b) => (b.lowAc - a.lowAc) || (b.ownCropMin - a.ownCropMin)),
+            acs: Object.keys(acs).map(k => acs[k]).sort((a, b) => (b.passes - a.passes) || ((a.minAgl || 0) - (b.minAgl || 0))), passes };
+    }
+    const chPer100 = (n, hrs) => hrs >= 1 ? crNum(n / hrs * 100, 1) : '—';
+    const chAcLabel = (ic, cs) => /^R/.test(ic) ? `radar track ${ic.slice(1)}` : (cs || chIcaoToN(ic) || ic);
+    function chAcInfo(ic) {
+        const a = chAc[ic];
+        if (/^R/.test(ic)) return 'no transponder (radar only)';
+        if (!a) return '';
+        if (a.miss) return 'not in the registration list';
+        return [a.type || a.mfr, a.owner].filter(Boolean).join(' · ');
+    }
+    function chTables() {
+        const v = chView(), c = ftCfg.cr.ch;
+        const agg = (first, rows, label) => ({
+            cols: [first, 'Flights read', 'Flight hours', `Low aircraft (≤ ${c.lowFt} ft)`, 'Low per 100 flight h', 'Low over crops', 'Ag aircraft', 'Lowest ft', 'Closest to drone ft', 'Aircraft heard', 'Our miles over crops', 'Our minutes over crops', 'Flights with a DAA threat', 'No DAA archive'],
+            rows: rows.map(m => [label(m), m.flights, crRound1(m.hrs), m.lowAc, m.hrs >= 1 ? crRound1(m.lowAc / m.hrs * 100) : '', m.lowCrop, m.ag, m.minAgl != null ? m.minAgl : '', m.closeFt != null ? m.closeFt : '', m.heard, crRound1(m.ownCropMi), Math.round(m.ownCropMin), c.daaDec ? m.thr : 'not read', m.noDaa]) });
+        return {
+            v,
+            months: agg('Month', v.months, m => m.ym),
+            sites: agg('Site', v.sites, s => s.name),
+            acs: { cols: ['Aircraft', 'ICAO', 'N-number', 'Type / owner', 'Ag aircraft', 'Kind', 'Low passes', 'Over crops', 'Lowest ft', 'Sites', 'Months', 'Last seen'],
+                rows: v.acs.map(a => [chAcLabel(a.ic, a.cs), /^R/.test(a.ic) ? '' : a.ic, chIcaoToN(a.ic) || '', chAcInfo(a.ic), chAc[a.ic] && chAc[a.ic].ag ? 'YES' : '', CH_EMITTER[a.em] || '', a.passes, a.over, a.minAgl, Array.from(a.sites).join(', '), Array.from(a.months).sort().join(', '), (a.last || '').slice(0, 10)]) },
+            passes: { cols: ['When (UTC)', 'Site', 'Mission', 'Flight', 'Aircraft', 'Type / owner', 'Ag aircraft', 'Lowest ft above ground', 'Seconds low (about)', 'Over crops', 'Crop', 'Closest to drone ft', 'Above / below drone ft', 'Drone flagged it', 'Lat', 'Lng', 'Mission Logs'],
+                rows: v.passes.map(p => [(p.q.when || '').replace('T', ' ').slice(0, 16), siteName(p.q.sid), p.q.name, p.q.id, chAcLabel(p.a.ic, p.a.cs), chAcInfo(p.a.ic), p.ag ? 'YES' : '', p.minAgl, p.secs, p.over ? 'YES' : '', p.crop, p.a.cl ? p.a.cl[0] : '', p.a.cl && p.a.cl[1] != null ? p.a.cl[1] : '', c.daaDec ? (p.thr ? 'YES' : '') : 'not read', p.lat, p.lng, esCardUrl(p.q.id)]) },
+        };
+    }
+    function chCopySheets() {
+        if (!chRes || chRes.running) { setStatus('Aircraft history: run it first'); return; }
+        const t = chTables();
+        const esc = (x) => escapeHtml(String(x == null ? '' : x));
+        const tbl = (title, o) => `<p><b>${esc(title)}</b></p><table border="1" style="border-collapse:collapse"><tr>${o.cols.map(h => `<th style="background:#1a2029;color:#7adfe6">${esc(h)}</th>`).join('')}</tr>${o.rows.map(r => `<tr>${r.map(x => /^https?:\/\//.test(String(x)) ? `<td><a href="${esc(x)}">open</a></td>` : `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+        const head = `AIM Aircraft history near crops — ${chRes.startYmd} → ${chRes.endYmd} — ${t.v.tot.flights} of ${chRes.queue.length} flight(s) read — low = at / below ${ftCfg.cr.ch.lowFt} ft above the site ground — ${crSettingsText()}`;
+        const parts = [['By month', t.months], ['By site', t.sites], ['Aircraft that came low', t.acs], ['Every low pass', t.passes]];
+        const html = `<p><b>${esc(head)}</b></p>` + parts.map(p => tbl(p[0], p[1])).join('<p></p>');
+        const text = [head].concat(parts.map(p => [p[0], p[1].cols.join('\t')].concat(p[1].rows.map(r => r.join('\t'))).join('\n'))).join('\n\n');
+        copyHtmlToClipboard(html, text, `Aircraft history copied — 4 tables for Sheets (${t.passes.rows.length} low pass(es))`);
+    }
+    function chDownloadCsv() {
+        if (!chRes || chRes.running) { setStatus('Aircraft history: run it first'); return; }
+        const t = chTables().passes;
+        if (!t.rows.length) { setStatus('Aircraft history: no low pass to export'); return; }
+        const q = (x) => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
+        fdDownload(new Blob(['﻿' + [t.cols.map(q).join(',')].concat(t.rows.map(r => r.map(q).join(','))).join('\r\n')], { type: 'text/csv;charset=utf-8' }), `AIM_Aircraft_Low_Passes_${fdYmd(new Date(chRes.at))}.csv`);
+        setStatus(`Aircraft history CSV — ${t.rows.length} low pass(es)`);
+    }
+    function chOpt(t) {
+        const k = t.getAttribute('data-ch-opt'); const c = ftCfg.cr.ch;
+        if (k === 'daaDec') c.daaDec = !!t.checked;
+        else if (k === 'tab') { if (['months', 'sites', 'acs', 'passes'].includes(t.value)) chTab = t.value; fdRenderKeepScroll(); return; }
+        else {
+            const lim = { days: [1, 1100, 'days back must be 1–1,100'], cap: [1, 5000, 'flights per run must be 1–5,000'], lowFt: [50, CH_STORE_AGL_FT, `the low height must be 50–${CH_STORE_AGL_FT} ft`], stripMi: [1, 30, 'the airstrip distance must be 1–30 mi'] }[k];
+            if (!lim) return;
+            const n = Number(t.value);
+            if (String(t.value).trim() === '' || !isFinite(n) || n < lim[0] || n > lim[1]) { setStatus(`Aircraft history: ${lim[2]}`); fdRenderKeepScroll(); return; }
+            c[k] = k === 'stripMi' ? n : Math.round(n);
+        }
+        saveCfg(); fdRenderKeepScroll();
+    }
+    function renderChBlock() {
+        const c = ftCfg.cr.ch, h = [];
+        const running = !!(chRes && chRes.running);
+        const dis = running ? 'disabled' : '';
+        const inCss = 'background:#11151c;color:#ddd;border:1px solid #333;border-radius:3px;padding:1px 3px;';
+        const row = 'padding:4px 10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #222834;';
+        h.push('<div style="padding:5px 10px;background:#161b24;border-top:1px solid #2a3140;border-bottom:1px solid #222834;color:#7adfe6;font-weight:bold">✈ Aircraft history <span style="color:#888;font-weight:normal">low aircraft near these crops, from our own flight records — to see the ag season</span></div>');
+        h.push(`<div style="${row}">`
+            + `<label title="How far back to read flown flights">last <input type="number" data-ch-opt="days" min="1" max="1100" step="1" value="${escapeHtml(String(c.days))}" style="${inCss}width:52px" ${dis}> days</label>`
+            + `<label title="Most flights downloaded in one run — ▶ Continue reads the next batch. Finished flights are remembered on this computer.">up to <input type="number" data-ch-opt="cap" min="1" max="5000" step="50" value="${escapeHtml(String(c.cap))}" style="${inCss}width:56px" ${dis}> flights per run</label>`
+            + `<label title="An aircraft counts as LOW at or below this height above the site ground, inside the crop radius. ADS-B height is pressure altitude — expect about ± 150 ft. Re-counts at once (up to ${CH_STORE_AGL_FT} ft).">low = at / below <input type="number" data-ch-opt="lowFt" min="50" max="${CH_STORE_AGL_FT}" step="50" value="${escapeHtml(String(c.lowFt))}" style="${inCss}width:52px"> ft</label>`
+            + `<label title="List the airports and airstrips this close to each site (FAA data). Private strips are where ag aircraft usually work from.">airstrips within <input type="number" data-ch-opt="stripMi" min="1" max="30" step="1" value="${escapeHtml(String(c.stripMi))}" style="${inCss}width:44px" ${dis}> mi</label>`
+            + `<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;" title="Also read the drone's own DAA log: did the drone flag an aircraft as a threat on this flight? This is in the big app-log archive (30+ MB per flight), so a year of flights takes much longer. Changing it re-reads every flight."><input type="checkbox" data-ch-opt="daaDec" ${c.daaDec ? 'checked' : ''} ${dis}> drone DAA decisions (slow)</label>`
+            + '</div>');
+        const ready = chRes && !running;
+        const left = chRes ? chPending().length : 0;
+        h.push(`<div style="${row}gap:14px;padding-top:6px;padding-bottom:6px;">`
+            + (running
+                ? `<span data-ft="ch-stop" style="cursor:pointer;color:#ff5252;font-weight:bold">■ Stop${chRes.listing ? ` (listing ${chRes.sitesDone}/${chRes.sitesTotal})` : ` (${chRes.runLeft} left this run)`}</span>`
+                : `<span data-ft="ch-run" style="cursor:pointer;color:${crRes && !crRes.running ? '#5fff5f' : '#555'};font-weight:bold" title="${crRes && !crRes.running ? 'List the flown flights of the sites in the Crops run and read them, newest first' : 'Run 🌾 Crops first'}">▶ Run history</span>`
+                    + (ready && left ? `<span data-ft="ch-cont" style="cursor:pointer;color:#5fff5f;font-weight:bold">▶ Continue (${left} left)</span>` : ''))
+            + `<span data-ft="ch-sheets" style="cursor:pointer;color:${ready ? '#7adfe6' : '#555'}" title="Four tables on the clipboard: by month, by site, aircraft, every low pass">📋 Copy → Sheets</span>`
+            + `<span data-ft="ch-csv" style="cursor:pointer;color:${ready ? '#7adfe6' : '#555'}" title="Every low pass, one row each">⬇ CSV</span>`
+            + (ready ? '<span data-ft="ch-clear" style="cursor:pointer;color:#888" title="Forget this result (flights already read stay remembered)">✕ Clear</span>' : '')
+            + '</div>');
+        if (!chRes) { h.push('<div style="padding:8px 10px;color:#888">Not run yet. Per flight it reads the flown track and the DAA archive (a few MB). A year of flights is many downloads — it runs in batches and remembers what it has read. We only hear aircraft while a drone is flying, and only aircraft with a transponder (or seen by a radar where the site has one).</div>'); return h.join(''); }
+        const t = chTables(), v = t.v, T = v.tot;
+        h.push(`<div style="padding:4px 10px;color:#aaa;border-bottom:1px solid #222834;">${chRes.startYmd} → ${chRes.endYmd} · ${chRes.listing ? 'listing flights…' : `<b>${T.flights}</b> of ${chRes.queue.length} flight(s) read · ${crNum(T.hrs, 0)} flight h`}`
+            + ` → <span style="color:${T.lowAc ? '#ffa030' : '#5fff5f'};font-weight:bold">${T.lowAc} low aircraft pass(es)</span> · <span style="color:${T.lowCrop ? '#ff5252' : '#888'};font-weight:bold">${T.lowCrop} over crops</span>`
+            + (T.ag ? ` · <span style="color:#ff5252">${T.ag} by ag aircraft</span>` : '')
+            + ` <span style="color:#888">· ${chPer100(T.lowAc, T.hrs)} per 100 flight h · we flew ${crNum(T.ownCropMi, 1)} mi / ${crNum(T.ownCropMin, 0)} min over crops${T.closeFt != null ? ` · closest aircraft to a drone ${crNum(T.closeFt, 0)} ft` : ''}</span>`
+            + (T.noDaa ? ` · <span style="color:#888;cursor:help" title="The server keeps no DAA archive for these flights — their aircraft are unknown, our own exposure is still counted">${T.noDaa} with no DAA archive</span>` : '')
+            + (T.noTrack ? ` · <span style="color:#888">${T.noTrack} with no track</span>` : '')
+            + (T.err ? ` · <span style="color:#ffa030" title="Download or reading failed — ▶ Continue tries them again">${T.err} failed</span>` : '')
+            + (chRes.fresh ? ` · <span style="color:#888" title="Flown in the last hour — logs may still be uploading">${chRes.fresh} too fresh</span>` : '')
+            + (chRes.siteErr.length ? ` · <span style="color:#ffa030;cursor:help" title="${escapeHtml(chRes.siteErr.join('\n'))}">${chRes.siteErr.length} site note(s)</span>` : '')
+            + '</div>');
+        // airstrips
+        const stripSites = Object.keys(chRes.strips).filter(sid => chRes.strips[sid] && chRes.strips[sid].length);
+        if (stripSites.length) {
+            const priv = stripSites.reduce((n, sid) => n + chRes.strips[sid].filter(a => a.priv && !a.heli).length, 0);
+            h.push(`<div style="padding:4px 10px;color:#aaa;border-bottom:1px solid #222834;">🛬 Airstrips within ${escapeHtml(String(c.stripMi))} mi: <span style="color:${priv ? '#ffa030' : '#888'}">${priv} private strip(s)</span> near ${stripSites.length} site(s) — `
+                + stripSites.slice(0, 12).map(sid => { const a = chRes.strips[sid]; const n0 = a.find(x => !x.heli) || a[0];
+                    return `<span style="cursor:help;white-space:nowrap" title="${escapeHtml(a.map(x => `${x.mi} mi · ${x.name || x.ident}${x.ident ? ` (${x.ident})` : ''} · ${x.heli ? 'heliport' : 'airport'}${x.priv ? ' · private' : ''}`).join('\n'))}">${escapeHtml(siteName(sid))} <span data-cr-fly="${n0.lat},${n0.lng}" style="cursor:pointer;color:#7adfe6">${n0.mi} mi 🎯</span></span>`; }).join(' · ')
+                + (stripSites.length > 12 ? ` <span style="color:#888">+${stripSites.length - 12} more (in Copy → Sheets hover)</span>` : '') + '</div>');
+        }
+        h.push(`<div style="${row}"><label>show <select data-ch-opt="tab" style="${inCss}">${[['months', `By month (${v.months.length})`], ['sites', `By site (${v.sites.length})`], ['acs', `Aircraft (${v.acs.length})`], ['passes', `Low passes (${v.passes.length})`]].map(o => `<option value="${o[0]}" ${chTab === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label></div>`);
+        const th = 'padding:3px 6px;text-align:left;color:#888;font-weight:normal;position:sticky;top:0;background:#141922;white-space:nowrap;';
+        const td = 'padding:3px 6px;border-top:1px solid #1e2430;white-space:nowrap;';
+        const tb = [];
+        if (chTab === 'months' || chTab === 'sites') {
+            const rows = chTab === 'months' ? v.months : v.sites;
+            const peak = Math.max(1, ...rows.map(m => m.hrs >= 1 ? m.lowAc / m.hrs : 0));
+            tb.push(`<tr><th style="${th}">${chTab === 'months' ? 'Month' : 'Site'}</th><th style="${th}text-align:right">Flights</th><th style="${th}text-align:right">Flight h</th><th style="${th}text-align:right" title="Aircraft passes at / below ${c.lowFt} ft above the site ground, inside the crop radius">Low aircraft</th><th style="${th}" title="Low aircraft per 100 flight hours — the fair way to compare months, because we only hear aircraft while a drone flies">per 100 flight h</th><th style="${th}text-align:right">Over crops</th><th style="${th}text-align:right">Ag</th><th style="${th}text-align:right">Lowest ft</th><th style="${th}text-align:right" title="Miles and minutes OUR drones flew over crop fields">We flew over crops</th></tr>`);
+            rows.forEach(m => {
+                const rate = m.hrs >= 1 ? m.lowAc / m.hrs : 0;
+                tb.push(`<tr class="aim-ft-row"><td style="${td}">${escapeHtml(chTab === 'months' ? m.ym : m.name)}</td><td style="${td}text-align:right">${m.flights}</td><td style="${td}text-align:right">${crNum(m.hrs, 1)}</td>`
+                    + `<td style="${td}text-align:right;font-weight:bold;color:${m.lowAc ? '#ffa030' : '#888'}">${m.lowAc}</td>`
+                    + `<td style="${td}"><span style="display:inline-block;height:8px;width:${Math.round(rate / peak * 90)}px;background:#ffa030;border-radius:2px;vertical-align:middle;margin-right:5px"></span>${chPer100(m.lowAc, m.hrs)}</td>`
+                    + `<td style="${td}text-align:right;color:${m.lowCrop ? '#ff5252' : '#888'}">${m.lowCrop}</td><td style="${td}text-align:right;color:${m.ag ? '#ff5252' : '#888'}">${m.ag}</td><td style="${td}text-align:right">${m.minAgl != null ? crNum(m.minAgl, 0) : '—'}</td>`
+                    + `<td style="${td}text-align:right;color:#aaa">${crNum(m.ownCropMi, 1)} mi · ${crNum(m.ownCropMin, 0)} min</td></tr>`);
+            });
+        } else if (chTab === 'acs') {
+            tb.push(`<tr><th style="${th}">Aircraft</th><th style="${th}">Type / owner</th><th style="${th}text-align:right">Low passes</th><th style="${th}text-align:right">Over crops</th><th style="${th}text-align:right">Lowest ft</th><th style="${th}">Months</th><th style="${th}">Sites</th></tr>`);
+            v.acs.slice(0, 200).forEach(a => {
+                const ag = chAc[a.ic] && chAc[a.ic].ag;
+                tb.push(`<tr class="aim-ft-row"><td style="${td}" title="${escapeHtml(`ICAO ${a.ic}${chIcaoToN(a.ic) ? ` · ${chIcaoToN(a.ic)}` : ''}${CH_EMITTER[a.em] ? ` · ${CH_EMITTER[a.em]}` : ''}`)}">${ag ? '<span style="color:#ff5252" title="Looks like an ag aircraft (type or owner name)">🌾</span> ' : ''}${escapeHtml(chAcLabel(a.ic, a.cs))}</td>`
+                    + `<td style="${td}color:#aaa;white-space:normal">${escapeHtml(chAcInfo(a.ic)) || '<span style="color:#666">—</span>'}</td><td style="${td}text-align:right;font-weight:bold">${a.passes}</td><td style="${td}text-align:right;color:${a.over ? '#ff5252' : '#888'}">${a.over}</td><td style="${td}text-align:right">${crNum(a.minAgl, 0)}</td>`
+                    + `<td style="${td}color:#aaa;white-space:normal">${escapeHtml(Array.from(a.months).sort().join(', '))}</td><td style="${td}color:#aaa;white-space:normal">${escapeHtml(Array.from(a.sites).join(', '))}</td></tr>`);
+            });
+        } else {
+            tb.push(`<tr><th style="${th}">When (UTC)</th><th style="${th}">Site</th><th style="${th}">Aircraft</th><th style="${th}text-align:right">Lowest ft</th><th style="${th}">Over crops</th><th style="${th}text-align:right" title="Closest the aircraft came to our drone on that flight">To drone ft</th><th style="${th}"></th></tr>`);
+            v.passes.slice(0, 300).forEach(p => {
+                tb.push(`<tr class="aim-ft-row"><td style="${td}">${escapeHtml((p.q.when || '').replace('T', ' ').slice(0, 16))}</td><td style="${td}">${escapeHtml(siteName(p.q.sid))}</td>`
+                    + `<td style="${td}" title="${escapeHtml(chAcInfo(p.a.ic))}">${p.ag ? '<span style="color:#ff5252">🌾</span> ' : ''}${escapeHtml(chAcLabel(p.a.ic, p.a.cs))}${p.thr ? ' <span style="color:#ff5252" title="The drone\'s DAA flagged this aircraft as a threat">⚠</span>' : ''}</td>`
+                    + `<td style="${td}text-align:right;font-weight:bold;color:#ffa030">${crNum(p.minAgl, 0)}</td><td style="${td}color:${p.over ? '#ff5252' : '#888'}">${p.over ? escapeHtml(p.crop) : '—'}</td>`
+                    + `<td style="${td}text-align:right">${p.a.cl ? crNum(p.a.cl[0], 0) : '—'}</td>`
+                    + `<td style="${td}"><span data-cr-fly="${p.lat},${p.lng}" title="Fly the landing map to where it was low" style="cursor:pointer;color:#7adfe6">🎯</span> <a href="${escapeHtml(esCardUrl(p.q.id))}" target="_blank" rel="noopener" title="Open this flight in Mission Logs" style="color:#7adfe6;text-decoration:none">🔎</a></td></tr>`);
+            });
+            if (v.passes.length > 300) tb.push(`<tr><td colspan="7" style="${td}color:#888">${v.passes.length - 300} more — in Copy → Sheets / CSV</td></tr>`);
+        }
+        h.push(tb.length > 1 ? `<div style="max-height:340px;overflow:auto"><table style="border-collapse:collapse;width:100%;font-size:11px">${tb.join('')}</table></div>` : `<div style="padding:8px 10px;color:#888">${chRes.listing ? 'listing flights…' : (chTab === 'months' || chTab === 'sites' ? 'no flight read yet' : 'none ✓')}</div>`);
         return h.join('');
     }
 
@@ -18169,7 +18794,7 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
 
             // Delegated — the body is rebuilt on every render, the root never is
             panelEl.addEventListener('click', (ev) => {
-                if (ev.target.closest('input[data-ft-class],input[data-ft-flag],select[data-es-opt],input[data-es-opt],select[data-sk-opt],input[data-sk-opt],input[data-sop-check],select[data-nv-days],input[data-nv-min],input[data-nv-date],input[data-nv-check],input[data-hc-opt],select[data-hc-opt],input[data-ba-opt],select[data-ba-opt],input[data-cr-opt],select[data-cr-opt],input[data-gf-opt],select[data-gf-opt],input[data-tp-opt],select[data-tp-opt],input[data-pc-opt],select[data-pc-opt],input[data-fi-opt],select[data-fi-opt],input[data-ft-view],input[data-kml-show],input[data-kml-fill],input[data-kml-color],input[data-fd-site],input[data-fd-clientsel],select[data-fd-pick],input[data-fd-dataset],select[data-fd-range],input[data-fd-date],input[data-kx-inc],select[data-kx-mode],input[data-kx-pad],input[data-fx-inc],input[data-fx-opt],select[data-ss-key],input[data-ss-active],input[data-fc-thr],input[data-pu-opt],input[data-pu-chk],select[data-pu-tz],select[data-pu-end],select[data-pu-rule],input[data-pu-rule],select[data-pu-bulk],#aim-ft-xr-picked')) return;   // checkbox/color/select → change handler
+                if (ev.target.closest('input[data-ft-class],input[data-ft-flag],select[data-es-opt],input[data-es-opt],select[data-sk-opt],input[data-sk-opt],input[data-sop-check],select[data-nv-days],input[data-nv-min],input[data-nv-date],input[data-nv-check],input[data-hc-opt],select[data-hc-opt],input[data-ba-opt],select[data-ba-opt],input[data-cr-opt],select[data-cr-opt],input[data-ch-opt],select[data-ch-opt],input[data-gf-opt],select[data-gf-opt],input[data-tp-opt],select[data-tp-opt],input[data-pc-opt],select[data-pc-opt],input[data-fi-opt],select[data-fi-opt],input[data-ft-view],input[data-kml-show],input[data-kml-fill],input[data-kml-color],input[data-fd-site],input[data-fd-clientsel],select[data-fd-pick],input[data-fd-dataset],select[data-fd-range],input[data-fd-date],input[data-kx-inc],select[data-kx-mode],input[data-kx-pad],input[data-fx-inc],input[data-fx-opt],select[data-ss-key],input[data-ss-active],input[data-fc-thr],input[data-pu-opt],input[data-pu-chk],select[data-pu-tz],select[data-pu-end],select[data-pu-rule],input[data-pu-rule],select[data-pu-bulk],#aim-ft-xr-picked')) return;   // checkbox/color/select → change handler
                 const clAll = ev.target.closest('[data-ft-clients]');
                 if (clAll) {
                     if (clAll.getAttribute('data-ft-clients') === 'all') {
@@ -18257,7 +18882,12 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                     else if (cmd === 'cr-abort') { if (crRes) crRes.aborted = true; setStatus('Crops: stopping after the sites already being read…'); }
                     else if (cmd === 'cr-sheets') crCopySheets();
                     else if (cmd === 'cr-csv') crDownloadCsv();
-                    else if (cmd === 'cr-clear') { crSeq++; crRes = null; renderPanel(); }
+                    else if (cmd === 'cr-clear') { crSeq++; crRes = null; chSeq++; chRes = null; renderPanel(); }
+                    else if (cmd === 'ch-run' || cmd === 'ch-cont') chRun(cmd === 'ch-cont').catch(e => { console.warn(`${TAG} aircraft history threw:`, e); setStatus(`Aircraft history failed — ${e.message}`); if (chRes) chRes.running = false; renderPanel(); });
+                    else if (cmd === 'ch-stop') chStop();
+                    else if (cmd === 'ch-sheets') chCopySheets();
+                    else if (cmd === 'ch-csv') chDownloadCsv();
+                    else if (cmd === 'ch-clear') { chSeq++; chRes = null; renderPanel(); }
                     else if (cmd === 'cr-allon') { ftCfg.cr.off = {}; saveCfg(); crUpdateTiles(); renderPanel(); }
                     else if (cmd === 'gf-run') gfRun().catch(e => { console.error(`${TAG} coverage export threw:`, e); setStatus(`Coverage export failed — ${e.message}`); if (gfRes) gfRes.running = false; renderPanel(); });
                     else if (cmd === 'gf-abort') { if (gfRes) gfRes.aborted = true; setStatus('Coverage export: stopping after the sites already being read…'); }
@@ -18575,6 +19205,7 @@ render();let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=s
                 if (t.hasAttribute && t.hasAttribute('data-hc-opt')) { hcOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-ba-opt')) { baOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-cr-opt')) { crOpt(t); return; }
+                if (t.hasAttribute && t.hasAttribute('data-ch-opt')) { chOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-gf-opt')) { gfOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-tp-opt')) { tpOpt(t); return; }
                 if (t.hasAttribute && t.hasAttribute('data-pc-opt')) { pcOpt(t); return; }

@@ -1,3 +1,20 @@
+## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.37 (latest only) — ✈ Aircraft history in 🌾 Crops
+
+- **New block inside 🌾 Crops: ✈ Aircraft history** (feature #364). It reads a year of our own flight records to show when aircraft fly low over the crops near each site.
+  - Run 🌾 Crops first, then **▶ Run history**. It reads each flown flight's track and its DAA archive, newest first.
+  - **Low aircraft** = heard at or below 500 ft above the site ground, inside the crop radius (editable). Sources: the base station's ADS-B feed, plus radar-only tracks where a site has a radar.
+  - **By month** and **By site**: flights, flight hours, low aircraft, low aircraft per 100 flight hours, how many were over crops, lowest height.
+  - **Aircraft**: each aircraft that came low, with its registration, type and owner. Likely ag aircraft get a 🌾 mark.
+  - **Low passes**: every pass, with 🎯 to fly the map there and 🔎 to open the flight in Mission Logs.
+  - **Our own exposure**: miles and minutes our drones flew over crop fields.
+  - **🛬 Airstrips** within 5 mi of each site (FAA data), private strips counted.
+  - Optional: **drone DAA decisions** — did the drone flag an aircraft as a threat. It needs the big app-log archive, so it is off by default.
+  - 📋 Copy → Sheets (four tables) and ⬇ CSV (every low pass).
+- A year is many downloads. It runs 200 flights at a time, with ▶ Continue, and remembers finished flights on this computer.
+- Limits to know: we only hear aircraft while a drone is flying, so compare months by the per-100-flight-hours number. Aircraft with no transponder are not seen unless a radar tracks them. ADS-B height is pressure altitude, so expect about ± 150 ft.
+- Tampermonkey will ask to allow two new hosts: `services6.arcgis.com` (FAA airports) and `hexdb.io` (registration lookup; only the aircraft's ICAO code is sent).
+- Checked offline on one saved DAA archive. Not yet run in the browser.
+
 ## 2026-12-17 — 🌐 AIM Fleet Tools latest v1.36 (latest only) — 🌾 Crops
 
 - **New section: 🌾 Crops** (feature #363). Crop dusters fly low over crop fields. This section shows how much of each site sits in and next to crops.
