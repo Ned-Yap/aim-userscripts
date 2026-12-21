@@ -102,11 +102,31 @@
         // Click a shape: show its name and the details from the export (altitudes AGL + MSL, notes).
         new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
             try {
-                const hit = viewer.scene.pick(click.position);
-                const ent = hit && hit.id instanceof Cesium.Entity ? itemOf(hit.id) : null;
-                showInfo(ent, { x: click.position.x, y: click.position.y });
+                // Several shapes can sit under one click (an asset inside an FFZ inside a buffer): take the smallest.
+                const items = new Map();
+                viewer.scene.drillPick(click.position, 12).forEach((hit) => {
+                    if (!(hit && hit.id instanceof Cesium.Entity)) return;
+                    const it = itemOf(hit.id);
+                    if (it && !items.has(it.id)) items.set(it.id, it);
+                });
+                let best = null, bestR = Infinity;
+                items.forEach((it) => {
+                    const pts = entityPositions(it);
+                    const r = pts.length > 1 ? Cesium.BoundingSphere.fromPoints(pts).radius : 0;
+                    if (r < bestR) { bestR = r; best = it; }
+                });
+                showInfo(best, { x: click.position.x, y: click.position.y });
             } catch (err) { console.warn(TAG, 'pick failed', err); }
         }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+        new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
+            try {
+                const pos = viewer.scene.pickPosition(click.position);
+                if (!pos) return;
+                const c = Cesium.Cartographic.fromCartesian(pos);
+                showPoint(Cesium.Math.toDegrees(c.latitude), Cesium.Math.toDegrees(c.longitude), { x: click.position.x, y: click.position.y });
+            } catch (err) { console.warn(TAG, 'right-click pick failed', err); }
+        }, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
+        viewer.scene.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
         // Keep the camera above the ground: with no globe, nothing else stops it going under the world.
         viewer.scene.preRender.addEventListener(() => {
             if (!tileset || groundTypical === null) return;
@@ -287,6 +307,7 @@
     // A tree of the KML folders (collapsed to start), a search over folders and
     // items, and a per-layer style editor. Style and on/off choices live in this
     // tab only and survive a re-place; they never change the site or the export.
+    const PICK_ALPHA = 0.01;         // lowest fill that still takes a click; looks empty
     const layerOff = new Set();      // folder paths switched off
     const layerOpen = new Set();     // folder paths expanded
     const layerStyle = new Map();    // top-folder path -> { line, width, fill, alpha }
@@ -345,7 +366,7 @@
         unfocus();
         descendants(ent, []).forEach((e) => {
             if (e.polygon) {
-                if (st.fill) { e.polygon.material = Cesium.Color.fromCssColorString(st.fill).withAlpha(st.alpha); e.polygon.fill = st.alpha > 0; }
+                if (st.fill) { e.polygon.material = Cesium.Color.fromCssColorString(st.fill).withAlpha(Math.max(st.alpha, PICK_ALPHA)); e.polygon.fill = true; }
             }
             if (e.polyline) {
                 if (st.line) e.polyline.material = Cesium.Color.fromCssColorString(st.line);
@@ -371,7 +392,7 @@
             if (pg) {
                 const m = pg.polygon.material && pg.polygon.material.getValue(now);
                 const on = !pg.polygon.fill || pg.polygon.fill.getValue(now) !== false;
-                if (m && m.color) { st.fill = hex(m.color); st.alpha = on ? m.color.alpha : 0; }
+                if (m && m.color) { st.fill = hex(m.color); st.alpha = on && m.color.alpha > PICK_ALPHA ? m.color.alpha : 0; }
             }
         } catch (err) { console.warn(TAG, 'could not read the style of', ent.name, err); }
         return st;
@@ -412,7 +433,7 @@
         const faded = (prop, k) => {
             const m = prop && prop.getValue(now);
             const c = m && m.color ? m.color : (m instanceof Cesium.Color ? m : Cesium.Color.WHITE);
-            return c.withAlpha(c.alpha * k);
+            return c.withAlpha(Math.max(c.alpha * k, PICK_ALPHA));
         };
         dimmed = new Map();
         currentSrc.entities.values.forEach((e) => {
@@ -426,6 +447,35 @@
                 dimmed.set(e.id, o);
             } catch (err) { console.warn(TAG, 'could not dim', e.name, err); }
         });
+    }
+    function placeCard(box, at) {
+        const wrap = $('wrap').getBoundingClientRect();
+        let left = 300, top = 12;
+        if (at) {
+            left = Math.min(Math.max(at.x + 14, 6), wrap.width - box.offsetWidth - 6);
+            top = Math.min(Math.max(at.y + 14, 6), wrap.height - box.offsetHeight - 6);
+        }
+        box.style.left = left + 'px';
+        box.style.top = top + 'px';
+    }
+    // Right-click on the ground: where is this? Coordinates with one-click copy.
+    function showPoint(lat, lng, at) {
+        const box = $('info');
+        unfocus();
+        const text = lat.toFixed(6) + ', ' + lng.toFixed(6);
+        box.textContent = '';
+        const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => showInfo(null));
+        const t = document.createElement('span'); t.className = 'ty'; t.textContent = 'Point';
+        const b = document.createElement('b'); b.textContent = text;
+        const cp = document.createElement('span'); cp.className = 'foc'; cp.textContent = 'Copy coordinates';
+        cp.addEventListener('click', () => {
+            const done = () => { cp.textContent = 'Copied ' + text; };
+            const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (err) { say('Copy failed: select the numbers and press Ctrl+C.', true); } ta.remove(); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+        });
+        box.appendChild(x); box.appendChild(t); box.appendChild(b); box.appendChild(cp);
+        box.style.display = 'block';
+        placeCard(box, at);
     }
     // at = { x, y } inside the map (where the user clicked); omitted = beside the Layers box.
     function showInfo(ent, at) {
@@ -452,14 +502,7 @@
         foc.addEventListener('click', () => { if (dimmed) { unfocus(); foc.textContent = 'Dim everything else'; } else { focusOn(grp); foc.textContent = 'Show everything again'; } });
         box.appendChild(foc);
         box.style.display = 'block';
-        const wrap = $('wrap').getBoundingClientRect();
-        let left = 300, top = 12;
-        if (at) {
-            left = Math.min(Math.max(at.x + 14, 6), wrap.width - box.offsetWidth - 6);
-            top = Math.min(Math.max(at.y + 14, 6), wrap.height - box.offsetHeight - 6);
-        }
-        box.style.left = left + 'px';
-        box.style.top = top + 'px';
+        placeCard(box, at);
     }
     // Climb from a picked shape (one face of a box) to the item it belongs to.
     function itemOf(ent) {
@@ -664,7 +707,16 @@
                         console.warn(TAG, 'could not trim walls of', e.name, err);
                     }
                 }
-                if (e.polygon) e.polygon.outline = false; // real lines are drawn instead; the 1 px native outline only flickers against them
+                if (e.polygon) {
+                    e.polygon.outline = false; // real lines are drawn instead; the 1 px native outline only flickers against them
+                    // Outline-only shapes (pads, flight paths, buffers) get a near-invisible fill so a click anywhere inside lands on them.
+                    try {
+                        const on = !e.polygon.fill || e.polygon.fill.getValue(t0) !== false;
+                        const mat = e.polygon.material && e.polygon.material.getValue(t0);
+                        const col = mat && mat.color ? mat.color : Cesium.Color.WHITE;
+                        if (!on || col.alpha < PICK_ALPHA) { e.polygon.material = col.withAlpha(PICK_ALPHA); e.polygon.fill = true; }
+                    } catch (err) { console.warn(TAG, 'could not make', e.name, 'clickable', err); }
+                }
                 if (e.billboard) { e.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY; e.billboard.scale = 0.6; }
                 if (e.label) {
                     e.label.disableDepthTestDistance = Number.POSITIVE_INFINITY;
@@ -713,6 +765,9 @@
         const v = ensureViewer();
         try {
             if (!tileset) {
+                // Park the camera over the site BEFORE the ground loads, so only this area is fetched (not the whole globe first).
+                const m = /<coordinates>\s*(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(p.kml);
+                if (m) v.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(parseFloat(m[1]), parseFloat(m[2]), 6000) });
                 say('Loading the 3D ground...');
                 tileset = await Cesium.Cesium3DTileset.fromUrl(
                     'https://tile.googleapis.com/v1/3dtiles/root.json?key=' + encodeURIComponent(p.key),

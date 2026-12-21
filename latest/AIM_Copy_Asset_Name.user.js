@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.519
+// @version      4.520
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.519';
+    const SCRIPT_VERSION = '4.520';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35505,7 +35505,8 @@
             siteName: `Site ${sid} Map - ${siteName}`,
         });
     }
-    const VIEW3D_ICON = '<span style="position:relative;display:inline-block;font-size:17px;line-height:1">🌍<span style="position:absolute;right:-5px;bottom:-4px;font:800 8px/1 system-ui,sans-serif;color:#11161c;background:#ffc85a;border-radius:3px;padding:1px 2px">3D</span></span>';
+    // The globe fills the button and centres itself; the 3D badge sits INSIDE the bottom-right corner (v4.520 — it hung outside and pushed the globe off-centre).
+    const VIEW3D_ICON = '<span style="position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:17px;line-height:1;pointer-events:none">🌍<span style="position:absolute;right:1px;bottom:1px;font:800 7px/1 system-ui,sans-serif;color:#11161c;background:#ffc85a;border-radius:2px;padding:1px 2px">3D</span></span>';
     const VIEW3D_MAP_BTN_ID = 'aim-3d-maptools-btn';
     const VIEW3D_FLOAT_BTN_ID = 'aim-3d-float-btn';
     // Map-toolbar shortcut (Site Setup, Mission Bank): sits after the gear and our other toolbar buttons.
@@ -35521,6 +35522,9 @@
                 btn.type = 'button';
                 btn.className = ref ? ref.className : 'map-tools__button';
                 btn.title = '3D view of this site (AIM)';
+                btn.style.setProperty('position', 'relative');
+                btn.style.setProperty('padding', '0', 'important');
+                btn.style.setProperty('overflow', 'hidden');
                 btn.innerHTML = VIEW3D_ICON;
                 btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); view3dShortcut(); };
             }
