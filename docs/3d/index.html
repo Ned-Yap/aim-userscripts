@@ -20,7 +20,7 @@
     (function() {
         var q = new URLSearchParams(location.search);
         var attempt = parseInt(q.get('retry') || '0', 10) || 0;
-        // Remember for a day which way worked in this browser, so a browser that cannot get our own copy
+        // Remember for two weeks which way worked in this browser, so a browser that cannot get our own copy
         // does not sit through the same failed tries on every open.
         var MEMO = 'aim-3d-lib-try';
         var forced = q.has('retry');
@@ -42,7 +42,7 @@
         lib.onload = function() {
             tell('AIM_3D_STAGE', 'library loaded in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s (try ' + attempt + (attempt >= 2 ? ', public CDN' : '') + ')');
             window.__aimLibReady = true;
-            try { if (attempt > 0) localStorage.setItem(MEMO, JSON.stringify({ attempt: attempt, until: Date.now() + 24 * 3600 * 1000 })); else localStorage.removeItem(MEMO); } catch (e) { /* no storage */ }
+            try { if (attempt > 0) localStorage.setItem(MEMO, JSON.stringify({ attempt: attempt, until: Date.now() + 14 * 24 * 3600 * 1000 })); else localStorage.removeItem(MEMO); } catch (e) { /* no storage */ }
             if (window.__aimStart) window.__aimStart();
         };
         lib.onerror = function() { tell('AIM_3D_STAGE', 'library download FAILED (try ' + attempt + ')'); next(); };
@@ -52,11 +52,11 @@
             if (moved || window.__aimLibReady) return;
             if (attempt >= 2) { try { localStorage.removeItem(MEMO); } catch (e) { /* no storage */ } return; } // even the last resort failed: start over from our own copy next time
             moved = true;
-            q.set('retry', String(attempt + 1));
+            q.set('retry', '2'); // straight to the public source: on 2026-12-21 a fresh address for our own copy stalled just the same, so that middle try only cost time
             tell('AIM_3D_STAGE', 'library not in after ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, trying another way');
             location.replace(location.pathname + '?' + q.toString());
         }
-        setTimeout(next, 12000);
+        setTimeout(next, 8000);
     })();
 </script>
 <style>
