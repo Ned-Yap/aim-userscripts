@@ -47,8 +47,12 @@
     .lstyle a { color: #9fb0bf; cursor: pointer; text-decoration: underline; }
     .lhit { padding: 3px 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lhit small { color: #6f8293; }
-    #info { position: absolute; left: 10px; bottom: 34px; z-index: 4; max-width: 420px; max-height: 45%; overflow: auto; background: rgba(25,33,42,0.95); border: 1px solid #7adfe6; border-radius: 6px; padding: 8px 12px; display: none; white-space: pre-wrap; }
+    #info { position: absolute; left: 300px; top: 12px; z-index: 6; max-width: 420px; max-height: 60%; overflow: auto; background: rgba(25,33,42,0.95); border: 1px solid #7adfe6; border-radius: 6px; padding: 8px 12px; display: none; white-space: pre-wrap; }
     #info b { color: #7adfe6; }
+    #info .ty { display: inline-block; background: #7adfe6; color: #11161c; font-weight: 800; border-radius: 3px; padding: 0 6px; margin-right: 8px; }
+    #info .foc { display: block; margin-top: 6px; color: #9fb0bf; cursor: pointer; text-decoration: underline; }
+    .lrow.item .nm { color: #b9c6d2; }
+    .lmore { color: #6f8293; font-size: 11px; padding: 2px 0 4px; }
     #info .x { float: right; cursor: pointer; color: #9fb0bf; margin-left: 12px; }
     #veil button { margin-top: 12px; background: #7adfe6; color: #11161c; border: 0; border-radius: 4px; padding: 6px 16px; font-weight: 700; cursor: pointer; }
     #veil { flex-direction: column; text-align: center; padding: 0 40px; white-space: pre-wrap; }
@@ -100,7 +104,7 @@
             try {
                 const hit = viewer.scene.pick(click.position);
                 const ent = hit && hit.id instanceof Cesium.Entity ? itemOf(hit.id) : null;
-                showInfo(ent);
+                showInfo(ent, { x: click.position.x, y: click.position.y });
             } catch (err) { console.warn(TAG, 'pick failed', err); }
         }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
         // Keep the camera above the ground: with no globe, nothing else stops it going under the world.
@@ -171,7 +175,7 @@
     const extrudeGround = new Map(); // first vertex of an extruded shape -> ground under it
     const vertKey = (lngDeg, latDeg, z) => lngDeg.toFixed(6) + ',' + latDeg.toFixed(6) + ',' + z.toFixed(1);
     const surfCache = new Map(); // grid key -> surface height, so offset changes and Recenter never re-read
-    const MAX_SAMPLES = 400; // surface reads are the slow part: cap them
+    const MAX_SAMPLES = 200; // surface reads are the slow part: cap them
     let gridDeg = 0.0005;
     const snap = (v) => Math.round(v / gridDeg) * gridDeg;
     const gridKey = (lng, lat) => snap(lng).toFixed(6) + ',' + snap(lat).toFixed(6);
@@ -221,9 +225,9 @@
         if (tileset) {
             need.forEach((c, k) => { if (surfCache.has(k)) c.height = surfCache.get(k); });
             const cartos = Array.from(need.entries()).filter(([k]) => !surfCache.has(k)).map(([, c]) => c);
-            for (let i = 0; i < cartos.length; i += 100) {
-                say('Reading the 3D surface... ' + Math.min(i + 100, cartos.length) + ' / ' + cartos.length);
-                await viewer.scene.sampleHeightMostDetailed(cartos.slice(i, i + 100)); // writes .height in place
+            if (cartos.length) {
+                say('Reading the 3D ground under the site (' + cartos.length + ' points)...');
+                await viewer.scene.sampleHeightMostDetailed(cartos); // one batch; writes .height in place
             }
             need.forEach((c, k) => { if (Number.isFinite(c.height)) surfCache.set(k, c.height); });
             const hs = Array.from(need.values()).map((c) => c.height).filter(Number.isFinite).sort((x, y) => x - y);
@@ -237,19 +241,6 @@
         }
         const ground = (k) => { const c = need.get(k); return c && Number.isFinite(c.height) ? c.height : st.groundM; };
         const centreGround = st.sampled ? ground(centreKey) : 0;
-        // Direct check: how far do a few fixed-altitude shapes sit above the 3D ground right under them?
-        if (st.sampled) {
-            const absItems = items.filter((it) => it.mode === 'absolute' && it.kind === 'Polygon');
-            const picks = [];
-            for (let i = 0; i < 8 && absItems.length; i++) picks.push(absItems[Math.floor(i * absItems.length / 8)]);
-            const probes = picks.map((it) => { const c = it.lists[0][0]; return Cesium.Cartographic.fromDegrees(c[0], c[1]); });
-            try {
-                await viewer.scene.sampleHeightMostDetailed(probes);
-                st.gaps = picks.map((it, i) => Math.min(...it.lists[0].map((c) => c[2])) + dh - probes[i].height).filter(Number.isFinite).map((g) => Math.round(g * FT));
-            } catch (err) {
-                console.error(TAG, 'probe failed', err);
-            }
-        }
         extrudeGround.clear();
         const pts = [];
         items.forEach((it) => {
@@ -299,6 +290,31 @@
     const layerOff = new Set();      // folder paths switched off
     const layerOpen = new Set();     // folder paths expanded
     const layerStyle = new Map();    // top-folder path -> { line, width, fill, alpha }
+    // "My 3D defaults": which top-level layers start off, and layer looks. Saved in this browser only.
+    // Only layer names (Asset, Freezone, ...) are saved, never item or site names.
+    const DEFAULTS_KEY = 'aim-3d-defaults-v1';
+    try {
+        const d = JSON.parse(localStorage.getItem(DEFAULTS_KEY) || 'null');
+        if (d) {
+            (d.off || []).forEach((p) => layerOff.add(p));
+            Object.keys(d.style || {}).forEach((k) => layerStyle.set(k, d.style[k]));
+        }
+    } catch (err) { console.warn(TAG, 'could not read saved 3D defaults', err); }
+    function saveDefaults(topPaths) {
+        try {
+            const style = {};
+            layerStyle.forEach((v, k) => { if (topPaths.includes(k)) style[k] = v; });
+            localStorage.setItem(DEFAULTS_KEY, JSON.stringify({ off: topPaths.filter((p) => layerOff.has(p)), style }));
+            say('Saved as your 3D defaults: these layers and looks are how every site opens from now on.');
+        } catch (err) { say('Could not save defaults: ' + (err && err.message ? err.message : err), true); }
+    }
+    function clearDefaults() {
+        try { localStorage.removeItem(DEFAULTS_KEY); say('3D defaults cleared: next open starts with everything on.'); }
+        catch (err) { say('Could not clear defaults: ' + (err && err.message ? err.message : err), true); }
+    }
+    // Focus (dim everything else): original looks are parked here and put back on un-focus.
+    let dimmed = null;               // Map entity id -> saved materials, or null
+    let currentSrc = null;
     let kidsOf = new Map();          // entity id -> child entities
     let folderEnt = new Map();       // folder entity id -> { path, name }
     let itemList = [];               // searchable placemarks: { ent, name, folder }
@@ -326,6 +342,7 @@
         viewer.camera.flyToBoundingSphere(sp, { duration: 1.2, offset: new Cesium.HeadingPitchRange(viewer.camera.heading, Cesium.Math.toRadians(-40), Math.max(sp.radius * 3, 120)) });
     }
     function applyStyle(ent, st) {
+        unfocus();
         descendants(ent, []).forEach((e) => {
             if (e.polygon) {
                 if (st.fill) { e.polygon.material = Cesium.Color.fromCssColorString(st.fill).withAlpha(st.alpha); e.polygon.fill = st.alpha > 0; }
@@ -360,21 +377,89 @@
         return st;
     }
 
-    function showInfo(ent) {
+    const TYPE_NAMES = [[/^Freezone Vertical/i, 'FFZ buffer'], [/^Flight Path Vertical/i, 'FP buffer'], [/^Freezone/i, 'FFZ'], [/^Flight Path/i, 'FP'], [/^No-fly/i, 'NFZ'], [/^Asset/i, 'Asset'], [/^General Marker Radius/i, 'GM radius'], [/^General Marker/i, 'GM'], [/^Base Station/i, 'Base'], [/^Safe Zone/i, 'Safe zone'], [/^Power Lines/i, 'Power line']];
+    function typeOf(ent) {
+        let node = null;
+        for (let e = ent; e && !node; e = e.parent) node = folderEnt.get(e.id) || null;
+        if (!node) return '';
+        const top = node.top.name;
+        const hit = TYPE_NAMES.find((t) => t[0].test(top));
+        return hit ? hit[1] : top;
+    }
+    // What "the thing I clicked" means for dimming: the whole flight path, not one segment.
+    function focusGroup(ent) {
+        const node = ent.parent && folderEnt.get(ent.parent.id);
+        return node && node.top !== node ? node.ent : ent;
+    }
+    function unfocus() {
+        if (!dimmed || !currentSrc) { dimmed = null; return; }
+        currentSrc.entities.values.forEach((e) => {
+            const o = dimmed.get(e.id);
+            if (!o) return;
+            if (e.polygon) e.polygon.material = o.pm;
+            if (e.polyline) e.polyline.material = o.lm;
+            if (e.billboard) e.billboard.color = o.bc;
+            if (e.label) e.label.fillColor = o.lc;
+        });
+        dimmed = null;
+    }
+    function focusOn(ent) {
+        unfocus();
+        if (!currentSrc) return;
+        const keep = new Set([ent.id]);
+        descendants(ent, []).forEach((e) => keep.add(e.id));
+        const now = Cesium.JulianDate.now();
+        const faded = (prop, k) => {
+            const m = prop && prop.getValue(now);
+            const c = m && m.color ? m.color : (m instanceof Cesium.Color ? m : Cesium.Color.WHITE);
+            return c.withAlpha(c.alpha * k);
+        };
+        dimmed = new Map();
+        currentSrc.entities.values.forEach((e) => {
+            if (keep.has(e.id) || !(e.polygon || e.polyline || e.billboard || e.label)) return;
+            const o = {};
+            try {
+                if (e.polygon) { o.pm = e.polygon.material; e.polygon.material = faded(e.polygon.material, 0.12); }
+                if (e.polyline) { o.lm = e.polyline.material; e.polyline.material = faded(e.polyline.material, 0.12); }
+                if (e.billboard) { o.bc = e.billboard.color; e.billboard.color = Cesium.Color.WHITE.withAlpha(0.2); }
+                if (e.label) { o.lc = e.label.fillColor; e.label.fillColor = Cesium.Color.WHITE.withAlpha(0.2); }
+                dimmed.set(e.id, o);
+            } catch (err) { console.warn(TAG, 'could not dim', e.name, err); }
+        });
+    }
+    // at = { x, y } inside the map (where the user clicked); omitted = beside the Layers box.
+    function showInfo(ent, at) {
         const box = $('info');
-        if (!ent) { box.style.display = 'none'; return; }
+        if (!ent) { box.style.display = 'none'; unfocus(); return; }
         let desc = '';
         try { const d = ent.description && ent.description.getValue(Cesium.JulianDate.now()); if (d) desc = String(d); } catch (err) { console.warn(TAG, 'no description for', ent.name, err); }
         const tmp = document.createElement('div');
         tmp.innerHTML = desc.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li)>/gi, '\n');
         tmp.querySelectorAll('script,style,iframe,img').forEach((n) => n.remove());
-        const text = (tmp.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+        const text = (tmp.textContent || '').replace(/^\s*-+\s*Object Details\s*-+\s*/i, '').replace(/\n{2,}/g, '\n').trim();
         box.textContent = '';
         const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => showInfo(null));
+        box.appendChild(x);
+        const ty = typeOf(ent);
+        if (ty) { const t = document.createElement('span'); t.className = 'ty'; t.textContent = ty; box.appendChild(t); }
         const b = document.createElement('b'); b.textContent = ent.name || 'Item';
-        box.appendChild(x); box.appendChild(b);
+        box.appendChild(b);
         box.appendChild(document.createTextNode('\n' + (text || 'No details in the export for this item.')));
+        const grp = focusGroup(ent);
+        focusOn(grp);
+        const foc = document.createElement('span'); foc.className = 'foc';
+        foc.textContent = 'Show everything again';
+        foc.addEventListener('click', () => { if (dimmed) { unfocus(); foc.textContent = 'Dim everything else'; } else { focusOn(grp); foc.textContent = 'Show everything again'; } });
+        box.appendChild(foc);
         box.style.display = 'block';
+        const wrap = $('wrap').getBoundingClientRect();
+        let left = 300, top = 12;
+        if (at) {
+            left = Math.min(Math.max(at.x + 14, 6), wrap.width - box.offsetWidth - 6);
+            top = Math.min(Math.max(at.y + 14, 6), wrap.height - box.offsetHeight - 6);
+        }
+        box.style.left = left + 'px';
+        box.style.top = top + 'px';
     }
     // Climb from a picked shape (one face of a box) to the item it belongs to.
     function itemOf(ent) {
@@ -385,6 +470,9 @@
 
     function buildLayers(src, folderList) {
         const box = $('layers');
+        dimmed = null;
+        currentSrc = src;
+        $('info').style.display = 'none';
         kidsOf = new Map();
         src.entities.values.forEach((e) => { if (e.parent) { if (!kidsOf.has(e.parent.id)) kidsOf.set(e.parent.id, []); kidsOf.get(e.parent.id).push(e); } });
         // Folder tree from the (document-ordered) list + depth.
@@ -425,7 +513,14 @@
         acts.appendChild(mk('All on', () => { layerOff.clear(); folderEnt.forEach((n) => { n.ent.show = true; }); tree.querySelectorAll('input[type=checkbox]').forEach((cb) => { cb.checked = true; }); }));
         acts.appendChild(mk('All off', () => tree.querySelectorAll(':scope > .lrow input[type=checkbox]').forEach((cb) => { if (cb.checked) cb.click(); })));
         acts.appendChild(mk('Collapse', () => { layerOpen.clear(); tree.querySelectorAll('.lkids.open').forEach((k) => k.classList.remove('open')); tree.querySelectorAll('.car').forEach((c) => { if (c.textContent === '▾') c.textContent = '▸'; }); }));
+        const acts2 = document.createElement('div');
+        acts2.className = 'acts';
+        acts2.style.marginBottom = '4px';
+        acts2.appendChild(mk('Save as my default', () => saveDefaults(roots.map((r) => r.path))));
+        acts2.appendChild(mk('Clear default', clearDefaults));
+        acts2.title = 'Remembers which layers are on/off and how they look, for every site you open in 3D on this browser.';
         box.appendChild(acts);
+        box.appendChild(acts2);
         box.appendChild(tree);
         box.appendChild(hits);
 
@@ -438,6 +533,7 @@
             const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = node.name; nm.title = node.name + ' (click to fly there)';
             const ct = document.createElement('span'); ct.className = 'ct';
             const nItems = (kidsOf.get(node.ent.id) || []).filter((k) => !folderEnt.has(k.id)).length;
+            const items = (kidsOf.get(node.ent.id) || []).filter((k) => !folderEnt.has(k.id) && k.name);
             ct.textContent = node.kids.length ? String(node.kids.length) : (nItems ? String(nItems) : '');
             cb.checked = !layerOff.has(node.path);
             node.ent.show = cb.checked;
@@ -474,15 +570,39 @@
                 const saved = layerStyle.get(node.path);
                 if (saved) applyStyle(node.ent, saved);
             }
-            if (node.kids.length) {
+            // Expandable for sub-folders AND for the items inside (assets, FFZs, markers...).
+            node.kids.forEach(function restore(k) { k.ent.show = !layerOff.has(k.path); k.kids.forEach(restore); });
+            items.forEach((it) => { it.show = !layerOff.has(node.path + ' :: ' + it.name); });
+            if (node.kids.length || items.length) {
                 const kidsBox = document.createElement('div'); kidsBox.className = 'lkids';
                 const open = layerOpen.has(node.path);
                 if (open) kidsBox.classList.add('open');
                 car.textContent = open ? '▾' : '▸';
                 let filled = false;
-                const fillKids = () => { if (filled) return; filled = true; node.kids.forEach((k) => addNode(k, kidsBox, depth + 1)); };
+                const addItems = (from) => {
+                    const CHUNK = 200;
+                    items.slice(from, from + CHUNK).forEach((it) => {
+                        const r = document.createElement('div'); r.className = 'lrow item';
+                        r.style.paddingLeft = ((depth + 1) * 14 + 17) + 'px';
+                        const icb = document.createElement('input'); icb.type = 'checkbox';
+                        const key = node.path + ' :: ' + it.name;
+                        icb.checked = !layerOff.has(key);
+                        icb.addEventListener('change', () => { it.show = icb.checked; if (icb.checked) layerOff.delete(key); else layerOff.add(key); });
+                        const inm = document.createElement('span'); inm.className = 'nm'; inm.textContent = it.name; inm.title = it.name + ' (click to fly there)';
+                        inm.addEventListener('click', () => { flyToEntity(it); showInfo(it); });
+                        r.appendChild(icb); r.appendChild(inm);
+                        kidsBox.appendChild(r);
+                    });
+                    if (from + CHUNK < items.length) {
+                        const more = document.createElement('div'); more.className = 'lmore'; more.style.paddingLeft = ((depth + 1) * 14 + 17) + 'px';
+                        const a = document.createElement('a'); a.textContent = 'Show ' + Math.min(CHUNK, items.length - from - CHUNK) + ' more (' + (items.length - from - CHUNK) + ' left) — or use search';
+                        a.style.cssText = 'cursor:pointer;text-decoration:underline';
+                        a.addEventListener('click', () => { more.remove(); addItems(from + CHUNK); });
+                        more.appendChild(a); kidsBox.appendChild(more);
+                    }
+                };
+                const fillKids = () => { if (filled) return; filled = true; node.kids.forEach((k) => addNode(k, kidsBox, depth + 1)); addItems(0); };
                 if (open) fillKids();
-                else node.kids.forEach(function hide(k) { k.ent.show = !layerOff.has(k.path); k.kids.forEach(hide); });
                 car.addEventListener('click', () => {
                     fillKids();
                     const now = kidsBox.classList.toggle('open');
@@ -563,13 +683,11 @@
             kmlSource = src;
             buildLayers(src, r.folders);
             if (fly) recenter();
-            setTimeout(() => veil(null), 1200); // let the first tiles settle before showing
+            setTimeout(() => veil(null), 500); // let the first tiles settle before showing
             const st = r.st;
             let text = kmlName + ': ' + st.abs + ' fixed-altitude, ' + st.rel + ' height-above-ground, ' + st.clamp + ' on-ground shapes.';
             if (!st.sampled) {
                 text += ' Ground shapes not placed: the 3D ground did not load.';
-            } else if (st.gaps && st.gaps.length) {
-                text += ' Spot check of ' + st.gaps.length + ' fixed shapes vs the ground under them: ' + Math.min(...st.gaps) + ' to ' + Math.max(...st.gaps) + ' ft (minus = underground).';
             }
             const now = Cesium.JulianDate.now();
             let nPoly = 0, nLine = 0, nHidden = 0;
