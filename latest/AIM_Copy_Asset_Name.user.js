@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.521
+// @version      4.522
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -30,6 +30,7 @@
 // @connect      tfr.faa.gov
 // @connect      energy.usgs.gov
 // @connect      api.enverus.com
+// @connect      planetarycomputer.microsoft.com
 // @run-at       document-end
 // ==/UserScript==
 
@@ -92,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.521';
+    const SCRIPT_VERSION = '4.522';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35395,7 +35396,7 @@
         if (el) el.remove();
         if (view3dMsgHandler) { window.removeEventListener('message', view3dMsgHandler); view3dMsgHandler = null; }
     }
-    function openView3D(payload) {
+    function openView3D(payload, siteID) {
         closeView3D();
         const wrap = document.createElement('div');
         wrap.id = VIEW3D_OVERLAY_ID;
@@ -35404,6 +35405,7 @@
         frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
         frame.setAttribute('allow', 'fullscreen');
         let sent = false;
+        let lidarBusy = false;
         view3dMsgHandler = (ev) => {
             if (ev.origin !== VIEW3D_ORIGIN || ev.source !== frame.contentWindow) return;
             const d = ev.data || {};
@@ -35413,6 +35415,15 @@
                 console.log(`${TAG} 3D view: site handed to the viewer (${(payload.kml.length / 1024).toFixed(0)} KB)`);
             } else if (d.type === 'AIM_3D_CLOSE') {
                 closeView3D();
+            } else if (d.type === 'AIM_3D_LIDAR') {
+                // The viewer asked for a public-lidar scan. Only AIM has the site geometry, so it runs here.
+                const post = (msg) => { try { frame.contentWindow.postMessage(msg, VIEW3D_ORIGIN); } catch (e) { console.warn(`${TAG} lidar: could not reach the viewer:`, e); } };
+                if (lidarBusy) return;
+                lidarBusy = true;
+                view3dLidarScan(siteID, (text) => post({ type: 'AIM_3D_LIDAR_PROGRESS', text }))
+                    .then((res) => post({ type: 'AIM_3D_LIDAR_RESULT', result: res }))
+                    .catch((e) => { console.error(`${TAG} lidar scan failed:`, e); post({ type: 'AIM_3D_LIDAR_RESULT', result: { items: [], note: `Lidar scan failed: ${e && e.message ? e.message : e}`, failed: true } }); })
+                    .finally(() => { lidarBusy = false; });
             }
         };
         window.addEventListener('message', view3dMsgHandler);
@@ -35469,11 +35480,10 @@
         const m = /(\d+(?:\.\d+)?)\s*(?:ft|feet|')/i.exec(e.name || '');
         return m ? parseFloat(m[1]) / M_TO_FT : null;
     }
-    async function view3dBufferData(siteID) {
-        const out = { nearFt: VIEW3D_NEAR_FT, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, items: [] };
+    // FFZs and flight-path arcs as flat shapes with their floor in MSL metres (same height reference as the export).
+    function view3dVolumes(siteID) {
         const bucket = mapObjectsBySite[siteID];
         const ents = (bucket && bucket.entities) || [];
-        // Floors as MSL metres, using the same height reference as the export.
         const altRef = { mode: (siteAltModeCache[siteID] && siteAltModeCache[siteID].mode) || 'unknown', bases: [] };
         if (altRef.mode === 'agl') altRef.bases = kmlSiteBases(ents).map(b => Object.assign(b, { groundM: getElevationFromCache(b.lat, b.lng) })).filter(b => typeof b.groundM === 'number' && isFinite(b.groundM));
         const floorMsl = (stored, pt) => {
@@ -35482,25 +35492,201 @@
             return ra.am === 'absolute' ? stored + ra.off : null;
         };
         const okPt = (q) => q && typeof q.lat === 'number' && typeof q.lng === 'number';
-        const vols = [];
-        let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-        const grow = (q) => { if (q.lat < minLat) minLat = q.lat; if (q.lat > maxLat) maxLat = q.lat; if (q.lng < minLng) minLng = q.lng; if (q.lng > maxLng) maxLng = q.lng; };
+        const R = { vols: [], skipped: 0, minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 };
+        const grow = (q) => { if (q.lat < R.minLat) R.minLat = q.lat; if (q.lat > R.maxLat) R.maxLat = q.lat; if (q.lng < R.minLng) R.minLng = q.lng; if (q.lng > R.maxLng) R.maxLng = q.lng; };
         ents.forEach(e => {
             if (e.type === 16 && Array.isArray(e.coords) && e.coords.length >= 3 && e.coords.every(okPt)) {
                 const floorM = floorMsl((e.restrictions || {}).minAlt, e.coords[0]);
-                if (floorM == null) { out.skippedVolumes++; return; }
+                if (floorM == null) { R.skipped++; return; }
                 e.coords.forEach(grow);
-                vols.push({ kind: 'FFZ', name: e.name || `FFZ ${e.id}`, ring: e.coords, floorM });
+                R.vols.push({ kind: 'FFZ', name: e.name || `FFZ ${e.id}`, ring: e.coords, floorM });
             } else if (e.type === 15) {
                 (Array.isArray(e.arcs) ? e.arcs : []).forEach(arc => {
                     if (!arc || !okPt(arc.point_a) || !okPt(arc.point_b)) return;
                     const floorM = floorMsl(arc.min_alt, arc.point_a);
-                    if (floorM == null) { out.skippedVolumes++; return; }
+                    if (floorM == null) { R.skipped++; return; }
                     grow(arc.point_a); grow(arc.point_b);
-                    vols.push({ kind: 'FP', name: e.name || `FP ${e.id}`, a: arc.point_a, b: arc.point_b, floorM });
+                    R.vols.push({ kind: 'FP', name: e.name || `FP ${e.id}`, a: arc.point_a, b: arc.point_b, floorM });
                 });
             }
         });
+        return R;
+    }
+    const view3dVolDist = (v, lat, lng) => v.kind === 'FFZ' ? pointToPolygonMeters(lat, lng, v.ring) : pointToSegMeters(lat, lng, v.a, v.b);
+
+    // ── 🛰 Public lidar scan (v4.522) ─────────────────────────────────────
+    // Finds structures nobody has marked. Source: USGS 3DEP lidar, public domain,
+    // read as "height above ground" on a 2 m grid from Microsoft Planetary Computer
+    // (free, no key). Only the ground near FFZs / flight paths is read, in 256 m
+    // squares. A 2 m grid can miss thin things (poles, guy wires, lattice masts) and
+    // the survey has a date, so this ADDS to markers + FAA, it does not replace them.
+    const LIDAR_API = 'https://planetarycomputer.microsoft.com/api';
+    const LIDAR_COLLECTION = '3dep-lidar-hag';
+    const LIDAR_CELL_M = 256, LIDAR_PX = 128;          // 2 m per pixel
+    const LIDAR_MAX_BUF_FT = 150;                       // widest buffer the viewer can ask for from one scan
+    const LIDAR_MIN_HEIGHT_M = 3;                       // ignore anything under ~10 ft
+    const LIDAR_MAX_CELLS = 900;
+    const LIDAR_BLOCK_PX = 8;                           // results grouped in 16 m blocks
+    function lidarGet(url, binary) {
+        return new Promise((resolve, reject) => {
+            try {
+                GM_xmlhttpRequest({
+                    method: 'GET', url, timeout: 40000, responseType: binary ? 'arraybuffer' : 'text',
+                    onload: (r) => (r.status >= 200 && r.status < 300) ? resolve(binary ? r.response : r.responseText) : reject(new Error(`HTTP ${r.status}`)),
+                    onerror: () => reject(new Error('network error')),
+                    ontimeout: () => reject(new Error('timed out')),
+                });
+            } catch (e) { reject(e); }
+        });
+    }
+    function lidarPost(url, body) {
+        return new Promise((resolve, reject) => {
+            try {
+                GM_xmlhttpRequest({
+                    method: 'POST', url, timeout: 40000, data: JSON.stringify(body), headers: { 'Content-Type': 'application/json' },
+                    onload: (r) => { if (r.status < 200 || r.status >= 300) return reject(new Error(`HTTP ${r.status}`)); try { resolve(JSON.parse(r.responseText)); } catch (e) { reject(new Error('bad JSON')); } },
+                    onerror: () => reject(new Error('network error')),
+                    ontimeout: () => reject(new Error('timed out')),
+                });
+            } catch (e) { reject(e); }
+        });
+    }
+    // NumPy .npy (v1/v2), little-endian float32, shape (2, H, W): band 0 = height, band 1 = mask (0 = no data).
+    function lidarParseNpy(buf) {
+        const u8 = new Uint8Array(buf);
+        if (u8.length < 12 || u8[0] !== 0x93 || String.fromCharCode(u8[1], u8[2], u8[3], u8[4], u8[5]) !== 'NUMPY') throw new Error('not a .npy file');
+        const dv = new DataView(buf);
+        const major = u8[6];
+        const hlen = major >= 2 ? dv.getUint32(8, true) : dv.getUint16(8, true);
+        const start = (major >= 2 ? 12 : 10) + hlen;
+        const header = new TextDecoder().decode(u8.subarray(major >= 2 ? 12 : 10, start));
+        if (!/'descr':\s*'<f4'/.test(header)) throw new Error(`unexpected .npy type: ${header.trim()}`);
+        const m = /'shape':\s*\((\d+),\s*(\d+),\s*(\d+)/.exec(header);
+        if (!m || Number(m[1]) < 2) throw new Error(`unexpected .npy shape: ${header.trim()}`);
+        const H = Number(m[2]), W = Number(m[3]);
+        const data = new Float32Array(buf.slice(start));
+        if (data.length < 2 * H * W) throw new Error('short .npy data');
+        return { H, W, height: data.subarray(0, H * W), mask: data.subarray(H * W, 2 * H * W) };
+    }
+    async function view3dLidarScan(siteID, progress) {
+        const say = (t) => { try { progress(t); } catch (e) { console.warn(`${TAG} lidar progress callback failed:`, e); } };
+        const V = view3dVolumes(siteID);
+        if (!V.vols.length) return { items: [], note: 'No FFZs or flight paths with usable altitudes to scan around.' };
+        const maxBufM = LIDAR_MAX_BUF_FT / M_TO_FT;
+        const midLat = (V.minLat + V.maxLat) / 2;
+        const dLat = LIDAR_CELL_M / 111320, dLng = LIDAR_CELL_M / (111320 * Math.max(0.2, Math.cos(midLat * Math.PI / 180)));
+        const lat0 = V.minLat - maxBufM / 111320 - dLat * 0.01, lng0 = V.minLng - dLng * 0.2;
+        // Which 256 m squares come within reach of an FFZ / flight path?
+        const cells = new Map();
+        const reachM = LIDAR_CELL_M * Math.SQRT1_2 + maxBufM;
+        V.vols.forEach(v => {
+            const pts = v.kind === 'FFZ' ? v.ring : [v.a, v.b];
+            let a = 90, b = -90, c = 180, d = -180;
+            pts.forEach(q => { if (q.lat < a) a = q.lat; if (q.lat > b) b = q.lat; if (q.lng < c) c = q.lng; if (q.lng > d) d = q.lng; });
+            const r0 = Math.floor((a - lat0) / dLat) - 1, r1 = Math.floor((b - lat0) / dLat) + 1;
+            const c0 = Math.floor((c - lng0) / dLng) - 1, c1 = Math.floor((d - lng0) / dLng) + 1;
+            for (let r = r0; r <= r1; r++) for (let cc = c0; cc <= c1; cc++) {
+                const clat = lat0 + (r + 0.5) * dLat, clng = lng0 + (cc + 0.5) * dLng;
+                if (view3dVolDist(v, clat, clng) > reachM) continue;
+                const k = r + ',' + cc;
+                if (!cells.has(k)) cells.set(k, { r, c: cc, clat, clng, vols: [] });
+                cells.get(k).vols.push(v);
+            }
+        });
+        if (cells.size > LIDAR_MAX_CELLS) return { items: [], note: `Site too large for one scan (${cells.size} squares, limit ${LIDAR_MAX_CELLS}).` };
+        // Which lidar tiles cover the site?
+        say(`Looking up public lidar coverage…`);
+        const tiles = [];
+        let body = { collections: [LIDAR_COLLECTION], bbox: [V.minLng - 0.01, V.minLat - 0.01, V.maxLng + 0.01, V.maxLat + 0.01], limit: 200 };
+        const found = await lidarPost(`${LIDAR_API}/stac/v1/search`, body);
+        ((found && found.features) || []).forEach(f => {
+            if (!f || !f.id || !Array.isArray(f.bbox)) return;
+            const dt = (f.properties && (f.properties.start_datetime || f.properties.datetime)) || '';
+            tiles.push({ id: f.id, bbox: f.bbox, year: dt ? dt.slice(0, 4) : '?' });
+        });
+        if (!tiles.length) return { items: [], note: 'No public lidar covers this site.' };
+        tiles.sort((x, y) => (x.year < y.year ? 1 : -1)); // newest first
+        const list = Array.from(cells.values());
+        const years = new Set();
+        let done = 0, noCover = 0, failed = 0;
+        const blocks = [];
+        const one = async (cell) => {
+            const tile = tiles.find(t => cell.clng >= t.bbox[0] && cell.clng <= t.bbox[2] && cell.clat >= t.bbox[1] && cell.clat <= t.bbox[3]);
+            if (!tile) { noCover++; return; }
+            const w = lng0 + cell.c * dLng, s2 = lat0 + cell.r * dLat, e = w + dLng, n = s2 + dLat;
+            let img;
+            const cropUrl = `${LIDAR_API}/data/v1/item/bbox/${w},${s2},${e},${n}/${LIDAR_PX}x${LIDAR_PX}.npy?collection=${LIDAR_COLLECTION}&item=${encodeURIComponent(tile.id)}&assets=data`;
+            try {
+                img = lidarParseNpy(await lidarGet(cropUrl, true));
+            } catch (err1) {
+                try { img = lidarParseNpy(await lidarGet(cropUrl, true)); } // one retry: the service drops the odd request
+                catch (err) { failed++; console.warn(`${TAG} lidar square ${cell.r},${cell.c} failed twice:`, err); return; }
+            }
+            years.add(tile.year);
+            // Pass 1: tall pixels within sideways reach of an FFZ / flight path.
+            const hot = [];
+            for (let y = 0; y < img.H; y++) for (let x = 0; x < img.W; x++) {
+                const i = y * img.W + x, h = img.height[i];
+                if (!(img.mask[i] > 0) || !(h >= LIDAR_MIN_HEIGHT_M) || h > 600) continue;
+                const lat = n - (y + 0.5) * (dLat / img.H), lng = w + (x + 0.5) * (dLng / img.W);
+                let near = null;
+                for (const v of cell.vols) { const d = view3dVolDist(v, lat, lng); if (d <= maxBufM) (near || (near = [])).push({ v, d }); }
+                if (near) hot.push({ x, y, h, lat, lng, near });
+            }
+            if (!hot.length) return;
+            // Ground height (MSL) for this square, from the same DEM source the rest of the tools use.
+            let groundM = null;
+            try {
+                const timeout = new Promise(resolve => setTimeout(() => resolve(null), 10000));
+                const g = await Promise.race([fetchElevation(hot[0].lat, hot[0].lng), timeout]);
+                if (typeof g === 'number' && isFinite(g)) groundM = g;
+            } catch (err) { console.warn(`${TAG} lidar: ground lookup failed for a square:`, err); }
+            if (groundM == null) { failed++; return; }
+            // Pass 2: per 16 m block and per FFZ / flight path, keep the pixel that needs the biggest buffer to clear.
+            const byBlock = new Map();
+            hot.forEach(px => {
+                const topM = groundM + px.h;
+                px.near.forEach(({ v, d }) => {
+                    const gap = v.floorM - topM;
+                    if (gap > maxBufM) return;
+                    const margin = Math.max(d, gap, 0);
+                    const bk = Math.floor(px.y / LIDAR_BLOCK_PX) + ',' + Math.floor(px.x / LIDAR_BLOCK_PX);
+                    let b = byBlock.get(bk);
+                    if (!b) { b = { top: px, hits: new Map() }; byBlock.set(bk, b); }
+                    if (px.h > b.top.h) b.top = px;
+                    const hk = v.kind + '|' + v.name, cur = b.hits.get(hk);
+                    if (!cur || margin < cur.m) b.hits.set(hk, { kind: v.kind, name: v.name, distFt: Math.round(d * M_TO_FT), floorFt: Math.round(v.floorM * M_TO_FT), gapFt: Math.round(gap * M_TO_FT), m: Math.round(margin * M_TO_FT) });
+                });
+            });
+            byBlock.forEach(b => {
+                const hits = Array.from(b.hits.values()).sort((p, q) => p.m - q.m).slice(0, 8);
+                blocks.push({
+                    name: `Unmarked structure, about ${Math.round(b.top.h * M_TO_FT)} ft tall`, src: `Public lidar, flown ${tile.year}`, lidar: true,
+                    lat: b.top.lat, lng: b.top.lng, groundFt: Math.round(groundM * M_TO_FT), heightFt: Math.round(b.top.h * M_TO_FT), topFt: Math.round((groundM + b.top.h) * M_TO_FT), hits,
+                });
+            });
+        };
+        let next = 0;
+        const worker = async () => { while (next < list.length) { const cell = list[next++]; await one(cell); done++; if (done % 5 === 0 || done === list.length) say(`Reading public lidar… ${done} / ${list.length} squares`); } };
+        await Promise.all(Array.from({ length: Math.min(6, list.length) }, worker));
+        blocks.sort((p, q) => p.hits[0].m - q.hits[0].m);
+        const yr = Array.from(years).sort().join(', ') || '?';
+        let note = `Public lidar flown ${yr}: read ${list.length - noCover - failed} of ${list.length} squares near FFZs / flight paths.`;
+        if (noCover) note += ` ${noCover} had no lidar coverage.`;
+        if (failed) note += ` ${failed} could not be read.`;
+        note += ' Anything built after the flight is missing, and thin objects (poles, wires, lattice masts) can be missed. Trees count as structures.';
+        console.log(`${TAG} lidar scan: ${blocks.length} block(s) of interest from ${list.length} square(s), flown ${yr}`);
+        return { items: blocks.slice(0, 2500), truncated: Math.max(0, blocks.length - 2500), note, years: yr };
+    }
+
+    async function view3dBufferData(siteID) {
+        const out = { nearFt: VIEW3D_NEAR_FT, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, items: [] };
+        const bucket = mapObjectsBySite[siteID];
+        const ents = (bucket && bucket.entities) || [];
+        const okPt = (q) => q && typeof q.lat === 'number' && typeof q.lng === 'number';
+        const V = view3dVolumes(siteID);
+        const vols = V.vols, minLat = V.minLat, maxLat = V.maxLat, minLng = V.minLng, maxLng = V.maxLng;
+        out.skippedVolumes = V.skipped;
         if (!vols.length) return out;
         const structs = [];
         // 1. Our own tower / hazard markers.
@@ -35595,7 +35781,7 @@
             let check = null;
             try { check = await view3dBufferData(siteID); }
             catch (e) { console.error(`${TAG} 3D buffer check failed — opening the view without it:`, e); }
-            openView3D({ kml, key, ref, check, name: opts.siteName || `Site ${siteID}` });
+            openView3D({ kml, key, ref, check, name: opts.siteName || `Site ${siteID}` }, siteID);
         } catch (e) {
             console.error(`${TAG} 3D view failed:`, e);
             showToast('3D view failed — check the console', 'rgba(255,82,82,0.6)');

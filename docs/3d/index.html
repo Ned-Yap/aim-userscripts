@@ -516,11 +516,15 @@
     // buffer distance and draws the result. Google's 3D ground is the backdrop and is never measured.
     let checkData = null;
     let checkLayer = null;
+    let lidarState = { busy: false, text: '', note: '', done: false };
+    const MAX_CHECK_DRAWN = 400;
     const RED = Cesium.Color.fromCssColorString('#ff5252'), AMBER = Cesium.Color.fromCssColorString('#ffb347');
     function checkBufFt() { const el = document.getElementById('cbuf'); const v = el ? parseFloat(el.value) : 50; return Number.isFinite(v) && v > 0 ? v : 50; }
     function checkVerdict(item, buf) {
         const bad = [];
         item.hits.forEach((h) => {
+            // Lidar blocks arrive with "m" = the buffer this block needs to clear (worked out per 2 m pixel in AIM).
+            if (typeof h.m === 'number') { if (h.m < buf) bad.push(Object.assign({}, h)); return; }
             if (h.distFt >= buf) return;                                  // far enough sideways
             if (item.topFt === null) { bad.push(Object.assign({ unknown: true }, h)); return; }
             const gap = h.floorFt - item.topFt;                           // floor above the structure top
@@ -559,12 +563,14 @@
         const off = parseFloat($('off').value) || 0;
         const showAll = !!(document.getElementById('call') && document.getElementById('call').checked);
         const rows = [];
+        let drawn = 0;
         checkData.items.forEach((item) => {
             const bad = checkVerdict(item, buf);
             if (bad.length) rows.push({ item, bad });
-            if (!bad.length && !showAll) return;
+            if (!bad.length && (!showAll || item.lidar)) return;      // cleared lidar blocks are never drawn (there can be thousands)
+            if (++drawn > MAX_CHECK_DRAWN) return;
             const unknown = item.topFt === null;
-            const col = bad.length ? (unknown ? AMBER : RED) : Cesium.Color.fromCssColorString('#7ee08a');
+            const col = bad.length ? (unknown ? AMBER : (item.lidar ? Cesium.Color.fromCssColorString('#ff4fd8') : RED)) : Cesium.Color.fromCssColorString('#7ee08a');
             // Ellipsoid heights for drawing: sea-level metres + this site's offset.
             const groundE = (item.groundFt !== null ? item.groundFt / FT : (groundTypical !== null ? groundTypical - off : 0)) + off;
             const topE = unknown ? groundE + 60 : item.topFt / FT + off + buf / FT;
@@ -576,7 +582,7 @@
             ent.aimCheck = item;
             const lab = checkLayer.entities.add({
                 position: Cesium.Cartesian3.fromDegrees(item.lng, item.lat, topE + 3),
-                label: { text: (bad.length ? '⚠ ' : '') + item.name, font: '700 13px system-ui, sans-serif', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: col.withAlpha(0.85), backgroundPadding: new Cesium.Cartesian2(5, 3), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 9000) },
+                label: { text: (bad.length ? '⚠ ' : '') + (item.lidar ? item.heightFt + ' ft' : item.name), font: '700 13px system-ui, sans-serif', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: col.withAlpha(0.85), backgroundPadding: new Cesium.Cartesian2(5, 3), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 9000) },
             });
             lab.aimCheck = item;
         });
@@ -603,7 +609,7 @@
         inp.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { drawCheck(); const el = document.getElementById('cbuf'); if (el) { el.focus(); } }, 350); });
         all.addEventListener('change', drawCheck);
         const list = document.createElement('div'); list.id = 'clist';
-        rows.sort((a, b2) => (a.bad[0].unknown ? 1 : 0) - (b2.bad[0].unknown ? 1 : 0) || a.bad[0].distFt - b2.bad[0].distFt).forEach(({ item, bad }) => {
+        rows.sort((a, b2) => (a.item.lidar ? 1 : 0) - (b2.item.lidar ? 1 : 0) || (a.bad[0].unknown ? 1 : 0) - (b2.bad[0].unknown ? 1 : 0) || a.bad[0].distFt - b2.bad[0].distFt).slice(0, 300).forEach(({ item, bad }) => {
             const d = document.createElement('div'); d.className = 'chit';
             const nm = document.createElement('b'); nm.textContent = item.name;
             const sm = document.createElement('small');
@@ -618,6 +624,23 @@
             list.appendChild(d);
         });
         box.appendChild(list);
+        if (rows.length > 300) { const more = document.createElement('div'); more.className = 'ct'; more.textContent = 'Showing the first 300 of ' + rows.length + '. Markers and FAA first, then lidar.'; box.appendChild(more); }
+        // Public lidar: find structures nobody has marked. Runs in AIM on request.
+        const lrow = document.createElement('div'); lrow.className = 'row'; lrow.style.marginTop = '6px';
+        const lbtn = document.createElement('button');
+        lbtn.textContent = lidarState.busy ? 'Scanning…' : (lidarState.done ? '🛰 Scan lidar again' : '🛰 Scan public lidar for unmarked structures');
+        lbtn.disabled = lidarState.busy;
+        lbtn.style.cssText = 'background:#2a3642;color:#dbe4ec;border:1px solid #7adfe6;border-radius:4px;padding:5px 8px;cursor:pointer;font-weight:600;width:100%';
+        lbtn.title = 'Reads USGS public lidar (height above ground, 2 m grid) around every FFZ and flight path and applies the same buffer rule. Data is public domain; it is not Google data.';
+        lbtn.addEventListener('click', () => {
+            if (lidarState.busy || window.parent === window) return;
+            lidarState = { busy: true, text: 'Starting…', note: '', done: false };
+            window.parent.postMessage({ type: 'AIM_3D_LIDAR' }, parentOrigin || '*');
+            drawCheck();
+        });
+        lrow.appendChild(lbtn);
+        box.appendChild(lrow);
+        if (lidarState.text || lidarState.note) { const lt = document.createElement('div'); lt.id = 'lstat'; lt.style.cssText = 'color:#ffb8ee;font-size:11px;white-space:normal;margin-top:4px'; lt.textContent = lidarState.busy ? lidarState.text : lidarState.note; box.appendChild(lt); }
         const note = document.createElement('div'); note.id = 'cnote';
         note.textContent = 'Checked ' + checkData.checked + ' structure' + (checkData.checked === 1 ? '' : 's') + ': ' + checkData.markers + ' tower / hazard marker' + (checkData.markers === 1 ? '' : 's') + ' on the site and ' + checkData.faa + ' from the FAA obstacle file. Structures that are in neither are NOT checked.'
             + (checkData.faaNote ? ' ' + checkData.faaNote + '.' : '')
@@ -1006,7 +1029,8 @@
         }
         kmlText = p.kml;
         kmlName = p.name || 'Site';
-        checkData = p.check && Array.isArray(p.check.items) ? p.check : null;
+        checkData = p.check && Array.isArray(p.check.items) ? p.check : { nearFt: 300, checked: 0, markers: 0, faa: 0, faaNote: 'AIM sent no structure list', skippedVolumes: 0, items: [] };
+        lidarState = { busy: false, text: '', note: '', done: false };
         // Height offset: the opener knows the true ground elevation (above sea level) at one point.
         // Read the 3D ground at that same point; the difference is the offset for this site.
         const ref = p.ref;
@@ -1030,6 +1054,21 @@
     window.addEventListener('message', (ev) => {
         if (!IS_DEV && !ALLOWED_ORIGINS.includes(ev.origin)) return;
         const d = ev.data || {};
+        if (d.type === 'AIM_3D_LIDAR_PROGRESS') {
+            lidarState.text = String(d.text || '');
+            const el = document.getElementById('lstat');
+            if (el) el.textContent = lidarState.text; else drawCheck();
+            return;
+        }
+        if (d.type === 'AIM_3D_LIDAR_RESULT') {
+            const res = d.result || {};
+            const items = Array.isArray(res.items) ? res.items : [];
+            if (!checkData) checkData = { nearFt: 300, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, items: [] };
+            checkData.items = checkData.items.filter((it) => !it.lidar).concat(items);
+            lidarState = { busy: false, text: '', done: !res.failed, note: (res.note || '') + (res.truncated ? ' ' + res.truncated + ' more blocks were left out.' : '') + ' Lidar finds are pink.' };
+            drawCheck();
+            return;
+        }
         if (d.type !== 'AIM_3D_LOAD') return;
         if (typeof d.kml !== 'string' || typeof d.key !== 'string' || !d.key) return say('AIM sent an incomplete request (no site data or no key).', true);
         parentOrigin = ev.origin;

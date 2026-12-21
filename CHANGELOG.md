@@ -1,3 +1,10 @@
+## 2026-12-21 — 🛰 Site Setup Tools latest v4.522 — public lidar scan for unmarked structures (#371)
+
+- New **🛰 Scan public lidar** button in the 3D view's buffer list. It reads USGS public lidar (height above ground, 2 m grid) around every FFZ and flight path and applies the same buffer rule, so structures nobody has marked show up too, in pink.
+- The list says which year the lidar was flown. Anything built since is missing, thin objects (poles, wires, lattice masts) can be missed, and trees count as structures. It adds to the marker and FAA check; it does not replace it.
+- The data is public domain (USGS), read from Microsoft Planetary Computer. Tampermonkey will ask once to allow that address.
+- Latest only. The scan was run against the live lidar service with a made-up FFZ; not yet run on a real site in AIM.
+
 ## 2026-12-21 — 🚩 Site Setup Tools latest v4.521 — structure buffer check in the 3D view (#371)
 
 - The 3D view now checks every structure against the buffer for you. A structure whose top comes within the buffer of an FFZ or flight-path floor (or above it) must also be at least that far away sideways; anything that is not shows as a red cylinder and in a **🚩 structures inside the buffer** list (click a row to fly there, click a cylinder for the numbers).
