@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.517
+// @version      4.518
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.517';
+    const SCRIPT_VERSION = '4.518';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35157,6 +35157,7 @@
             <div id="aim-ai-kml-stats" style="color:#9ad;font-size:11px;margin-bottom:10px;padding:6px 8px;background:rgba(122,223,230,0.08);border-radius:3px"></div>
             <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
                 <button id="aim-ai-kml-cancel" style="background:transparent;color:#888;border:1px solid rgba(255,255,255,0.20);border-radius:3px;padding:8px 14px;cursor:pointer;font:inherit;font-size:12px">Close</button>
+                <button id="aim-ai-kml-3d" title="Open this site in 3D on Google's photorealistic ground, inside AIM. Uses the options ticked above. The site data stays in your browser; Google only receives map-tile requests for the area." style="background:rgba(255,200,90,0.15);color:#ffc85a;border:1px solid rgba(255,200,90,0.55);border-radius:3px;padding:8px 14px;cursor:pointer;font:inherit;font-size:12px">🌍 3D view</button>
                 <button id="aim-ai-kml-copy" style="background:rgba(122,223,230,0.15);color:#7adfe6;border:1px solid rgba(122,223,230,0.55);border-radius:3px;padding:8px 14px;cursor:pointer;font:inherit;font-size:12px">📋 Copy to clipboard</button>
                 <button id="aim-ai-kml-dl" style="background:rgba(95,255,95,0.15);color:#5fff5f;border:1px solid rgba(95,255,95,0.55);border-radius:3px;padding:8px 18px;cursor:pointer;font:inherit;font-size:12px;font-weight:600">⬇ Download .kml</button>
             </div>
@@ -35344,6 +35345,35 @@
             if (!kml) { showToast('Failed to build KML'); return; }
             copyToClipboard(kml, `Copied ${opts.mode} KML to clipboard (${(new Blob([kml]).size / 1024).toFixed(0)} KB)`);
         };
+        box.querySelector('#aim-ai-kml-3d').onclick = async (ev) => {
+            const btn = ev.currentTarget;
+            if (btn.disabled) return;
+            btn.disabled = true;
+            const label = btn.textContent;
+            btn.textContent = '🌍 Opening…';
+            try {
+                const opts = Object.assign(readOpts(), { mode: '3D' });
+                let key;
+                try { key = await view3dFetchKey(); }
+                catch (e) {
+                    console.error(`${TAG} 3D view: could not get the map-tiles key:`, e);
+                    showToast(`3D view: ${e.message}`, 'rgba(255,82,82,0.6)');
+                    return;
+                }
+                await ensureAltRef(opts);
+                const kml = buildSiteKML(siteID, opts);
+                if (!kml) { showToast('3D view: failed to build the site'); return; }
+                const ref = await view3dGroundRef(siteID);
+                if (!ref) console.warn(`${TAG} 3D view: no ground reference point — the viewer uses its default height offset`);
+                openView3D({ kml, key, ref, name: opts.siteName || `Site ${siteID}` });
+            } catch (e) {
+                console.error(`${TAG} 3D view failed:`, e);
+                showToast('3D view failed — check the console', 'rgba(255,82,82,0.6)');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = label;
+            }
+        };
         box.querySelector('#aim-ai-kml-dl').onclick = async () => {
             const opts = readOpts();
             await ensureAltRef(opts);
@@ -35362,6 +35392,86 @@
             }
         };
     }
+    // ── 🌍 3D view (v4.518) ────────────────────────────────────────────────
+    // Shows the Analyzer's 3D KML on Google Photorealistic 3D Tiles. The viewer
+    // (CesiumJS) is a page hosted with these scripts and shown in a frame, so
+    // none of its code runs inside AIM's own page. This script hands it the KML
+    // and the map-tiles key by postMessage; nothing is stored there.
+    const VIEW3D_ORIGIN = 'https://ned-yap.github.io';
+    const VIEW3D_URL = VIEW3D_ORIGIN + '/aim-userscripts/3d/';
+    const VIEW3D_OVERLAY_ID = 'aim-ai-3d-overlay';
+    const VIEW3D_KEY_PATH = 'config/tiles.txt'; // in the private data repo; one line = the key
+    let view3dKey = '';
+    let view3dMsgHandler = null;
+    async function view3dFetchKey() {
+        if (view3dKey) return view3dKey;
+        if (!elevSharedToken) throw new Error('no GitHub token — open the Control Panel and set it');
+        const url = `${ELEV_GITHUB_API}/repos/${ELEV_REPO}/contents/${VIEW3D_KEY_PATH}?ref=${ELEV_REPO_BRANCH}`;
+        const r = await elevGmRequest({
+            method: 'GET', url, timeout: 20000,
+            headers: { 'Authorization': `Bearer ${elevSharedToken}`, 'Accept': 'application/vnd.github.raw+json', 'Cache-Control': 'no-cache' },
+        });
+        if (!r.ok) throw new Error(r.status === 404 ? `key file ${VIEW3D_KEY_PATH} not found in the data repo` : `key file: HTTP ${r.status || 'network error'}`);
+        const key = (r.responseText || '').trim().split(/\s+/)[0] || '';
+        if (!key) throw new Error(`key file ${VIEW3D_KEY_PATH} is empty`);
+        view3dKey = key;
+        return key;
+    }
+    // One point whose true ground elevation (above sea level) we know — the viewer
+    // compares it with the 3D ground there to line the two height systems up.
+    async function view3dGroundRef(siteID) {
+        const bucket = mapObjectsBySite[siteID];
+        const ents = (bucket && bucket.entities) || [];
+        const cands = kmlSiteBases(ents).map(b => ({ lat: b.lat, lng: b.lng }));
+        const any = ents.find(e => e && Array.isArray(e.coords) && e.coords[0] && typeof e.coords[0].lat === 'number' && typeof e.coords[0].lng === 'number');
+        if (any) cands.push({ lat: any.coords[0].lat, lng: any.coords[0].lng });
+        for (const c of cands.slice(0, 3)) {
+            try {
+                const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
+                const g = await Promise.race([fetchElevation(c.lat, c.lng), timeout]);
+                if (typeof g === 'number' && isFinite(g)) return { lat: c.lat, lng: c.lng, groundM: g };
+            } catch (e) { console.warn(`${TAG} 3D view: ground elevation lookup failed:`, e); }
+        }
+        return null;
+    }
+    function closeView3D() {
+        const el = document.getElementById(VIEW3D_OVERLAY_ID);
+        if (el) el.remove();
+        if (view3dMsgHandler) { window.removeEventListener('message', view3dMsgHandler); view3dMsgHandler = null; }
+    }
+    function openView3D(payload) {
+        closeView3D();
+        const wrap = document.createElement('div');
+        wrap.id = VIEW3D_OVERLAY_ID;
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#11161c';
+        const frame = document.createElement('iframe');
+        frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
+        frame.setAttribute('allow', 'fullscreen');
+        let sent = false;
+        view3dMsgHandler = (ev) => {
+            if (ev.origin !== VIEW3D_ORIGIN || ev.source !== frame.contentWindow) return;
+            const d = ev.data || {};
+            if (d.type === 'AIM_3D_READY' && !sent) {
+                sent = true;
+                frame.contentWindow.postMessage(Object.assign({ type: 'AIM_3D_LOAD' }, payload), VIEW3D_ORIGIN);
+                console.log(`${TAG} 3D view: site handed to the viewer (${(payload.kml.length / 1024).toFixed(0)} KB)`);
+            } else if (d.type === 'AIM_3D_CLOSE') {
+                closeView3D();
+            }
+        };
+        window.addEventListener('message', view3dMsgHandler);
+        frame.src = `${VIEW3D_URL}?v=${encodeURIComponent(SCRIPT_VERSION)}`;
+        wrap.appendChild(frame);
+        document.body.appendChild(wrap);
+        setTimeout(() => {
+            if (!sent && document.getElementById(VIEW3D_OVERLAY_ID)) {
+                console.error(`${TAG} 3D view: the viewer page did not answer within 20 s (${VIEW3D_URL})`);
+                showToast('3D view: the viewer page did not load — check the console', 'rgba(255,82,82,0.6)');
+                closeView3D();
+            }
+        }, 20000);
+    }
+
     function closeSiteAnalyzer() {
         const m = document.getElementById(ANALYZER_MODAL_ID);
         if (m) m.remove();

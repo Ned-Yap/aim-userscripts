@@ -1,3 +1,11 @@
+## 2026-12-21 — 🌍 Site Setup Tools latest v4.518 — 3D view of a site inside AIM (#370)
+
+- New **🌍 3D view** button in the Site Setup Analyzer. It opens the site on Google's photorealistic 3D ground, inside AIM: FFZs and flight paths at their real altitudes, pads, NFZs, markers and power lines, using the options ticked in the Analyzer.
+- Heights are matched to the 3D ground automatically from one known ground point. The Height offset box in the viewer adjusts it if shapes float or sink.
+- The site data stays in the browser. Google only receives map-tile requests for the area being viewed. The viewer (CesiumJS 1.120) is served from this repo, so nothing is loaded from a third-party site.
+- Needs the map-tiles key file in the private data repo and a GitHub token in the Control Panel. Each open is one billable request; the first 1,000 per month are free.
+- Latest only. Not yet tested inside AIM.
+
 ## 2026-12-17 — ⭐ AIM Control Panel v1.59 → PROD — pages load faster
 
 - While a page loaded, the Control Panel re-saved the whole settings file on every settings message from the other scripts, even when nothing had changed. On a large site that cost 1.5 to 2 seconds per page load. Unchanged settings are no longer saved, and changed ones are saved once after the burst. Measured after the fix: 0.04 to 0.05 seconds.
