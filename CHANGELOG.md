@@ -1,5 +1,6 @@
-## 2026-12-21 — 🛰 Site Setup Tools latest v4.524 — public lidar scan for unmarked structures (#371)
+## 2026-12-21 — 🛰 Site Setup Tools latest v4.525 — public lidar scan for unmarked structures (#371)
 
+- v4.525: fixed the 3D view failing to open ("viewer page did not answer") while a lidar scan was running. The scan no longer freezes AIM: it works in short slices, stops when the 3D view is closed, and does far less work per square.
 - v4.524: the lidar scan now looks up ground height for every 128 m patch that holds tall objects, instead of once per square, so structure tops stay accurate on sloping ground.
 - v4.523: the lidar scan is about four times faster (bigger squares, more at once) and a repeat scan of the same site is instant. Hazard markers with no height are treated as notes and left out; towers with no height are listed separately in amber instead of being counted as violations.
 - New **🛰 Scan public lidar** button in the 3D view's buffer list. It reads USGS public lidar (height above ground, 2 m grid) around every FFZ and flight path and applies the same buffer rule, so structures nobody has marked show up too, in pink.

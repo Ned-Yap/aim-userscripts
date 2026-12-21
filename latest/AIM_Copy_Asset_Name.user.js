@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.524
+// @version      4.525
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.524';
+    const SCRIPT_VERSION = '4.525';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35395,6 +35395,7 @@
         const el = document.getElementById(VIEW3D_OVERLAY_ID);
         if (el) el.remove();
         if (view3dMsgHandler) { window.removeEventListener('message', view3dMsgHandler); view3dMsgHandler = null; }
+        lidarScanRun++; // stop any lidar scan still running for this view
     }
     function openView3D(payload, siteID) {
         closeView3D();
@@ -35432,11 +35433,11 @@
         document.body.appendChild(wrap);
         setTimeout(() => {
             if (!sent && document.getElementById(VIEW3D_OVERLAY_ID)) {
-                console.error(`${TAG} 3D view: the viewer page did not answer within 20 s (${VIEW3D_URL})`);
+                console.error(`${TAG} 3D view: the viewer page did not answer within 45 s (${VIEW3D_URL})`);
                 showToast('3D view: the viewer page did not load — check the console', 'rgba(255,82,82,0.6)');
                 closeView3D();
             }
-        }, 20000);
+        }, 45000);
     }
 
     async function kmlEnsureAltRef(siteID, opts) {
@@ -35570,16 +35571,20 @@
         return { H, W, height: data.subarray(0, H * W), mask: data.subarray(H * W, 2 * H * W) };
     }
     const lidarScanCache = {}; // siteID -> { stamp, res } for this page session, so a re-open is instant
+    let lidarScanRun = 0;       // bumped when the 3D view closes: a running scan sees it and stops (v4.525)
+    const lidarBreath = () => new Promise(r => setTimeout(r, 0));
     async function view3dLidarScan(siteID, progress) {
         const stamp = (mapObjectsBySite[siteID] && mapObjectsBySite[siteID].fetchedAt) || 0;
         const hit = lidarScanCache[siteID];
         if (hit && hit.stamp === stamp) return hit.res;
         const res = await view3dLidarScanRun(siteID, progress);
-        if (res && Array.isArray(res.items) && !/failed|too large/i.test(res.note || '')) lidarScanCache[siteID] = { stamp, res };
+        if (res && Array.isArray(res.items) && !res.failed && !/failed|too large/i.test(res.note || '')) lidarScanCache[siteID] = { stamp, res };
         return res;
     }
     async function view3dLidarScanRun(siteID, progress) {
         const say = (t) => { try { progress(t); } catch (e) { console.warn(`${TAG} lidar progress callback failed:`, e); } };
+        const myRun = ++lidarScanRun;
+        const stopped = () => myRun !== lidarScanRun;
         const V = view3dVolumes(siteID);
         if (!V.vols.length) return { items: [], note: 'No FFZs or flight paths with usable altitudes to scan around.' };
         const maxBufM = LIDAR_MAX_BUF_FT / M_TO_FT;
@@ -35600,6 +35605,8 @@
                 if (view3dVolDist(v, clat, clng) > reachM) continue;
                 const k = r + ',' + cc;
                 if (!cells.has(k)) cells.set(k, { r, c: cc, clat, clng, vols: [] });
+                // v.box: the shape's own bounds grown by the widest buffer — a cheap first test before any distance maths
+                if (!v.box) v.box = { a: a - maxBufM / 111320, b: b + maxBufM / 111320, c: c - maxBufM / (111320 * Math.cos(midLat * Math.PI / 180)), d: d + maxBufM / (111320 * Math.cos(midLat * Math.PI / 180)) };
                 cells.get(k).vols.push(v);
             }
         });
@@ -35621,6 +35628,7 @@
         let done = 0, noCover = 0, failed = 0, noGround = 0;
         const blocks = [];
         const one = async (cell) => {
+            if (stopped()) return;
             const tile = tiles.find(t => cell.clng >= t.bbox[0] && cell.clng <= t.bbox[2] && cell.clat >= t.bbox[1] && cell.clat <= t.bbox[3]);
             if (!tile) { noCover++; return; }
             const w = lng0 + cell.c * dLng, s2 = lat0 + cell.r * dLat, e = w + dLng, n = s2 + dLat;
@@ -35635,13 +35643,24 @@
             years.add(tile.year);
             // Pass 1: tall pixels within sideways reach of an FFZ / flight path.
             const hot = [];
-            for (let y = 0; y < img.H; y++) for (let x = 0; x < img.W; x++) {
-                const i = y * img.W + x, h = img.height[i];
-                if (!(img.mask[i] > 0) || !(h >= LIDAR_MIN_HEIGHT_M) || h > 600) continue;
-                const lat = n - (y + 0.5) * (dLat / img.H), lng = w + (x + 0.5) * (dLng / img.W);
-                let near = null;
-                for (const v of cell.vols) { const d = view3dVolDist(v, lat, lng); if (d <= maxBufM) (near || (near = [])).push({ v, d }); }
-                if (near) hot.push({ x, y, h, lat, lng, near });
+            let tick = Date.now();
+            for (let y = 0; y < img.H; y++) {
+                // Never hold the page for more than a few ms at a time: AIM (and the 3D view) must stay responsive.
+                if (Date.now() - tick > 8) { await lidarBreath(); tick = Date.now(); if (stopped()) return; }
+                const lat = n - (y + 0.5) * (dLat / img.H);
+                for (let x = 0; x < img.W; x++) {
+                    const i = y * img.W + x, h = img.height[i];
+                    if (!(img.mask[i] > 0) || !(h >= LIDAR_MIN_HEIGHT_M) || h > 600) continue;
+                    const lng = w + (x + 0.5) * (dLng / img.W);
+                    let near = null;
+                    for (const v of cell.vols) {
+                        const bx = v.box;
+                        if (lat < bx.a || lat > bx.b || lng < bx.c || lng > bx.d) continue;
+                        const d = view3dVolDist(v, lat, lng);
+                        if (d <= maxBufM) (near || (near = [])).push({ v, d });
+                    }
+                    if (near) hot.push({ x, y, h, lat, lng, near });
+                }
             }
             if (!hot.length) return;
             // Ground height (MSL), from the same DEM source the rest of the tools use. Looked up per 128 m
@@ -35688,8 +35707,9 @@
             });
         };
         let next = 0;
-        const worker = async () => { while (next < list.length) { const cell = list[next++]; await one(cell); done++; if (done % 5 === 0 || done === list.length) say(`Reading public lidar… ${done} / ${list.length} squares`); } };
+        const worker = async () => { while (next < list.length && !stopped()) { const cell = list[next++]; await one(cell); done++; if (done % 5 === 0 || done === list.length) say(`Reading public lidar… ${done} / ${list.length} squares`); } };
         await Promise.all(Array.from({ length: Math.min(10, list.length) }, worker));
+        if (stopped()) return { items: [], note: 'Lidar scan stopped (the 3D view was closed).', failed: true };
         blocks.sort((p, q) => p.hits[0].m - q.hits[0].m);
         const yr = Array.from(years).sort().join(', ') || '?';
         let note = `Public lidar flown ${yr}: read ${list.length - noCover - failed} of ${list.length} squares near FFZs / flight paths.`;
