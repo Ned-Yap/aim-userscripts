@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.534
+// @version      4.535
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.534';
+    const SCRIPT_VERSION = '4.535';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -36010,7 +36010,7 @@
             }
             imgs.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); // the file name starts with the shutter time
             const okLL = (q) => q && isFinite(Number(q.lat)) && isFinite(Number(q.lng));
-            const drones = [], targets = [], lines = [];
+            const drones = [], targets = [], lines = [], views = [];
             await Promise.all(imgs.map(async (im, i) => {
                 if (!okLL(im && im.location)) return;
                 const lat = Number(im.location.lat), lng = Number(im.location.lng);
@@ -36034,15 +36034,18 @@
                 const tlat = Number(tg.lat), tlng = Number(tg.lng);
                 targets[i] = `<Placemark><name>S${n}</name><description><![CDATA[What picture ${n} was aimed at<br>${d}]]></description><styleUrl>#msnap_style</styleUrl><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${tlng},${tlat},0</coordinates></Point></Placemark>`;
                 if (asl == null) return;
-                // The sightline needs the ground height at the target (same DEM source as everything else).
-                let g = null;
-                try {
-                    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
-                    const v = await Promise.race([fetchElevation(tlat, tlng), timeout]);
-                    if (typeof v === 'number' && isFinite(v)) g = v;
-                } catch (e) { console.warn(`${TAG} 3D view: ground under snapshot ${n} not available:`, e); }
-                if (g == null) return;
-                lines[i] = `<Placemark><name>Sightline ${n}</name><description><![CDATA[From the drone (N${n}) to its target (S${n})<br>${Math.round(approxMeters(lat, lng, tlat, tlng) * M_TO_FT).toLocaleString()} ft across the ground]]></description><styleUrl>#msight_style</styleUrl><LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${tlng},${tlat},${(g + 0.5).toFixed(1)}</coordinates></LineString></Placemark>`;
+                // Ground ends use the height -9999: the viewer puts those points on its own 3D ground, the same
+                // surface the S pin sits on, so every line reaches its target (v4.535 — a ground lookup here used
+                // to fail for some pictures and their lines went missing).
+                const G = -9999;
+                lines[i] = `<Placemark><name>Sightline ${n}</name><description><![CDATA[From the drone (N${n}) to its target (S${n})<br>${Math.round(approxMeters(lat, lng, tlat, tlng) * M_TO_FT).toLocaleString()} ft across the ground]]></description><styleUrl>#msight_style</styleUrl><LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${tlng},${tlat},${G}</coordinates></LineString></Placemark>`;
+                // Camera view: the ground the picture covered (Percepto's own fov_polygon) + the edges up to the drone.
+                const fov = Array.isArray(im.fov_polygon) ? im.fov_polygon.filter(okLL) : [];
+                if (fov.length >= 3) {
+                    const ring = fov.concat([fov[0]]).map(q => `${Number(q.lng)},${Number(q.lat)},0`).join(' ');
+                    const edges = fov.map(q => `<LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${Number(q.lng)},${Number(q.lat)},${G}</coordinates></LineString>`).join('');
+                    views[i] = `<Placemark><name>View ${n}</name><description><![CDATA[Ground covered by picture ${n}<br>${d}]]></description><styleUrl>#mview_style</styleUrl><MultiGeometry><Polygon><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${ring}</coordinates></LinearRing></outerBoundaryIs></Polygon>${edges}</MultiGeometry></Placemark>`;
+                }
             }));
             const some = (a) => a.filter(Boolean);
             if (some(drones).length) {
@@ -36056,6 +36059,10 @@
             if (some(lines).length) {
                 out.push('<Style id="msight_style"><LineStyle><color>ffd84fff</color><width>2</width></LineStyle></Style>');
                 out.push(`<Folder><name>Sightlines</name>${some(lines).join('')}</Folder>`);
+            }
+            if (some(views).length) {
+                out.push('<Style id="mview_style"><LineStyle><color>ccffe14d</color><width>1</width></LineStyle><PolyStyle><color>33ffe14d</color></PolyStyle></Style>');
+                out.push(`<Folder><name>Camera view</name>${some(views).join('')}</Folder>`);
             }
         } catch (e) { console.error(`${TAG} 3D view: pictures for mission ${mid} could not be read:`, e); }
         console.log(`${TAG} 3D view: past mission ${mid} — ${track.length} position(s), ${out.length ? 'added to the view' : 'nothing to add'}`);
