@@ -589,6 +589,7 @@ window.__aimStart = function() {
     let checkData = null;
     let checkLayer = null;
     let lidarState = { busy: false, text: '', note: '', done: false };
+    let showNoise = false;           // list the readings set aside as probable lidar noise
     const MAX_CHECK_DRAWN = 400;
     const RED = Cesium.Color.fromCssColorString('#ff5252'), AMBER = Cesium.Color.fromCssColorString('#ffb347');
     function checkBufFt() { const el = document.getElementById('cbuf'); const v = el ? parseFloat(el.value) : 50; return Number.isFinite(v) && v > 0 ? v : 50; }
@@ -631,6 +632,7 @@ window.__aimStart = function() {
                 return;
             }
             g.parts++;
+            g.px = (g.px || 0) + (it.px || 0);
             if (it.heightFt > g.heightFt) { g.heightFt = it.heightFt; g.topFt = it.topFt; g.groundFt = it.groundFt; g.lat2 = it.lat; g.lng2 = it.lng; }
             it.hits.forEach((h) => {
                 const cur = g.hits.find((x) => x.kind === h.kind && x.name === h.name);
@@ -642,6 +644,16 @@ window.__aimStart = function() {
             g.hits.sort((a, b) => a.m - b.m);
             g.name = 'Unmarked structure, about ' + g.heightFt + ' ft tall';
             if (g.parts > 1) g.src += ' · ' + g.parts + ' readings joined';
+            if (g.px) g.src += ' · ' + g.px + ' lidar point' + (g.px === 1 ? '' : 's') + ' (2 m grid)';
+            // Noise test. Lidar sometimes catches a bird, an aircraft or a stray return as one very high point.
+            // Anything 200 ft or taller has to be reported to the FAA, so a reading that tall with no FAA record
+            // and no site marker within ~500 ft is set aside as probable noise. Only applied when the FAA file loaded.
+            const NEAR = 150;
+            const close = (p) => { const dLat = (p.lat - g.lat) * 111320, dLng = (p.lng - g.lng) * 111320 * Math.cos(g.lat * Math.PI / 180); return dLat * dLat + dLng * dLng <= NEAR * NEAR; };
+            if (g.heightFt >= 200 && checkData && checkData.faaOk) {
+                const backed = (checkData.faaPts || []).some(close) || checkData.items.some((it) => !it.lidar && close(it));
+                if (!backed) { g.suspect = true; g.name = 'Probably lidar noise: ' + g.heightFt + ' ft reading'; }
+            }
         });
         return groups;
     }
@@ -676,14 +688,15 @@ window.__aimStart = function() {
         const off = parseFloat($('off').value) || 0;
         const showAll = !!(document.getElementById('call') && document.getElementById('call').checked);
         const rows = [];
-        let drawn = 0;
+        let drawn = 0, noise = 0;
         checkData.items.forEach((item) => {
+            if (item.suspect) { noise++; if (!showNoise) return; }
             const bad = checkVerdict(item, buf);
             if (bad.length) rows.push({ item, bad });
             if (!bad.length && (!showAll || item.lidar)) return;      // cleared lidar blocks are never drawn (there can be thousands)
             if (++drawn > MAX_CHECK_DRAWN) return;
             const unknown = item.topFt === null;
-            const col = bad.length ? (unknown ? AMBER : (item.lidar ? Cesium.Color.fromCssColorString('#ff4fd8') : RED)) : Cesium.Color.fromCssColorString('#7ee08a');
+            const col = item.suspect ? Cesium.Color.GRAY : bad.length ? (unknown ? AMBER : (item.lidar ? Cesium.Color.fromCssColorString('#ff4fd8') : RED)) : Cesium.Color.fromCssColorString('#7ee08a');
             // Ellipsoid heights for drawing: sea-level metres + this site's offset.
             const groundE = (item.groundFt !== null ? item.groundFt / FT : (groundTypical !== null ? groundTypical - off : 0)) + off;
             const topE = unknown ? groundE + 60 : item.topFt / FT + off + buf / FT;
@@ -703,11 +716,11 @@ window.__aimStart = function() {
         const hadBuf = document.getElementById('cbuf') ? document.getElementById('cbuf').value : '50';
         const shut = box.classList.contains('shut');
         box.textContent = '';
-        box.className = (rows.some((r) => !r.bad[0].unknown) ? '' : 'ok') + (shut ? ' shut' : '');
+        box.className = (rows.some((r) => !r.bad[0].unknown && !r.item.suspect) ? '' : 'ok') + (shut ? ' shut' : '');
         const h = document.createElement('h4');
         // Markers with no height cannot be checked: listed apart, never counted as violations.
-        const unk = rows.filter((r) => r.bad[0].unknown).length;
-        const real = rows.length - unk;
+        const unk = rows.filter((r) => r.bad[0].unknown && !r.item.suspect).length;
+        const real = rows.filter((r) => !r.bad[0].unknown && !r.item.suspect).length;
         h.textContent = (real ? '🚩 ' + real + ' structure' + (real === 1 ? '' : 's') + ' inside the buffer' : '✓ No structures inside the buffer') + (unk ? ' · ' + unk + ' with no height' : '') + (shut ? ' ▸' : ' ▾');
         h.addEventListener('click', () => { box.classList.toggle('shut'); drawCheck(); });
         box.appendChild(h);
@@ -764,6 +777,13 @@ window.__aimStart = function() {
         lrow.appendChild(lbtn);
         box.appendChild(lrow);
         if (lidarState.text || lidarState.note) { const lt = document.createElement('div'); lt.id = 'lstat'; lt.style.cssText = 'color:#ffb8ee;font-size:11px;white-space:normal;margin-top:4px'; lt.textContent = lidarState.busy ? lidarState.text : lidarState.note; box.appendChild(lt); }
+        if (noise) {
+            const nz = document.createElement('div'); nz.style.cssText = 'color:#9fb0bf;font-size:11px;white-space:normal;margin-top:6px';
+            nz.textContent = noise + ' very tall lidar reading' + (noise === 1 ? '' : 's') + ' (200 ft or more) with no FAA record and no marker nearby ' + (noise === 1 ? 'was' : 'were') + ' set aside as probable noise (bird, aircraft, stray return). ';
+            const a = document.createElement('a'); a.textContent = showNoise ? 'Hide them' : 'Show them'; a.style.cssText = 'color:#7adfe6;cursor:pointer;text-decoration:underline';
+            a.addEventListener('click', () => { showNoise = !showNoise; drawCheck(); });
+            nz.appendChild(a); box.appendChild(nz);
+        }
         const note = document.createElement('div'); note.id = 'cnote';
         note.textContent = 'Checked ' + checkData.checked + ' structure' + (checkData.checked === 1 ? '' : 's') + ': ' + checkData.markers + ' tower / hazard marker' + (checkData.markers === 1 ? '' : 's') + ' on the site and ' + checkData.faa + ' from the FAA obstacle file. Structures that are in neither are NOT checked.'
             + (checkData.noHeightSkipped ? ' ' + checkData.noHeightSkipped + ' hazard marker(s) with no height were left out (treated as notes).' : '')

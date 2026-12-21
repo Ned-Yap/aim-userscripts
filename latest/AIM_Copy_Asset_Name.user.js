@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.530
+// @version      4.531
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.530';
+    const SCRIPT_VERSION = '4.531';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35727,7 +35727,8 @@
                     const margin = Math.max(d, gap, 0);
                     const bk = Math.floor(px.y / LIDAR_BLOCK_PX) + ',' + Math.floor(px.x / LIDAR_BLOCK_PX);
                     let b = byBlock.get(bk);
-                    if (!b) { b = { top: px, hits: new Map() }; byBlock.set(bk, b); }
+                    if (!b) { b = { top: px, hits: new Map(), px: new Set() }; byBlock.set(bk, b); }
+                    b.px.add(px.y * img.W + px.x);
                     if (px.h > b.top.h) b.top = px;
                     const hk = v.kind + '|' + v.name, cur = b.hits.get(hk);
                     if (!cur || margin < cur.m) b.hits.set(hk, { kind: v.kind, name: v.name, distFt: Math.round(d * M_TO_FT), floorFt: Math.round(v.floorM * M_TO_FT), gapFt: Math.round(gap * M_TO_FT), m: Math.round(margin * M_TO_FT) });
@@ -35736,7 +35737,7 @@
             byBlock.forEach(b => {
                 const hits = Array.from(b.hits.values()).sort((p, q) => p.m - q.m).slice(0, 8);
                 out.push({
-                    name: `Unmarked structure, about ${Math.round(b.top.h * M_TO_FT)} ft tall`, src: `Public lidar, flown ${tile.year}`, lidar: true,
+                    name: `Unmarked structure, about ${Math.round(b.top.h * M_TO_FT)} ft tall`, src: `Public lidar, flown ${tile.year}`, lidar: true, px: b.px.size,
                     lat: b.top.lat, lng: b.top.lng, groundFt: Math.round(b.top.groundM * M_TO_FT), heightFt: Math.round(b.top.h * M_TO_FT), topFt: Math.round((b.top.groundM + b.top.h) * M_TO_FT), hits,
                 });
             });
@@ -35780,7 +35781,7 @@
     }
 
     async function view3dBufferData(siteID) {
-        const out = { nearFt: VIEW3D_NEAR_FT, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, noHeightSkipped: 0, items: [] };
+        const out = { nearFt: VIEW3D_NEAR_FT, checked: 0, markers: 0, faa: 0, faaNote: '', faaOk: false, faaPts: [], skippedVolumes: 0, noHeightSkipped: 0, items: [] };
         const bucket = mapObjectsBySite[siteID];
         const ents = (bucket && bucket.entities) || [];
         const okPt = (q) => q && typeof q.lat === 'number' && typeof q.lng === 'number';
@@ -35809,12 +35810,14 @@
             const radM = approxMeters(minLat, minLng, maxLat, maxLng) / 2 + VIEW3D_NEAR_FT / M_TO_FT + 50;
             const timeout = new Promise((resolve, reject) => setTimeout(() => reject(new Error('timed out')), 20000));
             const d = await Promise.race([airPointQuery('Digital_Obstacle_File', clat, clng, radM, 'OAS_Number,Type_Code,AGL,AMSL,Lat_DD,Long_DD', false), timeout]);
+            out.faaOk = true;
             ((d && d.features) || []).forEach(f => {
                 const a = f.attributes || {};
                 const lat = Number(a.Lat_DD), lng = Number(a.Long_DD); // strings in this service
                 if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return;
                 if (typeof a.AMSL !== 'number' || typeof a.AGL !== 'number') return;
                 const topM = a.AMSL / M_TO_FT, heightM = a.AGL / M_TO_FT;
+                if (out.faaPts.length < 4000) out.faaPts.push({ lat, lng, heightFt: Math.round(a.AGL) }); // every FAA record, for the lidar noise test in the viewer
                 // Same structure already marked on the site? Keep one entry; FAA fills in a missing height.
                 let twin = null, twinD = 30;
                 structs.forEach(st => { const dd = approxMeters(st.lat, st.lng, lat, lng); if (dd < twinD) { twinD = dd; twin = st; } }); // the NEAREST marker within 30 m

@@ -1,5 +1,6 @@
-## 2026-12-21 — 🛰 Site Setup Tools latest v4.528 — public lidar scan for unmarked structures (#371)
+## 2026-12-21 — 🛰 Site Setup Tools latest v4.531 — public lidar scan for unmarked structures (#371)
 
+- v4.531: lidar noise is set aside. A reading of 200 ft or more with no FAA record and no site marker within about 500 ft is treated as probable noise (a bird, an aircraft, a stray return), kept out of the count, and listed behind a "Show them" link. Readings within about 100 ft of each other are joined into one structure row.
 - v4.528: the lidar scan no longer leaves gaps quietly. Each square gets three tries plus a second gentle pass; tall spots with no ground reading borrow the nearest one in the same square instead of being dropped; any square that still cannot be read is called out as NOT checked, and pressing Scan again fetches only those.
 - v4.525: fixed the 3D view failing to open ("viewer page did not answer") while a lidar scan was running. The scan no longer freezes AIM: it works in short slices, stops when the 3D view is closed, and does far less work per square.
 - v4.524: the lidar scan now looks up ground height for every 128 m patch that holds tall objects, instead of once per square, so structure tops stay accurate on sloping ground.
