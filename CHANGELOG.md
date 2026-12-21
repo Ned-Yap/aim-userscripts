@@ -5,6 +5,7 @@
 - Heights are matched to the 3D ground automatically from one known ground point. The Height offset box in the viewer adjusts it if shapes float or sink.
 - The site data stays in the browser. Google only receives map-tile requests for the area being viewed. The viewer (CesiumJS 1.120) is served from this repo, so nothing is loaded from a third-party site.
 - Needs the map-tiles key file in the private data repo and a GitHub token in the Control Panel. Each open is one billable request; the first 1,000 per month are free.
+- Viewer update (same day): layers start collapsed and expand; search finds any layer or item and flies to it; 🎨 on a layer changes its line colour, line width, fill colour and opacity for this view only; click any shape to see its name and altitudes; if the 3D ground fails to load the page now says why and offers Try again.
 - The viewer has a **Layers** list (Freezone, Flight Path, Asset, markers, power lines and so on) to switch parts of the site on and off, smoother line edges, and a loading screen that hides the ground while it settles.
 - Latest only. Works inside AIM; movement smoothness still being tuned.
 

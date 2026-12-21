@@ -26,13 +26,32 @@
     #view { position: relative; flex: 1; min-height: 0; }
     #wrap { position: relative; flex: 1; min-height: 0; display: flex; }
     #veil { position: absolute; inset: 0; z-index: 5; background: #11161c; display: flex; align-items: center; justify-content: center; color: #7adfe6; font-size: 16px; font-weight: 600; }
-    #layers { position: absolute; top: 10px; left: 10px; z-index: 4; background: rgba(25,33,42,0.92); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; max-height: 70%; overflow: auto; min-width: 170px; display: none; }
+    #layers { position: absolute; top: 10px; left: 10px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; max-height: calc(100% - 40px); width: 270px; display: none; flex-direction: column; box-sizing: border-box; }
     #layers h4 { margin: 0 0 6px; color: #7adfe6; font-size: 12px; cursor: pointer; user-select: none; }
-    #layers label { display: flex; gap: 6px; align-items: center; padding: 2px 0; cursor: pointer; white-space: nowrap; }
-    #layers.shut label, #layers.shut .acts { display: none; }
-    #layers .acts { margin-bottom: 4px; }
+    #layers.shut > :not(h4) { display: none !important; }
+    #lsearch { width: 100%; box-sizing: border-box; background: #11161c; color: #dbe4ec; border: 1px solid #2a3642; border-radius: 4px; padding: 4px 6px; margin-bottom: 6px; }
     #layers .acts a { color: #9fb0bf; cursor: pointer; margin-right: 10px; text-decoration: underline; font-size: 11px; }
-    html { display: block; }
+    #ltree, #lhits { overflow-y: auto; overflow-x: hidden; min-height: 0; }
+    .lrow { display: flex; gap: 5px; align-items: center; padding: 2px 0; white-space: nowrap; }
+    .lrow .car { width: 12px; color: #7adfe6; cursor: pointer; user-select: none; text-align: center; flex: none; }
+    .lrow .nm { overflow: hidden; text-overflow: ellipsis; flex: 1; cursor: pointer; }
+    .lrow .ct { color: #6f8293; font-size: 11px; }
+    .lrow .pen { cursor: pointer; color: #9fb0bf; flex: none; }
+    .lrow .pen:hover, .lhit:hover { color: #7adfe6; }
+    .lkids { display: none; }
+    .lkids.open { display: block; }
+    .lstyle { display: none; margin: 2px 0 6px 18px; padding: 6px; background: #11161c; border: 1px solid #2a3642; border-radius: 4px; font-size: 11px; }
+    .lstyle.open { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; }
+    .lstyle input[type=range] { width: 100%; }
+    .lstyle input[type=color] { width: 44px; height: 20px; padding: 0; border: 1px solid #2a3642; background: none; }
+    .lstyle a { color: #9fb0bf; cursor: pointer; text-decoration: underline; }
+    .lhit { padding: 3px 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lhit small { color: #6f8293; }
+    #info { position: absolute; left: 10px; bottom: 34px; z-index: 4; max-width: 420px; max-height: 45%; overflow: auto; background: rgba(25,33,42,0.95); border: 1px solid #7adfe6; border-radius: 6px; padding: 8px 12px; display: none; white-space: pre-wrap; }
+    #info b { color: #7adfe6; }
+    #info .x { float: right; cursor: pointer; color: #9fb0bf; margin-left: 12px; }
+    #veil button { margin-top: 12px; background: #7adfe6; color: #11161c; border: 0; border-radius: 4px; padding: 6px 16px; font-weight: 700; cursor: pointer; }
+    #veil { flex-direction: column; text-align: center; padding: 0 40px; white-space: pre-wrap; }
 </style>
 </head>
 <body>
@@ -44,7 +63,7 @@
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
-<div id="wrap"><div id="view"></div><div id="layers"></div><div id="veil">Loading the 3D ground…</div></div>
+<div id="wrap"><div id="view"></div><div id="layers"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
 (function() {
     const TAG = '[AIM 3D]';
@@ -76,6 +95,14 @@
         });
         viewer.scene.postProcessStages.fxaa.enabled = true;
         viewer.scene.highDynamicRange = false;
+        // Click a shape: show its name and the details from the export (altitudes AGL + MSL, notes).
+        new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
+            try {
+                const hit = viewer.scene.pick(click.position);
+                const ent = hit && hit.id instanceof Cesium.Entity ? itemOf(hit.id) : null;
+                showInfo(ent);
+            } catch (err) { console.warn(TAG, 'pick failed', err); }
+        }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
         // Keep the camera above the ground: with no globe, nothing else stops it going under the world.
         viewer.scene.preRender.addEventListener(() => {
             if (!tileset || groundTypical === null) return;
@@ -265,37 +292,227 @@
     let firstFly = true; // the first move is instant and hidden behind the loading veil
     function veil(text) { const el = $('veil'); if (text) { el.textContent = text; el.style.display = 'flex'; } else { el.style.display = 'none'; } }
 
-    // Layer list: one checkbox per KML folder (Asset, Flight Path, Freezone, ...). Choices survive a re-place.
-    const layerOff = new Set();
+    // ── Layers panel ──────────────────────────────────────────────────────
+    // A tree of the KML folders (collapsed to start), a search over folders and
+    // items, and a per-layer style editor. Style and on/off choices live in this
+    // tab only and survive a re-place; they never change the site or the export.
+    const layerOff = new Set();      // folder paths switched off
+    const layerOpen = new Set();     // folder paths expanded
+    const layerStyle = new Map();    // top-folder path -> { line, width, fill, alpha }
+    let kidsOf = new Map();          // entity id -> child entities
+    let folderEnt = new Map();       // folder entity id -> { path, name }
+    let itemList = [];               // searchable placemarks: { ent, name, folder }
+
+    function descendants(ent, out) {
+        (kidsOf.get(ent.id) || []).forEach((k) => { out.push(k); descendants(k, out); });
+        return out;
+    }
+    function entityPositions(ent) {
+        const now = Cesium.JulianDate.now();
+        const pts = [];
+        [ent].concat(descendants(ent, [])).forEach((e) => {
+            try {
+                if (e.polygon && e.polygon.hierarchy) e.polygon.hierarchy.getValue(now).positions.forEach((p) => pts.push(p));
+                if (e.polyline && e.polyline.positions) e.polyline.positions.getValue(now).forEach((p) => pts.push(p));
+                if (e.position) { const p = e.position.getValue(now); if (p) pts.push(p); }
+            } catch (err) { console.warn(TAG, 'could not read positions of', e.name, err); }
+        });
+        return pts;
+    }
+    function flyToEntity(ent) {
+        const pts = entityPositions(ent);
+        if (!pts.length) return say('Nothing to fly to for ' + (ent.name || 'that item') + '.', true);
+        const sp = Cesium.BoundingSphere.fromPoints(pts);
+        viewer.camera.flyToBoundingSphere(sp, { duration: 1.2, offset: new Cesium.HeadingPitchRange(viewer.camera.heading, Cesium.Math.toRadians(-40), Math.max(sp.radius * 3, 120)) });
+    }
+    function applyStyle(ent, st) {
+        descendants(ent, []).forEach((e) => {
+            if (e.polygon) {
+                if (st.fill) { e.polygon.material = Cesium.Color.fromCssColorString(st.fill).withAlpha(st.alpha); e.polygon.fill = st.alpha > 0; }
+            }
+            if (e.polyline) {
+                if (st.line) e.polyline.material = Cesium.Color.fromCssColorString(st.line);
+                if (st.width) e.polyline.width = st.width;
+            }
+        });
+    }
+    // Read a layer's current look from its first shapes, to seed the editor.
+    function readStyle(ent) {
+        const now = Cesium.JulianDate.now();
+        const st = { line: '#ffffff', width: 2, fill: '#ffffff', alpha: 0 };
+        const all = descendants(ent, []);
+        const hex = (c) => c.toCssHexString().slice(0, 7);
+        const ln = all.find((e) => e.polyline);
+        const pg = all.find((e) => e.polygon);
+        try {
+            if (ln) {
+                const m = ln.polyline.material && ln.polyline.material.getValue(now);
+                if (m && m.color) st.line = hex(m.color);
+                const w = ln.polyline.width && ln.polyline.width.getValue(now);
+                if (w) st.width = w;
+            }
+            if (pg) {
+                const m = pg.polygon.material && pg.polygon.material.getValue(now);
+                const on = !pg.polygon.fill || pg.polygon.fill.getValue(now) !== false;
+                if (m && m.color) { st.fill = hex(m.color); st.alpha = on ? m.color.alpha : 0; }
+            }
+        } catch (err) { console.warn(TAG, 'could not read the style of', ent.name, err); }
+        return st;
+    }
+
+    function showInfo(ent) {
+        const box = $('info');
+        if (!ent) { box.style.display = 'none'; return; }
+        let desc = '';
+        try { const d = ent.description && ent.description.getValue(Cesium.JulianDate.now()); if (d) desc = String(d); } catch (err) { console.warn(TAG, 'no description for', ent.name, err); }
+        const tmp = document.createElement('div');
+        tmp.innerHTML = desc.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li)>/gi, '\n');
+        tmp.querySelectorAll('script,style,iframe,img').forEach((n) => n.remove());
+        const text = (tmp.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+        box.textContent = '';
+        const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => showInfo(null));
+        const b = document.createElement('b'); b.textContent = ent.name || 'Item';
+        box.appendChild(x); box.appendChild(b);
+        box.appendChild(document.createTextNode('\n' + (text || 'No details in the export for this item.')));
+        box.style.display = 'block';
+    }
+    // Climb from a picked shape (one face of a box) to the item it belongs to.
+    function itemOf(ent) {
+        let e = ent;
+        while (e && e.parent && !folderEnt.has(e.parent.id)) e = e.parent;
+        return e;
+    }
+
     function buildLayers(src, folderList) {
         const box = $('layers');
-        // Folders were tagged with ids before loading (see buildPlacedDoc), so each maps to exactly one entity.
-        const folders = (folderList || []).map((f) => ({ ent: src.entities.getById(f.id), name: f.name, depth: f.depth })).filter((f) => f.ent);
-        if (!folders.length) { box.style.display = 'none'; return; }
-        box.innerHTML = '';
+        kidsOf = new Map();
+        src.entities.values.forEach((e) => { if (e.parent) { if (!kidsOf.has(e.parent.id)) kidsOf.set(e.parent.id, []); kidsOf.get(e.parent.id).push(e); } });
+        // Folder tree from the (document-ordered) list + depth.
+        folderEnt = new Map();
+        const roots = [];
+        const stack = [];
+        (folderList || []).forEach((f) => {
+            const ent = src.entities.getById(f.id);
+            if (!ent) return;
+            stack.length = f.depth;
+            const parent = f.depth > 0 ? stack[f.depth - 1] : null;
+            const node = { ent, name: f.name, kids: [], path: (parent ? parent.path + ' / ' : '') + f.name, top: parent ? parent.top : null };
+            if (!node.top) node.top = node;
+            stack[f.depth] = node;
+            (parent ? parent.kids : roots).push(node);
+            folderEnt.set(ent.id, node);
+        });
+        if (!roots.length) { box.style.display = 'none'; return; }
+        itemList = [];
+        folderEnt.forEach((node) => {
+            (kidsOf.get(node.ent.id) || []).forEach((k) => { if (!folderEnt.has(k.id) && k.name) itemList.push({ ent: k, name: k.name, folder: node.path }); });
+        });
+
+        box.textContent = '';
         const h = document.createElement('h4');
-        h.textContent = 'Layers ▾';
-        h.addEventListener('click', () => { box.classList.toggle('shut'); h.textContent = box.classList.contains('shut') ? 'Layers ▸' : 'Layers ▾'; });
+        const setH = () => { h.textContent = box.classList.contains('shut') ? 'Layers ▸' : 'Layers ▾'; };
+        h.addEventListener('click', () => { box.classList.toggle('shut'); setH(); });
+        setH();
         box.appendChild(h);
+        const search = document.createElement('input');
+        search.id = 'lsearch'; search.type = 'search'; search.placeholder = 'Search layers and items…'; search.autocomplete = 'off';
+        box.appendChild(search);
         const acts = document.createElement('div');
         acts.className = 'acts';
-        const mk = (text, on) => { const a = document.createElement('a'); a.textContent = text; a.addEventListener('click', () => { box.querySelectorAll('input').forEach((cb) => { cb.checked = on; cb.dispatchEvent(new Event('change')); }); }); return a; };
-        acts.appendChild(mk('All', true));
-        acts.appendChild(mk('None', false));
+        const tree = document.createElement('div'); tree.id = 'ltree';
+        const hits = document.createElement('div'); hits.id = 'lhits'; hits.style.display = 'none';
+        const mk = (text, fn) => { const a = document.createElement('a'); a.textContent = text; a.addEventListener('click', fn); return a; };
+        acts.appendChild(mk('All on', () => { layerOff.clear(); folderEnt.forEach((n) => { n.ent.show = true; }); tree.querySelectorAll('input[type=checkbox]').forEach((cb) => { cb.checked = true; }); }));
+        acts.appendChild(mk('All off', () => tree.querySelectorAll(':scope > .lrow input[type=checkbox]').forEach((cb) => { if (cb.checked) cb.click(); })));
+        acts.appendChild(mk('Collapse', () => { layerOpen.clear(); tree.querySelectorAll('.lkids.open').forEach((k) => k.classList.remove('open')); tree.querySelectorAll('.car').forEach((c) => { if (c.textContent === '▾') c.textContent = '▸'; }); }));
         box.appendChild(acts);
-        folders.forEach((f) => {
-            const lab = document.createElement('label');
-            lab.style.paddingLeft = (f.depth * 14) + 'px';
-            const cb = document.createElement('input');
-            cb.type = 'checkbox';
-            cb.checked = !layerOff.has(f.name);
-            f.ent.show = cb.checked;
-            cb.addEventListener('change', () => { f.ent.show = cb.checked; if (cb.checked) layerOff.delete(f.name); else layerOff.add(f.name); });
-            lab.appendChild(cb);
-            lab.appendChild(document.createTextNode(f.name));
-            box.appendChild(lab);
+        box.appendChild(tree);
+        box.appendChild(hits);
+
+        const addNode = (node, host, depth) => {
+            const row = document.createElement('div');
+            row.className = 'lrow';
+            row.style.paddingLeft = (depth * 14) + 'px';
+            const car = document.createElement('span'); car.className = 'car';
+            const cb = document.createElement('input'); cb.type = 'checkbox';
+            const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = node.name; nm.title = node.name + ' (click to fly there)';
+            const ct = document.createElement('span'); ct.className = 'ct';
+            const nItems = (kidsOf.get(node.ent.id) || []).filter((k) => !folderEnt.has(k.id)).length;
+            ct.textContent = node.kids.length ? String(node.kids.length) : (nItems ? String(nItems) : '');
+            cb.checked = !layerOff.has(node.path);
+            node.ent.show = cb.checked;
+            cb.addEventListener('change', () => { node.ent.show = cb.checked; if (cb.checked) layerOff.delete(node.path); else layerOff.add(node.path); });
+            nm.addEventListener('click', () => flyToEntity(node.ent));
+            row.appendChild(car); row.appendChild(cb); row.appendChild(nm); row.appendChild(ct);
+            host.appendChild(row);
+            if (depth === 0) {
+                const pen = document.createElement('span'); pen.className = 'pen'; pen.textContent = '🎨'; pen.title = 'Change how this layer looks (this view only)';
+                row.appendChild(pen);
+                const ed = document.createElement('div'); ed.className = 'lstyle';
+                host.appendChild(ed);
+                pen.addEventListener('click', () => {
+                    if (ed.classList.toggle('open') && !ed.childElementCount) {
+                        const orig = readStyle(node.ent);
+                        const st = Object.assign({}, orig, layerStyle.get(node.path) || {});
+                        const field = (label, input) => { const l = document.createElement('span'); l.textContent = label; ed.appendChild(l); ed.appendChild(input); return input; };
+                        const inp = (type, val, attrs) => { const el = document.createElement('input'); el.type = type; Object.assign(el, attrs || {}); el.value = val; return el; };
+                        const line = field('Line colour', inp('color', st.line));
+                        const width = field('Line width', inp('range', st.width, { min: 1, max: 10, step: 1 }));
+                        const fill = field('Fill colour', inp('color', st.fill));
+                        const alpha = field('Fill opacity', inp('range', Math.round(st.alpha * 100), { min: 0, max: 100, step: 5 }));
+                        const push = () => {
+                            const cur = { line: line.value, width: Number(width.value), fill: fill.value, alpha: Number(alpha.value) / 100 };
+                            layerStyle.set(node.path, cur);
+                            applyStyle(node.ent, cur);
+                        };
+                        [line, width, fill, alpha].forEach((el) => el.addEventListener('input', push));
+                        const reset = document.createElement('a'); reset.textContent = 'Reset';
+                        reset.addEventListener('click', () => { layerStyle.delete(node.path); line.value = orig.line; width.value = orig.width; fill.value = orig.fill; alpha.value = Math.round(orig.alpha * 100); applyStyle(node.ent, orig); });
+                        ed.appendChild(document.createElement('span')); ed.appendChild(reset);
+                    }
+                });
+                const saved = layerStyle.get(node.path);
+                if (saved) applyStyle(node.ent, saved);
+            }
+            if (node.kids.length) {
+                const kidsBox = document.createElement('div'); kidsBox.className = 'lkids';
+                const open = layerOpen.has(node.path);
+                if (open) kidsBox.classList.add('open');
+                car.textContent = open ? '▾' : '▸';
+                let filled = false;
+                const fillKids = () => { if (filled) return; filled = true; node.kids.forEach((k) => addNode(k, kidsBox, depth + 1)); };
+                if (open) fillKids();
+                else node.kids.forEach(function hide(k) { k.ent.show = !layerOff.has(k.path); k.kids.forEach(hide); });
+                car.addEventListener('click', () => {
+                    fillKids();
+                    const now = kidsBox.classList.toggle('open');
+                    car.textContent = now ? '▾' : '▸';
+                    if (now) layerOpen.add(node.path); else layerOpen.delete(node.path);
+                });
+                host.appendChild(kidsBox);
+            }
+        };
+        roots.forEach((r) => addNode(r, tree, 0));
+
+        search.addEventListener('input', () => {
+            const q = search.value.trim().toLowerCase();
+            if (!q) { hits.style.display = 'none'; tree.style.display = ''; acts.style.display = ''; return; }
+            tree.style.display = 'none'; acts.style.display = 'none'; hits.style.display = '';
+            hits.textContent = '';
+            const found = [];
+            folderEnt.forEach((node) => { if (node.name.toLowerCase().includes(q)) found.push({ ent: node.ent, name: node.name, folder: node.path.includes(' / ') ? node.path.slice(0, node.path.lastIndexOf(' / ')) : 'layer' }); });
+            itemList.forEach((it) => { if (it.name.toLowerCase().includes(q)) found.push(it); });
+            if (!found.length) { hits.textContent = 'No match.'; return; }
+            found.slice(0, 60).forEach((it) => {
+                const d = document.createElement('div'); d.className = 'lhit'; d.title = it.name + ' — ' + it.folder;
+                d.appendChild(document.createTextNode(it.name + ' '));
+                const sm = document.createElement('small'); sm.textContent = it.folder; d.appendChild(sm);
+                d.addEventListener('click', () => { flyToEntity(it.ent); if (!folderEnt.has(it.ent.id)) showInfo(it.ent); });
+                hits.appendChild(d);
+            });
+            if (found.length > 60) { const more = document.createElement('div'); more.className = 'ct'; more.textContent = (found.length - 60) + ' more — keep typing'; hits.appendChild(more); }
         });
-        box.style.display = 'block';
+        box.style.display = 'flex';
     }
 
     function recenter() {
@@ -394,8 +611,27 @@
             }
         } catch (err) {
             busy = false;
-            veil(null);
-            return say('The 3D ground failed to load: ' + (err && err.message ? err.message : err) + '. Check the key and that Map Tiles API is enabled for it.', true);
+            // Cesium hides the reason; ask Google directly so the message says what is actually wrong.
+            let why = err && err.message ? err.message : String(err);
+            try {
+                const r = await fetch('https://tile.googleapis.com/v1/3dtiles/root.json?key=' + encodeURIComponent(p.key));
+                if (!r.ok) {
+                    let body = '';
+                    try { const j = await r.json(); body = j && j.error && j.error.message ? j.error.message : ''; } catch (e2) { console.warn(TAG, 'no JSON error body', e2); }
+                    why = 'Google answered ' + r.status + (body ? ': ' + body : '');
+                } else {
+                    why = 'Google answered OK on a second try (' + why + ')';
+                }
+            } catch (e1) {
+                why = 'the request never reached Google (' + (e1 && e1.message ? e1.message : e1) + '). An ad blocker, VPN or network filter may be blocking tile.googleapis.com';
+            }
+            say('The 3D ground failed to load: ' + why, true);
+            veil('The 3D ground failed to load.\n' + why);
+            const again = document.createElement('button');
+            again.textContent = 'Try again';
+            again.addEventListener('click', () => { veil('Loading the 3D ground…'); start(p); });
+            $('veil').appendChild(again);
+            return;
         }
         kmlText = p.kml;
         kmlName = p.name || 'Site';
