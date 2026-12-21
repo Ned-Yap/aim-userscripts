@@ -47,6 +47,31 @@
         };
         lib.onerror = function() { tell('AIM_3D_STAGE', 'library download FAILED (try ' + attempt + ')'); next(); };
         document.head.appendChild(lib);
+        // When running on the public source, quietly test our own copy in the background and report what
+        // happens (how many bytes arrive, how fast, with and without the browser's saved copy). If our copy
+        // downloads cleanly, forget the fallback so the next open uses our copy again.
+        function probe(mode, done) {
+            var t = Date.now(), got = 0, ctl = new AbortController();
+            var secs = function() { return ((Date.now() - t) / 1000).toFixed(1) + ' s'; };
+            var timer = setTimeout(function() { ctl.abort(); }, 15000);
+            fetch(own + 'Cesium.js', { cache: mode, signal: ctl.signal }).then(function(r) {
+                var head = 'status ' + r.status + ', headers after ' + secs() + ', served by ' + (r.headers.get('x-served-by') || '?') + ', age ' + (r.headers.get('age') || '?') + ', ' + (r.headers.get('content-encoding') || 'no') + ' compression';
+                var rd = r.body.getReader();
+                var pump = function() { return rd.read().then(function(x) { if (x.done) return; got += x.value.length; return pump(); }); };
+                return pump().then(function() { clearTimeout(timer); done(got > 4000000, head + ', all ' + (got / 1e6).toFixed(1) + ' MB in ' + secs()); });
+            }).catch(function(e) { clearTimeout(timer); done(false, 'STALLED: ' + (got / 1e6).toFixed(2) + ' MB after ' + secs() + ' (' + (e && e.name) + ')'); });
+        }
+        if (attempt >= 2) {
+            setTimeout(function() {
+                probe('no-store', function(ok1, text1) {
+                    tell('AIM_3D_STAGE', 'own-copy test, fresh download: ' + text1);
+                    probe('default', function(ok2, text2) {
+                        tell('AIM_3D_STAGE', 'own-copy test, normal (saved copy allowed): ' + text2);
+                        if (ok1 && ok2) { try { localStorage.removeItem(MEMO); } catch (e) { /* no storage */ } tell('AIM_3D_STAGE', 'own copy is reachable again: next open uses it'); }
+                    });
+                });
+            }, 6000);
+        }
         var moved = false;
         function next() {
             if (moved || window.__aimLibReady) return;
