@@ -12,7 +12,15 @@
   Log tag: [AIM 3D]
 -->
 <link rel="stylesheet" href="../vendor/cesium-1.120/Widgets/widgets.css">
-<script>window.CESIUM_BASE_URL = '../vendor/cesium-1.120/';</script>
+<script>
+    window.CESIUM_BASE_URL = '../vendor/cesium-1.120/';
+    // Tell AIM straight away that this page was reached, and if anything stops it starting. No data in these.
+    (function() {
+        var tell = function(type, text) { try { if (window.parent !== window) window.parent.postMessage({ type: type, text: text || '' }, '*'); } catch (e) { /* parent gone */ } };
+        tell('AIM_3D_BOOT');
+        window.addEventListener('error', function(e) { tell('AIM_3D_ERROR', (e && e.message) || (e && e.target && e.target.src ? 'could not load ' + e.target.src : 'unknown error')); }, true);
+    })();
+</script>
 <script src="../vendor/cesium-1.120/Cesium.js"></script>
 <style>
     :root { color-scheme: dark; }
