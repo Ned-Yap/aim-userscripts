@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.529
+// @version      4.530
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.529';
+    const SCRIPT_VERSION = '4.530';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35832,7 +35832,7 @@
         // A hazard marker with no height (and no FAA record on top of it) is usually a note — a route label,
         // a warning — not a structure. Leave those out instead of flagging them. Towers with no height stay in.
         for (let i = structs.length - 1; i >= 0; i--) {
-            if (structs[i].topM == null && /^Marker \(hazard\)/.test(structs[i].src)) { structs.splice(i, 1); out.noHeightSkipped++; }
+            if (structs[i].topM == null && /^Marker \(hazard\)/.test(structs[i].src)) { structs.splice(i, 1); out.noHeightSkipped++; out.markers--; }
         }
         out.checked = structs.length;
         const nearM = VIEW3D_NEAR_FT / M_TO_FT;

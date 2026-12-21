@@ -604,6 +604,47 @@ window.__aimStart = function() {
         });
         return bad;
     }
+    // Lidar arrives as 16 m blocks, so one tower or one rig shows up as several rows. Join blocks that sit
+    // within ~100 ft of each other into one structure: tallest height, and per FFZ / flight path the block
+    // that needs the biggest buffer (so "any part of it breaks the buffer" stays exactly true).
+    function groupLidar(items) {
+        const JOIN_M = 30;
+        const groups = [];
+        const cell = (v) => Math.floor(v / 0.0004);
+        const index = new Map();
+        items.forEach((it) => {
+            let g = null;
+            const cx = cell(it.lng), cy = cell(it.lat);
+            for (let dx = -1; dx <= 1 && !g; dx++) for (let dy = -1; dy <= 1 && !g; dy++) {
+                (index.get((cx + dx) + ',' + (cy + dy)) || []).forEach((cand) => {
+                    if (g) return;
+                    const dLat = (cand.lat - it.lat) * 111320, dLng = (cand.lng - it.lng) * 111320 * Math.cos(it.lat * Math.PI / 180);
+                    if (dLat * dLat + dLng * dLng <= JOIN_M * JOIN_M) g = cand;
+                });
+            }
+            if (!g) {
+                g = Object.assign({}, it, { hits: it.hits.map((h) => Object.assign({}, h)), parts: 1 });
+                groups.push(g);
+                const k = cx + ',' + cy;
+                if (!index.has(k)) index.set(k, []);
+                index.get(k).push(g);
+                return;
+            }
+            g.parts++;
+            if (it.heightFt > g.heightFt) { g.heightFt = it.heightFt; g.topFt = it.topFt; g.groundFt = it.groundFt; g.lat2 = it.lat; g.lng2 = it.lng; }
+            it.hits.forEach((h) => {
+                const cur = g.hits.find((x) => x.kind === h.kind && x.name === h.name);
+                if (!cur) g.hits.push(Object.assign({}, h)); else if (h.m < cur.m) Object.assign(cur, h);
+            });
+        });
+        groups.forEach((g) => {
+            if (g.lat2 !== undefined) { g.lat = g.lat2; g.lng = g.lng2; }
+            g.hits.sort((a, b) => a.m - b.m);
+            g.name = 'Unmarked structure, about ' + g.heightFt + ' ft tall';
+            if (g.parts > 1) g.src += ' · ' + g.parts + ' readings joined';
+        });
+        return groups;
+    }
     function showCheck(item, at) {
         const box = $('info');
         unfocus();
@@ -1147,7 +1188,7 @@ window.__aimStart = function() {
             const res = d.result || {};
             const items = Array.isArray(res.items) ? res.items : [];
             if (!checkData) checkData = { nearFt: 300, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, items: [] };
-            checkData.items = checkData.items.filter((it) => !it.lidar).concat(items);
+            checkData.items = checkData.items.filter((it) => !it.lidar).concat(groupLidar(items));
             lidarState = { busy: false, text: '', done: !res.failed, note: (res.note || '') + (res.truncated ? ' ' + res.truncated + ' further spots are not listed: they are the ones with the most room' + (typeof res.cutFt === 'number' ? ', each clear of any buffer up to ' + res.cutFt + ' ft.' : ', sorted worst-first so only the safest are dropped.') : '') + ' Lidar finds are pink.' };
             drawCheck();
             return;
