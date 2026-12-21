@@ -1148,7 +1148,7 @@ window.__aimStart = function() {
             const items = Array.isArray(res.items) ? res.items : [];
             if (!checkData) checkData = { nearFt: 300, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, items: [] };
             checkData.items = checkData.items.filter((it) => !it.lidar).concat(items);
-            lidarState = { busy: false, text: '', done: !res.failed, note: (res.note || '') + (res.truncated ? ' ' + res.truncated + ' more blocks were left out.' : '') + ' Lidar finds are pink.' };
+            lidarState = { busy: false, text: '', done: !res.failed, note: (res.note || '') + (res.truncated ? ' ' + res.truncated + ' further spots are not listed: they are the ones with the most room' + (typeof res.cutFt === 'number' ? ', each clear of any buffer up to ' + res.cutFt + ' ft.' : ', sorted worst-first so only the safest are dropped.') : '') + ' Lidar finds are pink.' };
             drawCheck();
             return;
         }

@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.528
+// @version      4.529
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.528';
+    const SCRIPT_VERSION = '4.529';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35774,7 +35774,9 @@
         if (borrowed) note += ` ${borrowed} tall spot(s) used the ground height of a neighbouring patch (within the same 512 m square).`;
         note += ' Anything built after the flight is missing, and thin objects (poles, wires, lattice masts) can be missed. Trees count as structures.';
         console.log(`${TAG} lidar scan: ${blocks.length} block(s) of interest from ${list.length} square(s), flown ${yr}`);
-        return { items: blocks.slice(0, 2500), truncated: Math.max(0, blocks.length - 2500), note, years: yr, unread: failed };
+        // Worst first, so if the list is cut it is the safest spots that drop off. cutFt = the smallest buffer any dropped spot would need.
+        const LIMIT = 6000;
+        return { items: blocks.slice(0, LIMIT), truncated: Math.max(0, blocks.length - LIMIT), cutFt: blocks.length > LIMIT ? blocks[LIMIT].hits[0].m : null, note, years: yr, unread: failed };
     }
 
     async function view3dBufferData(siteID) {
