@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.523
+// @version      4.524
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.523';
+    const SCRIPT_VERSION = '4.524';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35527,6 +35527,7 @@
     const LIDAR_MIN_HEIGHT_M = 3;                       // ignore anything under ~10 ft
     const LIDAR_MAX_CELLS = 900;
     const LIDAR_BLOCK_PX = 8;                           // results grouped in 16 m blocks
+    const LIDAR_GROUND_PX = 64;                         // ground height looked up per 128 m patch
     function lidarGet(url, binary) {
         return new Promise((resolve, reject) => {
             try {
@@ -35617,7 +35618,7 @@
         tiles.sort((x, y) => (x.year < y.year ? 1 : -1)); // newest first
         const list = Array.from(cells.values());
         const years = new Set();
-        let done = 0, noCover = 0, failed = 0;
+        let done = 0, noCover = 0, failed = 0, noGround = 0;
         const blocks = [];
         const one = async (cell) => {
             const tile = tiles.find(t => cell.clng >= t.bbox[0] && cell.clng <= t.bbox[2] && cell.clat >= t.bbox[1] && cell.clat <= t.bbox[3]);
@@ -35643,18 +35644,28 @@
                 if (near) hot.push({ x, y, h, lat, lng, near });
             }
             if (!hot.length) return;
-            // Ground height (MSL) for this square, from the same DEM source the rest of the tools use.
-            let groundM = null;
-            try {
-                const timeout = new Promise(resolve => setTimeout(() => resolve(null), 10000));
-                const mid = hot[Math.floor(hot.length / 2)];
-                const g = await Promise.race([fetchElevation(mid.lat, mid.lng), timeout]);
-                if (typeof g === 'number' && isFinite(g)) groundM = g;
-            } catch (err) { console.warn(`${TAG} lidar: ground lookup failed for a square:`, err); }
-            if (groundM == null) { failed++; return; }
+            // Ground height (MSL), from the same DEM source the rest of the tools use. Looked up per 128 m
+            // patch that actually holds tall pixels (v4.524), so sloping ground inside a square does not
+            // skew the structure tops. One lookup per patch, at a tall pixel in the middle of it.
+            const patches = new Map();
+            hot.forEach(px => { const k = Math.floor(px.y / LIDAR_GROUND_PX) + ',' + Math.floor(px.x / LIDAR_GROUND_PX); if (!patches.has(k)) patches.set(k, []); patches.get(k).push(px); });
+            await Promise.all(Array.from(patches.values()).map(async (pxs) => {
+                let g = null;
+                try {
+                    const mid = pxs[Math.floor(pxs.length / 2)];
+                    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 10000));
+                    const v = await Promise.race([fetchElevation(mid.lat, mid.lng), timeout]);
+                    if (typeof v === 'number' && isFinite(v)) g = v;
+                } catch (err) { console.warn(`${TAG} lidar: ground lookup failed for a patch:`, err); }
+                pxs.forEach(px => { px.groundM = g; });
+            }));
+            const known = hot.filter(px => px.groundM != null);
+            if (!known.length) { failed++; return; }
+            if (known.length < hot.length) noGround += hot.length - known.length;
             // Pass 2: per 16 m block and per FFZ / flight path, keep the pixel that needs the biggest buffer to clear.
             const byBlock = new Map();
-            hot.forEach(px => {
+            known.forEach(px => {
+                const groundM = px.groundM;
                 const topM = groundM + px.h;
                 px.near.forEach(({ v, d }) => {
                     const gap = v.floorM - topM;
@@ -35672,7 +35683,7 @@
                 const hits = Array.from(b.hits.values()).sort((p, q) => p.m - q.m).slice(0, 8);
                 blocks.push({
                     name: `Unmarked structure, about ${Math.round(b.top.h * M_TO_FT)} ft tall`, src: `Public lidar, flown ${tile.year}`, lidar: true,
-                    lat: b.top.lat, lng: b.top.lng, groundFt: Math.round(groundM * M_TO_FT), heightFt: Math.round(b.top.h * M_TO_FT), topFt: Math.round((groundM + b.top.h) * M_TO_FT), hits,
+                    lat: b.top.lat, lng: b.top.lng, groundFt: Math.round(b.top.groundM * M_TO_FT), heightFt: Math.round(b.top.h * M_TO_FT), topFt: Math.round((b.top.groundM + b.top.h) * M_TO_FT), hits,
                 });
             });
         };
@@ -35684,6 +35695,7 @@
         let note = `Public lidar flown ${yr}: read ${list.length - noCover - failed} of ${list.length} squares near FFZs / flight paths.`;
         if (noCover) note += ` ${noCover} had no lidar coverage.`;
         if (failed) note += ` ${failed} could not be read.`;
+        if (noGround) note += ` ${noGround} tall spot(s) had no ground height and were not checked.`;
         note += ' Anything built after the flight is missing, and thin objects (poles, wires, lattice masts) can be missed. Trees count as structures.';
         console.log(`${TAG} lidar scan: ${blocks.length} block(s) of interest from ${list.length} square(s), flown ${yr}`);
         return { items: blocks.slice(0, 2500), truncated: Math.max(0, blocks.length - 2500), note, years: yr };
