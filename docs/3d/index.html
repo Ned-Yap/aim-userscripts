@@ -11,17 +11,45 @@
   Cost: one billable "root tileset" request per open (covers about 3 hours of viewing).
   Log tag: [AIM 3D]
 -->
-<link rel="stylesheet" href="../vendor/cesium-1.120/Widgets/widgets.css">
 <script>
-    window.CESIUM_BASE_URL = '../vendor/cesium-1.120/';
-    // Tell AIM straight away that this page was reached, and if anything stops it starting. No data in these.
+    // Loader. Tells AIM how far this page gets, and never lets one stuck download hang the view:
+    //   try 0 = our own copy of the 3D library; if it has not arrived in 12 s the page reloads as
+    //   try 1 = our own copy at a fresh address (skips a bad cache entry or a stuck connection); then
+    //   try 2 = the library's public CDN, as a last resort.
+    // The app itself (window.__aimStart, defined at the bottom) runs once the library is in.
     (function() {
+        var q = new URLSearchParams(location.search);
+        var attempt = parseInt(q.get('retry') || '0', 10) || 0;
         var tell = function(type, text) { try { if (window.parent !== window) window.parent.postMessage({ type: type, text: text || '' }, '*'); } catch (e) { /* parent gone */ } };
-        tell('AIM_3D_BOOT');
-        window.addEventListener('error', function(e) { tell('AIM_3D_ERROR', (e && e.message) || (e && e.target && e.target.src ? 'could not load ' + e.target.src : 'unknown error')); }, true);
+        window.__aimTell = tell;
+        tell('AIM_3D_BOOT', 'try ' + attempt);
+        window.addEventListener('error', function(e) { tell('AIM_3D_ERROR', (e && e.message) || (e && e.target && (e.target.src || e.target.href) ? 'could not load ' + (e.target.src || e.target.href) : 'unknown error')); }, true);
+        var own = '../vendor/cesium-1.120/';
+        var base = attempt >= 2 ? 'https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/' : own;
+        var bust = attempt === 1 ? '?r=' + Date.now() : '';
+        window.CESIUM_BASE_URL = base;
+        var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'Widgets/widgets.css' + bust; document.head.appendChild(css); // added by script so a slow stylesheet cannot block anything
+        var t0 = Date.now();
+        var lib = document.createElement('script');
+        lib.src = base + 'Cesium.js' + bust;
+        lib.onload = function() {
+            tell('AIM_3D_STAGE', 'library loaded in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s (try ' + attempt + (attempt >= 2 ? ', public CDN' : '') + ')');
+            window.__aimLibReady = true;
+            if (window.__aimStart) window.__aimStart();
+        };
+        lib.onerror = function() { tell('AIM_3D_STAGE', 'library download FAILED (try ' + attempt + ')'); next(); };
+        document.head.appendChild(lib);
+        var moved = false;
+        function next() {
+            if (moved || window.__aimLibReady || attempt >= 2) return;
+            moved = true;
+            q.set('retry', String(attempt + 1));
+            tell('AIM_3D_STAGE', 'library not in after ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, trying another way');
+            location.replace(location.pathname + '?' + q.toString());
+        }
+        setTimeout(next, 12000);
     })();
 </script>
-<script src="../vendor/cesium-1.120/Cesium.js"></script>
 <style>
     :root { color-scheme: dark; }
     html, body { margin: 0; height: 100%; display: flex; flex-direction: column; background: #11161c; color: #dbe4ec; font: 13px/1.4 system-ui, sans-serif; }
@@ -91,7 +119,9 @@
 </div>
 <div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
-(function() {
+window.__aimStart = function() {
+    if (window.__aimStarted) return;
+    window.__aimStarted = true;
     const TAG = '[AIM 3D]';
     const $ = (id) => document.getElementById(id);
     let viewer = null;
@@ -1112,7 +1142,8 @@
         veil('Open this from AIM: Site Setup Analyzer → 3D view.');
     }
     console.log(TAG, 'ready');
-})();
+};
+if (window.__aimLibReady) window.__aimStart(); // library beat this script
 </script>
 </body>
 </html>

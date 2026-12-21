@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.526
+// @version      4.527
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.526';
+    const SCRIPT_VERSION = '4.527';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35407,11 +35407,12 @@
         frame.setAttribute('allow', 'fullscreen');
         let sent = false;
         let lidarBusy = false;
-        let booted = false, viewerErr = '';   // v4.526: how far the viewer page got, for a useful message if it never answers
+        let booted = false, viewerErr = '', stage = '';   // v4.526: how far the viewer page got, for a useful message if it never answers
         view3dMsgHandler = (ev) => {
             if (ev.origin !== VIEW3D_ORIGIN || ev.source !== frame.contentWindow) return;
             const d = ev.data || {};
-            if (d.type === 'AIM_3D_BOOT') { booted = true; return; }
+            if (d.type === 'AIM_3D_BOOT') { booted = true; console.log(`${TAG} 3D viewer: page reached${d.text ? ` (${d.text})` : ''}`); return; }
+            if (d.type === 'AIM_3D_STAGE') { stage = String(d.text || '').slice(0, 200); console.log(`${TAG} 3D viewer: ${stage}`); return; }
             if (d.type === 'AIM_3D_ERROR') { viewerErr = String(d.text || '').slice(0, 200); console.error(`${TAG} 3D viewer page error: ${viewerErr}`); return; }
             if (d.type === 'AIM_3D_READY' && !sent) {
                 sent = true;
@@ -35437,7 +35438,7 @@
         setTimeout(() => {
             if (!sent && document.getElementById(VIEW3D_OVERLAY_ID)) {
                 const why = viewerErr ? `the viewer page hit an error: ${viewerErr}`
-                    : booted ? 'the viewer page opened but its 3D library never finished loading (slow network, or the browser is out of memory / graphics)'
+                    : booted ? `the viewer page opened but never got ready (last step: ${stage || 'waiting for its 3D library'})`
                     : 'the viewer page never opened (network, or something is blocking ned-yap.github.io)';
                 console.error(`${TAG} 3D view: no answer from the viewer within 45 s — ${why} (${VIEW3D_URL})`);
                 showToast(`3D view did not start: ${why}`, 'rgba(255,82,82,0.6)');
