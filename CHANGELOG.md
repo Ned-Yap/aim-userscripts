@@ -1,5 +1,6 @@
-## 2026-12-21 — 🌍 Site Setup Tools latest v4.518 — 3D view of a site inside AIM (#370)
+## 2026-12-21 — 🌍 Site Setup Tools latest v4.519 — 3D view of a site inside AIM (#370)
 
+- v4.519: a **🌍 3D** shortcut button on the map toolbar (Site Setup and Mission Bank) and a floating one on Data View. One click opens the 3D view with everything on; switch layers off inside the viewer. The viewer page now always loads fresh, so viewer updates show up right away.
 - New **🌍 3D view** button in the Site Setup Analyzer. It opens the site on Google's photorealistic 3D ground, inside AIM: FFZs and flight paths at their real altitudes, pads, NFZs, markers and power lines, using the options ticked in the Analyzer.
 - Heights are matched to the 3D ground automatically from one known ground point. The Height offset box in the viewer adjusts it if shapes float or sink.
 - The site data stays in the browser. Google only receives map-tile requests for the area being viewed. The viewer (CesiumJS 1.120) is served from this repo, so nothing is loaded from a third-party site.

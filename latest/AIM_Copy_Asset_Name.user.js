@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.518
+// @version      4.519
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.518';
+    const SCRIPT_VERSION = '4.519';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -17863,6 +17863,7 @@
         try {
             injectSumButton(win.document);
             injectGenMapButton(win.document);
+            injectView3DMapButton(win.document);
             injectFfdMapButton(win.document);
             injectGmtMapButton(win.document);
             const frames = win.document.querySelectorAll('iframe');
@@ -35311,32 +35312,7 @@
         // The 3D geometry depends on the site's altitude reference (AGL vs
         // MSL). Resolve it before building; if it can't be read, say so —
         // the export still runs but as absolute MSL.
-        const ensureAltRef = async (opts) => {
-            let m = 'unknown';
-            try { m = (await siteAltMode(siteID)).mode; }
-            catch (e) { console.warn(`${TAG} altitude mode lookup failed for KML export:`, e); }
-            if (m === 'unknown') {
-                delete siteAltModeCache[siteID]; // don't latch a failed read — retry next export
-                if (opts.mode === '3D') showToast('⚠ Could not read AGL/MSL site mode — 3D heights drawn as MSL (wrong on an AGL site)', 'rgba(255,170,60,0.6)');
-            }
-            if (m === 'agl') {
-                // AGL heights are drawn above the base station ground — make
-                // sure that elevation is in the cache before the (sync) build.
-                const bucket = mapObjectsBySite[siteID];
-                const bases = kmlSiteBases(bucket && bucket.entities);
-                let got = 0;
-                try {
-                    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
-                    const res = await Promise.all(bases.map(b => Promise.race([fetchElevation(b.lat, b.lng), timeout])));
-                    got = res.filter(v => typeof v === 'number' && isFinite(v)).length;
-                } catch (e) { console.warn(`${TAG} base ground elevation lookup failed for KML export:`, e); }
-                if (got === 0 && opts.mode === '3D') {
-                    console.warn(`${TAG} KML export: AGL site but no base station ground elevation (${bases.length} base station(s) found) — falling back to per-corner ground-relative heights`);
-                    showToast(bases.length === 0 ? '⚠ AGL site with no base station — 3D floors/ceilings may tilt in Google Earth' : '⚠ Could not get base ground elevation — 3D floors/ceilings may tilt in Google Earth', 'rgba(255,170,60,0.6)');
-                }
-            }
-            return m;
-        };
+        const ensureAltRef = (opts) => kmlEnsureAltRef(siteID, opts);
         ensureAltRef({ mode: '2D' }).then(() => { try { updateStats(); } catch (e) { console.warn(`${TAG} KML stats refresh failed:`, e); } });
         box.querySelector('#aim-ai-kml-copy').onclick = async () => {
             const opts = readOpts();
@@ -35351,28 +35327,8 @@
             btn.disabled = true;
             const label = btn.textContent;
             btn.textContent = '🌍 Opening…';
-            try {
-                const opts = Object.assign(readOpts(), { mode: '3D' });
-                let key;
-                try { key = await view3dFetchKey(); }
-                catch (e) {
-                    console.error(`${TAG} 3D view: could not get the map-tiles key:`, e);
-                    showToast(`3D view: ${e.message}`, 'rgba(255,82,82,0.6)');
-                    return;
-                }
-                await ensureAltRef(opts);
-                const kml = buildSiteKML(siteID, opts);
-                if (!kml) { showToast('3D view: failed to build the site'); return; }
-                const ref = await view3dGroundRef(siteID);
-                if (!ref) console.warn(`${TAG} 3D view: no ground reference point — the viewer uses its default height offset`);
-                openView3D({ kml, key, ref, name: opts.siteName || `Site ${siteID}` });
-            } catch (e) {
-                console.error(`${TAG} 3D view failed:`, e);
-                showToast('3D view failed — check the console', 'rgba(255,82,82,0.6)');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = label;
-            }
+            try { await launchView3D(siteID, readOpts()); }
+            finally { btn.disabled = false; btn.textContent = label; }
         };
         box.querySelector('#aim-ai-kml-dl').onclick = async () => {
             const opts = readOpts();
@@ -35460,7 +35416,7 @@
             }
         };
         window.addEventListener('message', view3dMsgHandler);
-        frame.src = `${VIEW3D_URL}?v=${encodeURIComponent(SCRIPT_VERSION)}`;
+        frame.src = `${VIEW3D_URL}?v=${encodeURIComponent(SCRIPT_VERSION)}&t=${Date.now()}`; // &t: always the newest viewer page, never a cached one
         wrap.appendChild(frame);
         document.body.appendChild(wrap);
         setTimeout(() => {
@@ -35471,6 +35427,129 @@
             }
         }, 20000);
     }
+
+    async function kmlEnsureAltRef(siteID, opts) {
+        let m = 'unknown';
+        try { m = (await siteAltMode(siteID)).mode; }
+        catch (e) { console.warn(`${TAG} altitude mode lookup failed for KML export:`, e); }
+        if (m === 'unknown') {
+            delete siteAltModeCache[siteID]; // don't latch a failed read — retry next export
+            if (opts.mode === '3D') showToast('⚠ Could not read AGL/MSL site mode — 3D heights drawn as MSL (wrong on an AGL site)', 'rgba(255,170,60,0.6)');
+        }
+        if (m === 'agl') {
+            // AGL heights are drawn above the base station ground — make
+            // sure that elevation is in the cache before the (sync) build.
+            const bucket = mapObjectsBySite[siteID];
+            const bases = kmlSiteBases(bucket && bucket.entities);
+            let got = 0;
+            try {
+                const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
+                const res = await Promise.all(bases.map(b => Promise.race([fetchElevation(b.lat, b.lng), timeout])));
+                got = res.filter(v => typeof v === 'number' && isFinite(v)).length;
+            } catch (e) { console.warn(`${TAG} base ground elevation lookup failed for KML export:`, e); }
+            if (got === 0 && opts.mode === '3D') {
+                console.warn(`${TAG} KML export: AGL site but no base station ground elevation (${bases.length} base station(s) found) — falling back to per-corner ground-relative heights`);
+                showToast(bases.length === 0 ? '⚠ AGL site with no base station — 3D floors/ceilings may tilt in Google Earth' : '⚠ Could not get base ground elevation — 3D floors/ceilings may tilt in Google Earth', 'rgba(255,170,60,0.6)');
+            }
+        }
+        return m;
+    }
+    // Build the site in 3D and open the viewer. Used by the Analyzer button and the toolbar shortcut.
+    let view3dBusy = false;
+    async function launchView3D(siteID, baseOpts) {
+        if (view3dBusy) return;
+        view3dBusy = true;
+        try {
+            const opts = Object.assign({}, baseOpts, { mode: '3D' });
+            let key;
+            try { key = await view3dFetchKey(); }
+            catch (e) {
+                console.error(`${TAG} 3D view: could not get the map-tiles key:`, e);
+                showToast(`3D view: ${e.message}`, 'rgba(255,82,82,0.6)');
+                return;
+            }
+            await kmlEnsureAltRef(siteID, opts);
+            const kml = buildSiteKML(siteID, opts);
+            if (!kml) { showToast('3D view: failed to build the site'); return; }
+            const ref = await view3dGroundRef(siteID);
+            if (!ref) console.warn(`${TAG} 3D view: no ground reference point — the viewer uses its default height offset`);
+            openView3D({ kml, key, ref, name: opts.siteName || `Site ${siteID}` });
+        } catch (e) {
+            console.error(`${TAG} 3D view failed:`, e);
+            showToast('3D view failed — check the console', 'rgba(255,82,82,0.6)');
+        } finally {
+            view3dBusy = false;
+        }
+    }
+    // Toolbar shortcut: same as the Analyzer's defaults (everything on except GM radius
+    // circles), no dialog. Layers can be switched off inside the viewer.
+    async function view3dShortcut() {
+        const sid = getCurrentSiteID();
+        if (!sid) { showToast('Open a site first', 'rgba(255,179,71,0.6)'); return; }
+        if (view3dBusy) return;
+        showToast('🌍 Opening 3D view…', 'rgba(255,200,90,0.6)');
+        if (!mapObjectsBySite[sid] || !mapObjectsBySite[sid].entities) {
+            try { await fetchMapObjects(sid, true); } catch (e) { console.warn(`${TAG} 3D view: site data fetch failed:`, e); }
+            // fetchMapObjects resolves before the bucket fills when another fetch is in flight — wait for it.
+            for (let i = 0; i < 40 && !(mapObjectsBySite[sid] && mapObjectsBySite[sid].entities); i++) await new Promise(r => setTimeout(r, 250));
+        }
+        if (!mapObjectsBySite[sid] || !mapObjectsBySite[sid].entities) { showToast('3D view: no site data loaded', 'rgba(255,82,82,0.6)'); return; }
+        // Power lines come from Map Styler on request; give it a moment to answer.
+        try { requestPowerLinesKml(sid); } catch (e) { console.warn(`${TAG} 3D view: power-line request failed:`, e); }
+        for (let i = 0; i < 8 && !hasPowerLinesFor(sid); i++) await new Promise(r => setTimeout(r, 200));
+        const siteName = getCurrentSiteName() || `Site ${sid}`;
+        await launchView3D(sid, {
+            include: { assets: true, fps: true, ffzs: true, nfzs: true, markers: true, base: true, safe: true, gmCircles: false, vbuffers: true, powerlines: hasPowerLinesFor(sid) },
+            distroHeightFt: 35, transHeightFt: 80,
+            gmRings: [{ meters: 0.5 * 1609.344, label: '0.5 mi' }],
+            siteName: `Site ${sid} Map - ${siteName}`,
+        });
+    }
+    const VIEW3D_ICON = '<span style="position:relative;display:inline-block;font-size:17px;line-height:1">🌍<span style="position:absolute;right:-5px;bottom:-4px;font:800 8px/1 system-ui,sans-serif;color:#11161c;background:#ffc85a;border-radius:3px;padding:1px 2px">3D</span></span>';
+    const VIEW3D_MAP_BTN_ID = 'aim-3d-maptools-btn';
+    const VIEW3D_FLOAT_BTN_ID = 'aim-3d-float-btn';
+    // Map-toolbar shortcut (Site Setup, Mission Bank): sits after the gear and our other toolbar buttons.
+    function injectView3DMapButton(doc) {
+        try {
+            const tools = doc.querySelector('.map-tools');
+            if (!tools) return;
+            let btn = doc.getElementById(VIEW3D_MAP_BTN_ID);
+            if (!btn) {
+                const ref = tools.querySelector('.map-tools__button, button');
+                btn = doc.createElement('button');
+                btn.id = VIEW3D_MAP_BTN_ID;
+                btn.type = 'button';
+                btn.className = ref ? ref.className : 'map-tools__button';
+                btn.title = '3D view of this site (AIM)';
+                btn.innerHTML = VIEW3D_ICON;
+                btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); view3dShortcut(); };
+            }
+            const anchor = doc.getElementById(GEN_MAP_BTN_ID) || tools.querySelector('.aim-control-button');
+            if (anchor && anchor.parentNode === tools) {
+                // Keep a fixed slot: right after ⊕ (or the gear). Other AIM buttons may sit between; only move when out of place.
+                if (!tools.contains(btn) || btn.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING) anchor.after(btn);
+            } else if (!tools.contains(btn)) {
+                tools.appendChild(btn);
+            }
+        } catch (e) { console.warn(`${TAG} 3D toolbar button inject failed:`, e); }
+    }
+    // Data View has no map toolbar (single legacy frame): a small floating button under the Control Panel gear.
+    function view3dFloatTick() {
+        try {
+            const want = masterEnabled && DATA_VIEW_ROUTE_RE.test(location.hash || '');
+            let btn = document.getElementById(VIEW3D_FLOAT_BTN_ID);
+            if (!want) { if (btn) btn.remove(); return; }
+            if (btn) return;
+            btn = document.createElement('div');
+            btn.id = VIEW3D_FLOAT_BTN_ID;
+            btn.title = '3D view of this site (AIM)';
+            btn.style.cssText = 'position:fixed;top:172px;right:56px;width:34px;height:34px;z-index:9998;display:flex;align-items:center;justify-content:center;background:#1f2228;border:1px solid rgba(255,200,90,0.6);border-radius:6px;cursor:pointer;user-select:none';
+            btn.innerHTML = VIEW3D_ICON;
+            btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); view3dShortcut(); });
+            document.body.appendChild(btn);
+        } catch (e) { console.warn(`${TAG} 3D floating button failed:`, e); }
+    }
+    if (CONTEXT !== 'IFRAME') setInterval(view3dFloatTick, 2000);
 
     function closeSiteAnalyzer() {
         const m = document.getElementById(ANALYZER_MODAL_ID);
