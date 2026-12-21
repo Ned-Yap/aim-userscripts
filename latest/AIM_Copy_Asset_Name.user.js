@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.536
+// @version      4.537
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.536';
+    const SCRIPT_VERSION = '4.537';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -36020,46 +36020,71 @@
             imgs.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); // the file name starts with the shutter time
             const okLL = (q) => q && isFinite(Number(q.lat)) && isFinite(Number(q.lng));
             const drones = [], targets = [], lines = [], views = [];
-            await Promise.all(imgs.map(async (im, i) => {
+            // One SHOT = the pictures taken from one spot at one target (a snapshot step usually fires several
+            // cameras: RGB, zoom, thermal). v4.537 groups them, so a shot is one N, one S and one sightline,
+            // numbered in flight order like Video Validation, instead of three stacked copies.
+            const camOf = (im) => {
+                const m = /__\d+_([A-Za-z0-9]+)\.[A-Za-z0-9]+$/.exec(String(im.name || ''));
+                return m ? m[1].replace(/_/g, ' ') : (im.thermal ? 'thermal' : 'picture');
+            };
+            const shots = [];
+            imgs.forEach(im => {
                 if (!okLL(im && im.location)) return;
                 const lat = Number(im.location.lat), lng = Number(im.location.lng);
+                const tg = okLL(im.target_location) ? { lat: Number(im.target_location.lat), lng: Number(im.target_location.lng) } : null;
+                const last = shots[shots.length - 1];
+                const same = last && approxMeters(last.lat, last.lng, lat, lng) < 4
+                    && ((!tg && !last.tg) || (tg && last.tg && approxMeters(last.tg.lat, last.tg.lng, tg.lat, tg.lng) < 8));
+                if (same) last.ims.push(im); else shots.push({ lat, lng, tg, ims: [im] });
+            });
+            const areaOf = (poly) => { let a = 0; for (let k = 0; k < poly.length; k++) { const p = poly[k], q = poly[(k + 1) % poly.length]; a += Number(p.lng) * Number(q.lat) - Number(q.lng) * Number(p.lat); } return Math.abs(a); };
+            shots.forEach((sh, i) => {
+                const lat = sh.lat, lng = sh.lng, n = i + 1, im = sh.ims[0];
                 let asl = null, bestD = Infinity;
                 track.forEach(q => { const d = (q.lat - lat) * (q.lat - lat) + (q.lng - lng) * (q.lng - lng); if (d < bestD) { bestD = d; asl = q.asl; } });
                 const assets = Array.isArray(im.asset_names_preview) ? im.asset_names_preview.join(', ') : (typeof im.asset_names_preview === 'string' ? im.asset_names_preview : '');
                 const d = [
+                    `${sh.ims.length} picture${sh.ims.length === 1 ? '' : 's'}: ${sh.ims.map(camOf).join(', ')}`,
                     typeof im.drone_heading === 'number' ? `Heading: ${Math.round(im.drone_heading)}°` : '',
                     typeof im.camera_pitch === 'number' ? `Camera angle: ${Math.round(im.camera_pitch)}°` : '',
                     asl != null ? `Drone altitude: ${Math.round(asl * M_TO_FT).toLocaleString()} ft MSL` : '',
-                    im.thermal ? 'Thermal picture' : '',
                     assets ? `In frame: ${xmlEscape(assets)}` : '',
-                    im.name ? `File: ${xmlEscape(String(im.name))}` : '',
                 ].filter(Boolean).join('<br>');
-                const n = i + 1;
-                drones[i] = `<Placemark><name>N${n}</name><description><![CDATA[Drone position for picture ${n}<br>${d}]]></description><styleUrl>#mnav_style</styleUrl>${asl != null
+                drones[i] = `<Placemark><name>N${n}</name><description><![CDATA[Drone position for shot ${n}<br>${d}]]></description><styleUrl>#mnav_style</styleUrl>${asl != null
                     ? `<Point><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)}</coordinates></Point>`
                     : `<Point><altitudeMode>clampToGround</altitudeMode><coordinates>${lng},${lat},0</coordinates></Point>`}</Placemark>`;
-                const tg = im.target_location;
-                if (!okLL(tg)) return;
-                const tlat = Number(tg.lat), tlng = Number(tg.lng);
-                targets[i] = `<Placemark><name>S${n}</name><description><![CDATA[What picture ${n} was aimed at<br>${d}]]></description><styleUrl>#msnap_style</styleUrl><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${tlng},${tlat},0</coordinates></Point></Placemark>`;
-                if (asl == null) return;
-                // Ground ends use the height -9999: the viewer puts those points on its own 3D ground, the same
-                // surface the S pin sits on, so every line reaches its target (v4.535 — a ground lookup here used
-                // to fail for some pictures and their lines went missing).
-                const G = -9999;
-                lines[i] = `<Placemark><name>Sightline ${n}</name><description><![CDATA[From the drone (N${n}) to its target (S${n})<br>${Math.round(approxMeters(lat, lng, tlat, tlng) * M_TO_FT).toLocaleString()} ft across the ground]]></description><styleUrl>#msight_style</styleUrl><LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${tlng},${tlat},${G}</coordinates></LineString></Placemark>`;
-                // Camera view: the ground the picture covered (Percepto's own fov_polygon) + the edges up to the drone.
-                const fov = Array.isArray(im.fov_polygon) ? im.fov_polygon.filter(okLL) : [];
-                if (fov.length >= 3) {
-                    const ring = fov.concat([fov[0]]).map(q => `${Number(q.lng)},${Number(q.lat)},0`).join(' ');
-                    const edges = fov.map(q => `<LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${Number(q.lng)},${Number(q.lat)},${G}</coordinates></LineString>`).join('');
-                    views[i] = `<Placemark><name>View ${n}</name><description><![CDATA[Ground covered by picture ${n}<br>${d}]]></description><styleUrl>#mview_style</styleUrl><MultiGeometry><Polygon><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${ring}</coordinates></LinearRing></outerBoundaryIs></Polygon>${edges}</MultiGeometry></Placemark>`;
+                const G = -9999; // "on the ground": the viewer resolves it on its own 3D surface
+                if (sh.tg) {
+                    const tlat = sh.tg.lat, tlng = sh.tg.lng;
+                    targets[i] = `<Placemark><name>S${n}</name><description><![CDATA[What shot ${n} was aimed at<br>${d}]]></description><styleUrl>#msnap_style</styleUrl><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${tlng},${tlat},0</coordinates></Point></Placemark>`;
+                    if (asl != null) lines[i] = `<Placemark><name>Sightline ${n}</name><description><![CDATA[From the drone (N${n}) to its target (S${n})<br>${Math.round(approxMeters(lat, lng, tlat, tlng) * M_TO_FT).toLocaleString()} ft across the ground]]></description><styleUrl>#msight_style</styleUrl><LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${tlng},${tlat},${G}</coordinates></LineString></Placemark>`;
                 }
-            }));
+                // Camera view: Percepto's own ground footprint per picture. The widest one in the shot is filled and
+                // gets the edges up to the drone; narrower cameras (zoom, thermal) are drawn as outlines inside it.
+                if (asl == null) return;
+                const fovs = sh.ims.map(x => ({ cam: camOf(x), poly: Array.isArray(x.fov_polygon) ? x.fov_polygon.filter(okLL) : [] })).filter(f => f.poly.length >= 3);
+                if (!fovs.length) return;
+                fovs.sort((a, b) => areaOf(b.poly) - areaOf(a.poly));
+                const seen = new Set();
+                const parts = [];
+                fovs.forEach((f, k) => {
+                    const ringPts = f.poly.concat([f.poly[0]]);
+                    const sig = ringPts.map(q => `${Number(q.lng).toFixed(6)},${Number(q.lat).toFixed(6)}`).join(' ');
+                    if (seen.has(sig)) return;   // two cameras with the same footprint: draw it once
+                    seen.add(sig);
+                    if (k === 0) {
+                        parts.push(`<Polygon><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${ringPts.map(q => `${Number(q.lng)},${Number(q.lat)},0`).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
+                        f.poly.forEach(q => parts.push(`<LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${Number(q.lng)},${Number(q.lat)},${G}</coordinates></LineString>`));
+                    } else {
+                        parts.push(`<LineString><altitudeMode>absolute</altitudeMode><coordinates>${ringPts.map(q => `${Number(q.lng)},${Number(q.lat)},${G}`).join(' ')}</coordinates></LineString>`);
+                    }
+                });
+                views[i] = `<Placemark><name>View ${n}</name><description><![CDATA[Ground covered by shot ${n}<br>Filled = widest camera (${xmlEscape(fovs[0].cam)})${fovs.length > 1 ? '; outlines inside = ' + xmlEscape(fovs.slice(1).map(f => f.cam).join(', ')) : ''}<br>${d}]]></description><styleUrl>#mview_style</styleUrl><MultiGeometry>${parts.join('')}</MultiGeometry></Placemark>`;
+            });
             const some = (a) => a.filter(Boolean);
             if (some(drones).length) {
                 out.push('<Style id="mnav_style"><IconStyle><scale>0.9</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/blu-circle.png</href></Icon></IconStyle></Style>');
-                out.push(`<Folder><name>Drone at each picture</name>${some(drones).join('')}</Folder>`);
+                out.push(`<Folder><name>Drone at each shot</name>${some(drones).join('')}</Folder>`);
             }
             if (some(targets).length) {
                 out.push('<Style id="msnap_style"><IconStyle><scale>0.9</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/pink-circle.png</href></Icon></IconStyle></Style>');

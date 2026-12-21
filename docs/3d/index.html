@@ -501,7 +501,7 @@ window.__aimStart = function() {
         return st;
     }
 
-    const TYPE_NAMES = [[/^Flown path/i, 'Flown'], [/^Drone at each picture/i, 'Drone position'], [/^Snapshot targets/i, 'Snapshot'], [/^Sightlines/i, 'Sightline'], [/^Camera view/i, 'Camera view'], [/^Freezone Vertical/i, 'FFZ buffer'], [/^Flight Path Vertical/i, 'FP buffer'], [/^Freezone/i, 'FFZ'], [/^Flight Path/i, 'FP'], [/^No-fly/i, 'NFZ'], [/^Asset/i, 'Asset'], [/^General Marker Radius/i, 'GM radius'], [/^General Marker/i, 'GM'], [/^Base Station/i, 'Base'], [/^Safe Zone/i, 'Safe zone'], [/^Power Lines/i, 'Power line']];
+    const TYPE_NAMES = [[/^Flown path/i, 'Flown'], [/^Drone at each (picture|shot)/i, 'Drone position'], [/^Snapshot targets/i, 'Snapshot'], [/^Sightlines/i, 'Sightline'], [/^Camera view/i, 'Camera view'], [/^Freezone Vertical/i, 'FFZ buffer'], [/^Flight Path Vertical/i, 'FP buffer'], [/^Freezone/i, 'FFZ'], [/^Flight Path/i, 'FP'], [/^No-fly/i, 'NFZ'], [/^Asset/i, 'Asset'], [/^General Marker Radius/i, 'GM radius'], [/^General Marker/i, 'GM'], [/^Base Station/i, 'Base'], [/^Safe Zone/i, 'Safe zone'], [/^Power Lines/i, 'Power line']];
     function typeOf(ent) {
         let node = null;
         for (let e = ent; e && !node; e = e.parent) node = folderEnt.get(e.id) || null;

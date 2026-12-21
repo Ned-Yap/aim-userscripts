@@ -1,5 +1,6 @@
-## 2026-12-21 — ✈ Site Setup Tools latest v4.535 — past mission in the 3D view (#372)
+## 2026-12-21 — ✈ Site Setup Tools latest v4.537 — past mission in the 3D view (#372)
 
+- v4.537: pictures are grouped into **shots**. A snapshot step fires several cameras from one spot, so each picture was drawing its own N, S, sightline and camera view on top of the others. Now one shot = one N, one S, one sightline and one camera view (widest camera filled, narrower ones outlined inside), numbered in flight order. The viewer has an **N→S distances** toggle.
 - v4.535: a **Camera view** layer shows the ground each picture covered, with the edges running up to the drone. Every picture now gets its sightline (some were missing). Map text is sharp on scaled displays.
 - v4.534: on Mission Playback the 3D view now sits over the map pane only, so the video and snapshot strip stay in view, and a **drone marker** moves in step with the video (optional **Follow drone**). Pictures are shown the way Video Validation shows them: **N** = where the drone was, **S** = what it was aimed at on the ground, with the sightline between. Each layer's 🎨 editor gained icon size and names on/off.
 - Open the 🌍 3D view from the Mission Playback page and it also shows what the drone actually flew: the **flown path** at its recorded altitude (orange) and a camera pin where each **picture** was taken. Click the path for the flight's time, distance and lowest / highest altitude; click a picture for its heading, camera angle and what was in frame.
