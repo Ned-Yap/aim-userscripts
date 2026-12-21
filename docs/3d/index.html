@@ -135,6 +135,9 @@
     .chit:hover b { color: #7adfe6; }
     .chit small { color: #9fb0bf; display: block; white-space: normal; }
     #cnote { color: #6f8293; font-size: 11px; margin-top: 6px; white-space: normal; }
+    #lte { position: absolute; right: 10px; bottom: 34px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; max-width: 300px; white-space: normal; }
+    #lte b { color: #7adfe6; }
+    #lte .sw { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
     #veil button { margin-top: 12px; background: #7adfe6; color: #11161c; border: 0; border-radius: 4px; padding: 6px 16px; font-weight: 700; cursor: pointer; }
     #veil { flex-direction: column; text-align: center; padding: 0 40px; white-space: pre-wrap; }
 </style>
@@ -147,13 +150,14 @@
     <span style="color:#9fb0bf">Drag = move · Ctrl+drag = tilt · wheel = zoom · right-click = point</span>
     <label title="When on, every right-click drops a point and the last two are joined by a line with the distance. Off by default."><input id="tmeasure" type="checkbox" style="vertical-align:middle"> Measure A→B</label>
     <label title="When on, a see-through cylinder of this radius is drawn around the point you right-click, so you can see what falls inside it."><input id="tring" type="checkbox" style="vertical-align:middle"> Cylinder</label><input id="tringft" type="number" value="50" min="1" step="5" style="width:58px" title="Cylinder radius in feet"><span style="color:#9fb0bf">ft</span>
+    <button id="tlte" style="display:none;background:#2a3642;color:#dbe4ec" title="Colour the flown path by the drone's cell signal during this flight. Downloads the flight's log from AIM (can take a minute).">📶 LTE signal</button>
     <label id="distwrap" style="display:none" title="Show the straight-line distance from each drone position (N) to what it was aimed at (S), on the sightlines."><input id="tdist" type="checkbox" style="vertical-align:middle"> N→S distances</label>
     <label id="followwrap" style="display:none" title="Keep the drone marker centred while the video plays. Your heading, tilt and zoom are kept."><input id="tfollow" type="checkbox" style="vertical-align:middle"> Follow drone</label>
     <button id="tclear" title="Remove the points, lines and cylinders you placed" style="background:#2a3642;color:#dbe4ec">Clear marks</button>
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
-<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
+<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
 window.__aimStart = function() {
     if (window.__aimStarted) return;
@@ -194,7 +198,10 @@ window.__aimStart = function() {
         // Click a shape: show its name and the details from the export (altitudes AGL + MSL, notes).
         new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
             try {
-                const flagged = viewer.scene.drillPick(click.position, 12).map((hit) => hit && hit.id && hit.id.aimCheck).find(Boolean);
+                const picks = viewer.scene.drillPick(click.position, 12);
+                const lteSeg = picks.map((hit) => hit && hit.id && hit.id.aimLte).find(Boolean);
+                if (lteSeg) { showLte(lteSeg, { x: click.position.x, y: click.position.y }); return; }
+                const flagged = picks.map((hit) => hit && hit.id && hit.id.aimCheck).find(Boolean);
                 if (flagged) { showCheck(flagged, { x: click.position.x, y: click.position.y }); return; }
                 // Several shapes can sit under one click (an asset inside an FFZ inside a buffer): take the smallest.
                 const items = new Map();
@@ -501,7 +508,7 @@ window.__aimStart = function() {
         return st;
     }
 
-    const TYPE_NAMES = [[/^Flown path/i, 'Flown'], [/^Drone at each (picture|shot)/i, 'Drone position'], [/^Snapshot targets/i, 'Snapshot'], [/^Sightlines/i, 'Sightline'], [/^Camera view/i, 'Camera view'], [/^Freezone Vertical/i, 'FFZ buffer'], [/^Flight Path Vertical/i, 'FP buffer'], [/^Freezone/i, 'FFZ'], [/^Flight Path/i, 'FP'], [/^No-fly/i, 'NFZ'], [/^Asset/i, 'Asset'], [/^General Marker Radius/i, 'GM radius'], [/^General Marker/i, 'GM'], [/^Base Station/i, 'Base'], [/^Safe Zone/i, 'Safe zone'], [/^Power Lines/i, 'Power line']];
+    const TYPE_NAMES = [[/^Flown path/i, 'Flown'], [/^Drone at each (picture|shot)/i, 'Drone position'], [/^Snapshot targets/i, 'Snapshot'], [/^Sightlines/i, 'Sightline'], [/^Camera view \(thermal/i, 'Thermal view'], [/^Camera view/i, 'Camera view'], [/^Freezone Vertical/i, 'FFZ buffer'], [/^Flight Path Vertical/i, 'FP buffer'], [/^Freezone/i, 'FFZ'], [/^Flight Path/i, 'FP'], [/^No-fly/i, 'NFZ'], [/^Asset/i, 'Asset'], [/^General Marker Radius/i, 'GM radius'], [/^General Marker/i, 'GM'], [/^Base Station/i, 'Base'], [/^Safe Zone/i, 'Safe zone'], [/^Power Lines/i, 'Power line']];
     function typeOf(ent) {
         let node = null;
         for (let e = ent; e && !node; e = e.parent) node = folderEnt.get(e.id) || null;
@@ -903,6 +910,100 @@ window.__aimStart = function() {
         });
     }
 
+    // ── 📶 LTE signal along the flown path ────────────────────────────────
+    // AIM sends the modem's signal readings from the flight log: [[tMs, rsrp dBm, sinr|null, cell], ...].
+    // Each stretch of the flown path takes the colour of the reading nearest in time (within 20 s).
+    const LTE_BANDS = [
+        { min: -95, col: '#3ddc84', name: 'Strong', range: 'better than −95 dBm' },
+        { min: -105, col: '#d7e84a', name: 'Good', range: '−95 to −105' },
+        { min: -115, col: '#ffb347', name: 'Weak', range: '−105 to −115' },
+        { min: -999, col: '#ff5252', name: 'Poor', range: 'worse than −115' },
+    ];
+    const LTE_NONE = { col: '#8a96a3', name: 'No reading', range: 'no reading within 20 s' };
+    let lteLayer = null;
+    function lteBand(rsrp) { return rsrp === null ? LTE_NONE : LTE_BANDS.find((b) => rsrp >= b.min) || LTE_BANDS[LTE_BANDS.length - 1]; }
+    function drawLte(readings) {
+        const box = $('lte');
+        if (!mission || !viewer) return;
+        if (!lteLayer) { lteLayer = new Cesium.CustomDataSource('aim-lte'); viewer.dataSources.add(lteLayer); }
+        lteLayer.entities.removeAll();
+        const rd = readings.filter((r) => Array.isArray(r) && Number.isFinite(r[0]) && Number.isFinite(r[1])).sort((a, b) => a[0] - b[0]);
+        const tr = mission.track;
+        const inFlight = rd.filter((r) => r[0] >= tr[0][0] - 20000 && r[0] <= tr[tr.length - 1][0] + 20000);
+        if (!inFlight.length) {
+            box.style.display = 'block';
+            box.textContent = rd.length ? 'The log has ' + rd.length + ' signal readings, but none fall inside this flight\'s time window. The log clock and the flight clock may not line up.' : 'No signal readings were found in this flight\'s log.';
+            return;
+        }
+        const off = parseFloat($('off').value) || 0;
+        let ri = 0;
+        const near = (t) => {
+            while (ri + 1 < inFlight.length && Math.abs(inFlight[ri + 1][0] - t) <= Math.abs(inFlight[ri][0] - t)) ri++;
+            return Math.abs(inFlight[ri][0] - t) <= 20000 ? inFlight[ri] : null;
+        };
+        const secs = new Map();
+        let run = null;
+        const flush = () => {
+            if (!run || run.pts.length < 2) return;
+            const e = lteLayer.entities.add({ polyline: { positions: run.pts, width: 9, material: Cesium.Color.fromCssColorString(run.band.col), depthFailMaterial: Cesium.Color.fromCssColorString(run.band.col).withAlpha(0.35) } });
+            e.aimLte = { band: run.band, lo: run.lo, hi: run.hi, t0: run.t0, t1: run.t1 };
+        };
+        for (let i = 0; i < tr.length; i++) {
+            const q = tr[i];
+            const r = near(q[0]);
+            const band = lteBand(r ? r[1] : null);
+            const pos = Cesium.Cartesian3.fromDegrees(q[2], q[1], q[3] + off + 0.6); // a touch above the orange path
+            if (i > 0) secs.set(band.name, (secs.get(band.name) || 0) + (q[0] - tr[i - 1][0]) / 1000);
+            if (!run || run.band !== band) {
+                if (run) { run.pts.push(pos); run.t1 = q[0]; flush(); }
+                run = { band, pts: [pos], lo: r ? r[1] : null, hi: r ? r[1] : null, t0: q[0], t1: q[0] };
+            } else {
+                run.pts.push(pos); run.t1 = q[0];
+                if (r) { run.lo = run.lo === null ? r[1] : Math.min(run.lo, r[1]); run.hi = run.hi === null ? r[1] : Math.max(run.hi, r[1]); }
+            }
+        }
+        flush();
+        // Legend + summary
+        const total = Array.from(secs.values()).reduce((a, b) => a + b, 0) || 1;
+        const worst = inFlight.reduce((w, r) => (r[1] < w[1] ? r : w), inFlight[0]);
+        const cells = new Set(inFlight.map((r) => r[3]).filter(Boolean));
+        box.textContent = '';
+        const h = document.createElement('b'); h.textContent = '📶 LTE signal during this flight';
+        box.appendChild(h);
+        LTE_BANDS.concat([LTE_NONE]).forEach((b) => {
+            const s2 = secs.get(b.name) || 0;
+            if (b === LTE_NONE && !s2) return;
+            const row = document.createElement('div');
+            const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = b.col;
+            row.appendChild(sw);
+            row.appendChild(document.createTextNode(b.name + ' (' + b.range + '): ' + Math.round(s2 / total * 100) + '% of the flight'));
+            box.appendChild(row);
+        });
+        const mmss = (t) => { const s3 = Math.max(0, Math.round((t - tr[0][0]) / 1000)); return Math.floor(s3 / 60) + ':' + String(s3 % 60).padStart(2, '0'); };
+        const foot = document.createElement('div'); foot.style.cssText = 'color:#9fb0bf;margin-top:6px';
+        foot.textContent = 'Weakest: ' + worst[1] + ' dBm at ' + mmss(worst[0]) + ' into the video. ' + inFlight.length + ' readings, ' + cells.size + ' cell tower' + (cells.size === 1 ? '' : 's') + '. Signal strength is RSRP, the modem\'s own measurement. Click a coloured stretch for its numbers.';
+        box.appendChild(foot);
+        box.style.display = 'block';
+        // The plain orange path would sit under the coloured one: switch it off (it stays in Layers).
+        folderEnt.forEach((node) => { if (/^Flown path/i.test(node.name)) { node.ent.show = false; layerOff.add(node.path); } });
+        const cbs = document.querySelectorAll('#ltree > .lrow');
+        cbs.forEach((row) => { const nm = row.querySelector('.nm'); if (nm && /^Flown path/i.test(nm.textContent)) row.querySelector('input[type=checkbox]').checked = false; });
+    }
+    function showLte(seg, at) {
+        const box = $('info');
+        unfocus();
+        const tr = mission.track;
+        const mmss = (t) => { const s3 = Math.max(0, Math.round((t - tr[0][0]) / 1000)); return Math.floor(s3 / 60) + ':' + String(s3 % 60).padStart(2, '0'); };
+        box.textContent = '';
+        const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => showInfo(null));
+        const t = document.createElement('span'); t.className = 'ty'; t.textContent = 'LTE'; t.style.background = seg.band.col;
+        const b = document.createElement('b'); b.textContent = seg.band.name + ' signal';
+        const text = '\n' + (seg.lo === null ? 'No signal reading within 20 s of this stretch.' : (seg.lo === seg.hi ? seg.lo + ' dBm' : seg.lo + ' to ' + seg.hi + ' dBm')) + '\nVideo time ' + mmss(seg.t0) + ' to ' + mmss(seg.t1);
+        box.appendChild(x); box.appendChild(t); box.appendChild(b); box.appendChild(document.createTextNode(text));
+        box.style.display = 'block';
+        placeCard(box, at);
+    }
+
     function placeCard(box, at) {
         const wrap = $('wrap').getBoundingClientRect();
         let left = 300, top = 12;
@@ -1293,6 +1394,7 @@ window.__aimStart = function() {
         if (mission) mission.lowAsl = Math.min.apply(null, mission.track.map((q) => q[3]));
         $('followwrap').style.display = mission ? '' : 'none';
         $('distwrap').style.display = mission ? '' : 'none';
+        $('tlte').style.display = mission ? '' : 'none';
         checkData = p.check && Array.isArray(p.check.items) ? p.check : { nearFt: 300, checked: 0, markers: 0, faa: 0, faaNote: 'AIM sent no structure list', skippedVolumes: 0, items: [] };
         lidarState = { busy: false, text: '', note: '', done: false };
         // Height offset: the opener knows the true ground elevation (above sea level) at one point.
@@ -1322,6 +1424,15 @@ window.__aimStart = function() {
             lidarState.text = String(d.text || '');
             const el = document.getElementById('lstat');
             if (el) el.textContent = lidarState.text; else drawCheck();
+            return;
+        }
+        if (d.type === 'AIM_3D_LTE_PROGRESS') { $('tlte').textContent = '📶 ' + String(d.text || '').slice(0, 60); return; }
+        if (d.type === 'AIM_3D_LTE_RESULT') {
+            $('tlte').disabled = false;
+            $('tlte').textContent = '📶 LTE signal';
+            if (!d.ok) { say('LTE signal could not be loaded: ' + String(d.text || 'unknown reason'), true); return; }
+            try { drawLte(Array.isArray(d.readings) ? d.readings : []); say('LTE signal loaded: the flown path is coloured by signal strength.'); }
+            catch (err) { say('LTE signal could not be drawn: ' + (err && err.message ? err.message : err), true); }
             return;
         }
         if (d.type === 'AIM_3D_TIME') {
@@ -1368,6 +1479,11 @@ window.__aimStart = function() {
     $('off').addEventListener('change', () => applyKml(false));
     $('recenter').addEventListener('click', recenter);
     $('tclear').addEventListener('click', () => { clearMarks(); showInfo(null); });
+    $('tlte').addEventListener('click', () => {
+        if (!mission || window.parent === window) return;
+        $('tlte').disabled = true; $('tlte').textContent = '📶 Starting…';
+        window.parent.postMessage({ type: 'AIM_3D_LTE' }, parentOrigin || '*');
+    });
     $('tdist').addEventListener('change', () => { const on = $('tdist').checked; sightEnts.forEach((e) => { if (e.label) e.label.show = on; }); });
     $('tmeasure').addEventListener('change', () => { prevMark = null; });
     $('tringft').addEventListener('input', () => {

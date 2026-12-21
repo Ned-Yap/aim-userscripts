@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.538
+// @version      4.539
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -31,6 +31,7 @@
 // @connect      energy.usgs.gov
 // @connect      api.enverus.com
 // @connect      planetarycomputer.microsoft.com
+// @connect      d2lb831xgi5b1q.cloudfront.net
 // @run-at       document-end
 // ==/UserScript==
 
@@ -93,7 +94,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.538';
+    const SCRIPT_VERSION = '4.539';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35432,7 +35433,7 @@
         frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
         frame.setAttribute('allow', 'fullscreen');
         let sent = false;
-        let lidarBusy = false, heightBusy = false;
+        let lidarBusy = false, heightBusy = false, lteBusy = false;
         let booted = false, viewerErr = '', stage = '';   // v4.526: how far the viewer page got, for a useful message if it never answers
         view3dMsgHandler = (ev) => {
             if (ev.origin !== VIEW3D_ORIGIN || ev.source !== frame.contentWindow) return;
@@ -35446,6 +35447,15 @@
                 console.log(`${TAG} 3D view: site handed to the viewer (${(payload.kml.length / 1024).toFixed(0)} KB)`);
             } else if (d.type === 'AIM_3D_CLOSE') {
                 closeView3D();
+            } else if (d.type === 'AIM_3D_LTE') {
+                const post = (msg) => { try { frame.contentWindow.postMessage(msg, VIEW3D_ORIGIN); } catch (e) { console.warn(`${TAG} LTE: could not reach the viewer:`, e); } };
+                const m = payload.mission;
+                if (lteBusy || !m) return;
+                lteBusy = true;
+                view3dLteReadings(m.id, new Date(m.track[0][0]).getUTCFullYear(), (text) => post({ type: 'AIM_3D_LTE_PROGRESS', text }))
+                    .then((readings) => post({ type: 'AIM_3D_LTE_RESULT', ok: true, readings }))
+                    .catch((e) => { console.error(`${TAG} LTE signal load failed:`, e); post({ type: 'AIM_3D_LTE_RESULT', ok: false, text: e && e.message ? e.message : String(e) }); })
+                    .finally(() => { lteBusy = false; });
             } else if (d.type === 'AIM_3D_SET_HEIGHT') {
                 // The viewer asked to write a height onto a marker (the user confirmed there).
                 const post = (msg) => { try { frame.contentWindow.postMessage(msg, VIEW3D_ORIGIN); } catch (e) { console.warn(`${TAG} set height: could not reach the viewer:`, e); } };
@@ -36019,7 +36029,7 @@
             }
             imgs.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); // the file name starts with the shutter time
             const okLL = (q) => q && isFinite(Number(q.lat)) && isFinite(Number(q.lng));
-            const drones = [], targets = [], lines = [], views = [];
+            const drones = [], targets = [], lines = [], views = [], views2 = [];
             // One SHOT = the pictures taken from one spot at one target (a snapshot step usually fires several
             // cameras: RGB, zoom, thermal). v4.537 groups them, so a shot is one N, one S and one sightline,
             // numbered in flight order like Video Validation, instead of three stacked copies.
@@ -36073,18 +36083,20 @@
                     const twin = cams.find(c => c.poly.length === f.poly.length && c.poly.every((q, k) => approxMeters(Number(q.lat), Number(q.lng), Number(f.poly[k].lat), Number(f.poly[k].lng)) < 3));
                     if (twin) { if (!twin.names.includes(f.cam)) twin.names.push(f.cam); } else cams.push({ poly: f.poly, names: [f.cam] });
                 });
-                const parts = [];
+                const parts = [], inner = [];
                 cams.forEach((f, k) => {
                     const ringPts = f.poly.concat([f.poly[0]]);
                     if (k === 0) {
                         parts.push(`<Polygon><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${ringPts.map(q => `${Number(q.lng)},${Number(q.lat)},0`).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
                         f.poly.forEach(q => parts.push(`<LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${Number(q.lng)},${Number(q.lat)},${G}</coordinates></LineString>`));
                     } else {
-                        parts.push(`<LineString><altitudeMode>absolute</altitudeMode><coordinates>${ringPts.map(q => `${Number(q.lng)},${Number(q.lat)},${G}`).join(' ')}</coordinates></LineString>`);
+                        inner.push(`<LineString><altitudeMode>absolute</altitudeMode><coordinates>${ringPts.map(q => `${Number(q.lng)},${Number(q.lat)},${G}`).join(' ')}</coordinates></LineString>`);
                     }
                 });
                 const camText = (c) => xmlEscape(c.names.join(' + '));
-                views[i] = `<Placemark><name>View ${n}</name><description><![CDATA[Ground covered by shot ${n}<br>Filled = widest view (${camText(cams[0])})${cams.length > 1 ? '<br>Outline' + (cams.length > 2 ? 's' : '') + ' inside = ' + cams.slice(1).map(camText).join('; ') : ''}<br>${d}]]></description><styleUrl>#mview_style</styleUrl><MultiGeometry>${parts.join('')}</MultiGeometry></Placemark>`;
+                // Narrower cameras get their own layer and colour (orange), so thermal / GEM stands apart from RGB.
+                if (inner.length) views2[i] = `<Placemark><name>View ${n} (${cams.slice(1).map(camText).join('; ')})</name><description><![CDATA[Ground covered by the narrower camera in shot ${n}: ${cams.slice(1).map(camText).join('; ')}<br>${d}]]></description><styleUrl>#mview2_style</styleUrl><MultiGeometry>${inner.join('')}</MultiGeometry></Placemark>`;
+                views[i] = `<Placemark><name>View ${n}</name><description><![CDATA[Ground covered by shot ${n}<br>Filled = widest view (${camText(cams[0])})${cams.length > 1 ? '<br>Orange outline' + (cams.length > 2 ? 's' : '') + ' inside (own layer) = ' + cams.slice(1).map(camText).join('; ') : ''}<br>${d}]]></description><styleUrl>#mview_style</styleUrl><MultiGeometry>${parts.join('')}</MultiGeometry></Placemark>`;
             });
             const some = (a) => a.filter(Boolean);
             if (some(drones).length) {
@@ -36103,12 +36115,109 @@
                 out.push('<Style id="mview_style"><LineStyle><color>ccffe14d</color><width>1</width></LineStyle><PolyStyle><color>33ffe14d</color></PolyStyle></Style>');
                 out.push(`<Folder><name>Camera view</name>${some(views).join('')}</Folder>`);
             }
+            if (some(views2).length) {
+                out.push('<Style id="mview2_style"><LineStyle><color>ff007aff</color><width>3</width></LineStyle></Style>');
+                out.push(`<Folder><name>Camera view (thermal / narrow)</name>${some(views2).join('')}</Folder>`);
+            }
         } catch (e) { console.error(`${TAG} 3D view: pictures for mission ${mid} could not be read:`, e); }
         console.log(`${TAG} 3D view: past mission ${mid} — ${track.length} position(s), ${out.length ? 'added to the view' : 'nothing to add'}`);
         // The timed track goes along too, so the viewer can move a drone marker in step with the video.
         const stepT = Math.max(1, Math.ceil(track.length / 6000));
         const timed = track.filter((_, i) => i % stepT === 0 || i === track.length - 1).map(q => [q.t, +q.lat.toFixed(7), +q.lng.toFixed(7), +q.asl.toFixed(1)]);
         return { kml: out.join(''), mission: timed.length >= 2 ? { id: mid, track: timed } : null };
+    }
+
+    // ── 📶 LTE signal along a flown mission (v4.539) ───────────────────────
+    // The drone logs its modem status every few seconds in the flight's log archive (syslog, lte_manager
+    // "!GSTATUS" lines). Read-only: ask AIM for the archive link, download it, unpack in memory, pull the
+    // signal readings. Field names differ by modem, so several aliases are tried. Returns [[tMs, rsrp, sinr|null, cell], ...].
+    function lteFetchBinary(url, onProgress) {
+        return new Promise((resolve, reject) => {
+            try {
+                GM_xmlhttpRequest({
+                    method: 'GET', url, responseType: 'arraybuffer', timeout: 180000,
+                    onprogress: (pr) => { try { onProgress(pr.loaded, pr.lengthComputable ? pr.total : null); } catch (e) { /* progress text only */ } },
+                    onload: (r) => (r.status >= 200 && r.status < 300 && r.response) ? resolve(new Uint8Array(r.response)) : reject(new Error(`log archive HTTP ${r.status}`)),
+                    onerror: () => reject(new Error('log archive download failed')),
+                    ontimeout: () => reject(new Error('log archive download timed out')),
+                });
+            } catch (e) { reject(e); }
+        });
+    }
+    async function lteGunzip(u8) {
+        if (!(u8[0] === 0x1f && u8[1] === 0x8b)) return u8;
+        const ds = new DecompressionStream('gzip');
+        const w = ds.writable.getWriter();
+        w.write(u8); w.close();
+        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }
+    // Minimal tar walk: hand back the bytes of the first file whose base name matches.
+    function lteTarFind(u8, re) {
+        const td = new TextDecoder('utf-8');
+        const str = (a, b) => { const t = td.decode(u8.subarray(a, b)); const z = t.indexOf('\0'); return (z >= 0 ? t.slice(0, z) : t).trim(); };
+        let off = 0, pendingLong = null;
+        while (off + 512 <= u8.length) {
+            if (u8.subarray(off, off + 512).every(b => b === 0)) break;
+            let name = str(off, off + 100);
+            const size = parseInt(str(off + 124, off + 136), 8) || 0;
+            const type = String.fromCharCode(u8[off + 156] || 48);
+            const dataStart = off + 512, dataEnd = dataStart + size;
+            if (type === 'L') pendingLong = str(dataStart, dataEnd);
+            else if (type === '0' || type === '\0' || type === '7') {
+                if (pendingLong) { name = pendingLong; pendingLong = null; }
+                if (re.test(name.split('/').pop())) return u8.subarray(dataStart, dataEnd);
+            } else pendingLong = null;
+            off = dataStart + Math.ceil(size / 512) * 512;
+        }
+        return null;
+    }
+    async function view3dLteReadings(mid, year, progress) {
+        const say = (t) => { try { progress(t); } catch (e) { console.warn(`${TAG} LTE progress callback failed:`, e); } };
+        say('Asking AIM for the flight log…');
+        const link = await view3dGetJson(`/missions/${encodeURIComponent(mid)}/logs/new_app_log/`, 40000);
+        if (!link || !link.download_link) throw new Error('AIM returned no log link for this mission');
+        const gz = await lteFetchBinary(link.download_link, (got, total) => say(`Downloading the flight log… ${(got / 1e6).toFixed(1)} MB${total ? ' of ' + (total / 1e6).toFixed(1) : ''}`));
+        say('Unpacking the flight log…');
+        const tar = await lteGunzip(gz);
+        const sys = lteTarFind(tar, /^syslog_\d+\.log$/i);
+        if (!sys) throw new Error('no syslog in this flight\'s log archive');
+        say('Reading the signal readings…');
+        const months = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+        const esc = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const num = (line, key) => {
+            let m = new RegExp(`'${esc(key)}': '([^']*)'`).exec(line);
+            if (m) { const v = Number(m[1]); return m[1] !== '' && isFinite(v) ? v : null; }
+            m = new RegExp(`'${esc(key)}': (-?[\\d.]+)`).exec(line);
+            return m ? Number(m[1]) : null;
+        };
+        const any = (line, keys) => { for (const k of keys) { const v = num(line, k); if (typeof v === 'number') return v; } return null; };
+        const out = [];
+        const text = new TextDecoder('utf-8').decode(sys);
+        let start = 0, lines = 0;
+        while (start < text.length) {
+            let end = text.indexOf('\n', start);
+            if (end < 0) end = text.length;
+            if (++lines % 20000 === 0) await new Promise(r => setTimeout(r, 0)); // keep AIM responsive on a big log
+            if (text.indexOf("'!GSTATUS'", start) > end || text.indexOf("'!GSTATUS'", start) < 0) {
+                const nextHit = text.indexOf("'!GSTATUS'", start);
+                if (nextHit < 0) break;
+                start = text.lastIndexOf('\n', nextHit) + 1; // jump straight to the next status line
+                continue;
+            }
+            const line = text.slice(start, end);
+            start = end + 1;
+            if (!line.includes('lte_manager')) continue;
+            const m = /^([A-Z][a-z]{2}) +(\d{1,2}) (\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?/.exec(line);
+            if (!m || months[m[1]] === undefined) continue;
+            const t = Date.UTC(year, months[m[1]], Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]), m[6] ? Math.round(Number('0.' + m[6]) * 1000) : 0);
+            const rsrp = any(line, ['PCC_Rx0_RSRP', 'RSRP_(dBm)', 'PCC_RxM_RSRP', 'RSRP']);
+            if (typeof rsrp !== 'number') continue;
+            const sinr = any(line, ['SINR_(dB)', 'SINR']);
+            const cm = /'Cell_ID': '?([0-9A-Fa-fx]+)/.exec(line);
+            out.push([t, rsrp, typeof sinr === 'number' ? sinr : null, cm ? cm[1].slice(0, 8) : '']);
+        }
+        console.log(`${TAG} LTE: ${out.length} signal reading(s) from the flight log of mission ${mid}`);
+        return out;
     }
 
     // Build the site in 3D and open the viewer. Used by the Analyzer button and the toolbar shortcut.
