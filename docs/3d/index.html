@@ -63,7 +63,10 @@
     <label>AIM 3D site view</label>
     <button id="recenter" title="Fly back to the whole site, looking straight down">Recenter</button>
     <label title="Site heights are above sea level; the 3D ground uses a slightly different zero. Set automatically from a known ground point; change it if shapes float or sink.">Height offset (m)</label><input id="off" type="number" value="-25" step="0.5" style="width:70px">
-    <span style="color:#9fb0bf">Drag = move · Ctrl+drag = tilt · wheel = zoom</span>
+    <span style="color:#9fb0bf">Drag = move · Ctrl+drag = tilt · wheel = zoom · right-click = point</span>
+    <label title="When on, every right-click drops a point and the last two are joined by a line with the distance. Off by default."><input id="tmeasure" type="checkbox" style="vertical-align:middle"> Measure A→B</label>
+    <label title="When on, a see-through cylinder of this radius is drawn around the point you right-click, so you can see what falls inside it."><input id="tring" type="checkbox" style="vertical-align:middle"> Cylinder</label><input id="tringft" type="number" value="50" min="1" step="5" style="width:58px" title="Cylinder radius in feet"><span style="color:#9fb0bf">ft</span>
+    <button id="tclear" title="Remove the points, lines and cylinders you placed" style="background:#2a3642;color:#dbe4ec">Clear marks</button>
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
@@ -106,6 +109,7 @@
                 const items = new Map();
                 viewer.scene.drillPick(click.position, 12).forEach((hit) => {
                     if (!(hit && hit.id instanceof Cesium.Entity)) return;
+                    if (!currentSrc || !currentSrc.entities.contains(hit.id)) return; // not one of the user's marks
                     const it = itemOf(hit.id);
                     if (it && !items.has(it.id)) items.set(it.id, it);
                 });
@@ -123,7 +127,8 @@
                 const pos = viewer.scene.pickPosition(click.position);
                 if (!pos) return;
                 const c = Cesium.Cartographic.fromCartesian(pos);
-                showPoint(Cesium.Math.toDegrees(c.latitude), Cesium.Math.toDegrees(c.longitude), { x: click.position.x, y: click.position.y }, c.height);
+                const measured = dropMark(pos);
+                showPoint(Cesium.Math.toDegrees(c.latitude), Cesium.Math.toDegrees(c.longitude), { x: click.position.x, y: click.position.y }, c.height, measured);
             } catch (err) { console.warn(TAG, 'right-click pick failed', err); }
         }, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
         viewer.scene.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -448,6 +453,49 @@
             } catch (err) { console.warn(TAG, 'could not dim', e.name, err); }
         });
     }
+    // ── Marks placed by right-click: point, optional cylinder, optional A→B measure ──
+    // Everything here is the user's own overlay drawn on screen. Nothing is stored or exported.
+    let tools = null;                // CustomDataSource holding the marks
+    let ringEnts = [];               // cylinders, so the radius box can resize them live
+    let prevMark = null;             // previous point (Cartesian3) for A→B
+    const MARK = Cesium.Color.fromCssColorString('#ffe14d');
+    function toolLayer() {
+        if (!tools) { tools = new Cesium.CustomDataSource('aim-marks'); viewer.dataSources.add(tools); }
+        return tools;
+    }
+    function ringMeters() { const ft = parseFloat($('tringft').value); return (Number.isFinite(ft) && ft > 0 ? ft : 50) / FT; }
+    function clearMarks() {
+        if (tools) tools.entities.removeAll();
+        ringEnts = []; prevMark = null; lastPointM = null;
+    }
+    // Returns a text summary of the A→B measure when one was drawn, else ''.
+    function dropMark(pos) {
+        const layer = toolLayer();
+        const measuring = $('tmeasure').checked;
+        if (!measuring) { layer.entities.removeAll(); ringEnts = []; } // plain mode: one point at a time
+        layer.entities.add({ position: pos, point: { pixelSize: 11, color: MARK, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+        if ($('tring').checked) {
+            const r = ringMeters();
+            ringEnts.push(layer.entities.add({ position: pos, cylinder: { length: r * 2, topRadius: r, bottomRadius: r, material: MARK.withAlpha(0.22), outline: true, outlineColor: MARK.withAlpha(0.9), numberOfVerticalLines: 12 } }));
+        }
+        let out = '';
+        if (measuring && prevMark) {
+            const a = Cesium.Cartographic.fromCartesian(prevMark), b = Cesium.Cartographic.fromCartesian(pos);
+            const direct = Cesium.Cartesian3.distance(prevMark, pos);
+            const vert = b.height - a.height;
+            const horiz = Math.sqrt(Math.max(direct * direct - vert * vert, 0));
+            const f = (m) => Math.round(m * FT).toLocaleString() + ' ft';
+            out = 'A→B: ' + f(direct) + ' direct · ' + f(horiz) + ' across · ' + f(Math.abs(vert)) + (vert >= 0 ? ' up' : ' down');
+            layer.entities.add({ polyline: { positions: [prevMark, pos], width: 3, material: MARK, depthFailMaterial: MARK.withAlpha(0.45) } });
+            layer.entities.add({
+                position: Cesium.Cartesian3.midpoint(prevMark, pos, new Cesium.Cartesian3()),
+                label: { text: f(direct), font: '700 14px system-ui, sans-serif', fillColor: Cesium.Color.BLACK, showBackground: true, backgroundColor: MARK, backgroundPadding: new Cesium.Cartesian2(6, 4), disableDepthTestDistance: Number.POSITIVE_INFINITY },
+            });
+        }
+        prevMark = measuring ? pos : null;
+        return out;
+    }
+
     function placeCard(box, at) {
         const wrap = $('wrap').getBoundingClientRect();
         let left = 300, top = 12;
@@ -463,7 +511,7 @@
     // CesiumJS sample does. They are deliberately NOT copied, stored or sent anywhere: Google's terms
     // bar recording measurements taken from the 3D tiles and any automated analysis of them.
     let lastPointM = null; // height of the previous right-clicked point, for "how tall is this" by two clicks
-    function showPoint(lat, lng, at, heightM) {
+    function showPoint(lat, lng, at, heightM, measureText) {
         const box = $('info');
         unfocus();
         const text = lat.toFixed(6) + ', ' + lng.toFixed(6);
@@ -478,6 +526,7 @@
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
         });
         box.appendChild(x); box.appendChild(t); box.appendChild(b);
+        if (measureText) box.appendChild(document.createTextNode('\n' + measureText));
         if (Number.isFinite(heightM)) {
             const off = parseFloat($('off').value) || 0;
             let lines = '\nHeight here: about ' + Math.round((heightM - off) * FT).toLocaleString() + ' ft MSL';
@@ -857,6 +906,12 @@
 
     $('off').addEventListener('change', () => applyKml(false));
     $('recenter').addEventListener('click', recenter);
+    $('tclear').addEventListener('click', () => { clearMarks(); showInfo(null); });
+    $('tmeasure').addEventListener('change', () => { prevMark = null; });
+    $('tringft').addEventListener('input', () => {
+        const r = ringMeters();
+        ringEnts.forEach((e) => { e.cylinder.length = r * 2; e.cylinder.topRadius = r; e.cylinder.bottomRadius = r; });
+    });
     $('close').addEventListener('click', () => {
         if (window.parent !== window) window.parent.postMessage({ type: 'AIM_3D_CLOSE' }, parentOrigin || '*');
     });
