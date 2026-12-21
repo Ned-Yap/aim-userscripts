@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.533
+// @version      4.534
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.533';
+    const SCRIPT_VERSION = '4.534';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35360,6 +35360,7 @@
     const VIEW3D_KEY_PATH = 'config/tiles.txt'; // in the private data repo; one line = the key
     let view3dKey = '';
     let view3dMsgHandler = null;
+    let view3dTicker = null;
     async function view3dFetchKey() {
         if (view3dKey) return view3dKey;
         if (!elevSharedToken) throw new Error('no GitHub token — open the Control Panel and set it');
@@ -35396,12 +35397,37 @@
         if (el) el.remove();
         if (view3dMsgHandler) { window.removeEventListener('message', view3dMsgHandler); view3dMsgHandler = null; }
         lidarScanRun++; // stop any lidar scan still running for this view
+        if (view3dTicker) { clearInterval(view3dTicker); view3dTicker = null; }
     }
     function openView3D(payload, siteID) {
         closeView3D();
         const wrap = document.createElement('div');
         wrap.id = VIEW3D_OVERLAY_ID;
         wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#11161c';
+        // Mission Playback: sit over the MAP pane only, so the video and the snapshot strip stay in view,
+        // and keep a drone marker in the 3D view in step with the video.
+        const playback = !!payload.mission;
+        const place = () => {
+            const mapEl = playback ? document.querySelector('.mp-map') : null;
+            const r = mapEl ? mapEl.getBoundingClientRect() : null;
+            const css = (r && r.width > 200 && r.height > 200)
+                ? `position:fixed;left:${Math.round(r.left)}px;top:${Math.round(r.top)}px;width:${Math.round(r.width)}px;height:${Math.round(r.height)}px;z-index:2147483600;background:#11161c`
+                : 'position:fixed;inset:0;z-index:2147483600;background:#11161c';
+            if (wrap.style.cssText !== css && wrap.dataset.css !== css) { wrap.dataset.css = css; wrap.style.cssText = css; }
+        };
+        place();
+        let lastSec = -1;
+        view3dTicker = setInterval(() => {
+            if (!document.getElementById(VIEW3D_OVERLAY_ID)) return;
+            if (playback) {
+                place();
+                const vid = document.querySelector('video');
+                if (vid && sent && isFinite(vid.currentTime) && Math.abs(vid.currentTime - lastSec) > 0.05) {
+                    lastSec = vid.currentTime;
+                    try { frame.contentWindow.postMessage({ type: 'AIM_3D_TIME', sec: lastSec }, VIEW3D_ORIGIN); } catch (e) { console.warn(`${TAG} 3D view: could not send the playback time:`, e); }
+                }
+            }
+        }, 250);
         const frame = document.createElement('iframe');
         frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
         frame.setAttribute('allow', 'fullscreen');
@@ -35943,7 +35969,7 @@
     }
     async function view3dMissionKml(siteID) {
         const mid = view3dPastMissionId();
-        if (!mid) return '';
+        if (!mid) return { kml: '', mission: null };
         const out = [];
         // Flown path
         let track = [];
@@ -35970,7 +35996,10 @@
             out.push('<Style id="flown_style"><LineStyle><color>ff00a5ff</color><width>5</width></LineStyle></Style>');
             out.push(`<Folder><name>Flown path</name><Placemark id="flown_${mid}"><name>Flown path, mission ${mid}</name><description><![CDATA[${desc}]]></description><styleUrl>#flown_style</styleUrl><LineString><altitudeMode>absolute</altitudeMode><coordinates>${pts.map(q => `${q.lng},${q.lat},${q.asl.toFixed(1)}`).join(' ')}</coordinates></LineString></Placemark></Folder>`);
         }
-        // Pictures: where the drone was when each one was taken (altitude from the nearest recorded position).
+        // Pictures. Three things per picture, as Video Validation shows them in 2D:
+        //   • where the DRONE was (the nav position, up in the air)
+        //   • what it was AIMED at (the snapshot target, on the ground)
+        //   • the sightline between the two
         try {
             const imgs = [];
             for (let off = 0; off < 1000; off += 100) {
@@ -35979,11 +36008,12 @@
                 rows.forEach(r => imgs.push(r));
                 if (rows.length < 100) break;
             }
-            const marks = [];
-            imgs.forEach((im, i) => {
-                const loc = im && im.location;
-                const lat = loc && Number(loc.lat), lng = loc && Number(loc.lng);
-                if (!isFinite(lat) || !isFinite(lng)) return;
+            imgs.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); // the file name starts with the shutter time
+            const okLL = (q) => q && isFinite(Number(q.lat)) && isFinite(Number(q.lng));
+            const drones = [], targets = [], lines = [];
+            await Promise.all(imgs.map(async (im, i) => {
+                if (!okLL(im && im.location)) return;
+                const lat = Number(im.location.lat), lng = Number(im.location.lng);
                 let asl = null, bestD = Infinity;
                 track.forEach(q => { const d = (q.lat - lat) * (q.lat - lat) + (q.lng - lng) * (q.lng - lng); if (d < bestD) { bestD = d; asl = q.asl; } });
                 const assets = Array.isArray(im.asset_names_preview) ? im.asset_names_preview.join(', ') : (typeof im.asset_names_preview === 'string' ? im.asset_names_preview : '');
@@ -35995,18 +36025,44 @@
                     assets ? `In frame: ${xmlEscape(assets)}` : '',
                     im.name ? `File: ${xmlEscape(String(im.name))}` : '',
                 ].filter(Boolean).join('<br>');
-                const geom = asl != null
+                const n = i + 1;
+                drones[i] = `<Placemark><name>N${n}</name><description><![CDATA[Drone position for picture ${n}<br>${d}]]></description><styleUrl>#mnav_style</styleUrl>${asl != null
                     ? `<Point><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)}</coordinates></Point>`
-                    : `<Point><altitudeMode>clampToGround</altitudeMode><coordinates>${lng},${lat},0</coordinates></Point>`;
-                marks.push(`<Placemark><name>Picture ${i + 1}</name><description><![CDATA[${d}]]></description><styleUrl>#picture_style</styleUrl>${geom}</Placemark>`);
-            });
-            if (marks.length) {
-                out.push('<Style id="picture_style"><IconStyle><scale>0.8</scale><Icon><href>https://maps.google.com/mapfiles/kml/shapes/camera.png</href></Icon></IconStyle></Style>');
-                out.push(`<Folder><name>Pictures taken</name>${marks.join('')}</Folder>`);
+                    : `<Point><altitudeMode>clampToGround</altitudeMode><coordinates>${lng},${lat},0</coordinates></Point>`}</Placemark>`;
+                const tg = im.target_location;
+                if (!okLL(tg)) return;
+                const tlat = Number(tg.lat), tlng = Number(tg.lng);
+                targets[i] = `<Placemark><name>S${n}</name><description><![CDATA[What picture ${n} was aimed at<br>${d}]]></description><styleUrl>#msnap_style</styleUrl><Point><altitudeMode>clampToGround</altitudeMode><coordinates>${tlng},${tlat},0</coordinates></Point></Placemark>`;
+                if (asl == null) return;
+                // The sightline needs the ground height at the target (same DEM source as everything else).
+                let g = null;
+                try {
+                    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
+                    const v = await Promise.race([fetchElevation(tlat, tlng), timeout]);
+                    if (typeof v === 'number' && isFinite(v)) g = v;
+                } catch (e) { console.warn(`${TAG} 3D view: ground under snapshot ${n} not available:`, e); }
+                if (g == null) return;
+                lines[i] = `<Placemark><name>Sightline ${n}</name><description><![CDATA[From the drone (N${n}) to its target (S${n})<br>${Math.round(approxMeters(lat, lng, tlat, tlng) * M_TO_FT).toLocaleString()} ft across the ground]]></description><styleUrl>#msight_style</styleUrl><LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${tlng},${tlat},${(g + 0.5).toFixed(1)}</coordinates></LineString></Placemark>`;
+            }));
+            const some = (a) => a.filter(Boolean);
+            if (some(drones).length) {
+                out.push('<Style id="mnav_style"><IconStyle><scale>0.9</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/blu-circle.png</href></Icon></IconStyle></Style>');
+                out.push(`<Folder><name>Drone at each picture</name>${some(drones).join('')}</Folder>`);
+            }
+            if (some(targets).length) {
+                out.push('<Style id="msnap_style"><IconStyle><scale>0.9</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/pink-circle.png</href></Icon></IconStyle></Style>');
+                out.push(`<Folder><name>Snapshot targets</name>${some(targets).join('')}</Folder>`);
+            }
+            if (some(lines).length) {
+                out.push('<Style id="msight_style"><LineStyle><color>ffd84fff</color><width>2</width></LineStyle></Style>');
+                out.push(`<Folder><name>Sightlines</name>${some(lines).join('')}</Folder>`);
             }
         } catch (e) { console.error(`${TAG} 3D view: pictures for mission ${mid} could not be read:`, e); }
         console.log(`${TAG} 3D view: past mission ${mid} — ${track.length} position(s), ${out.length ? 'added to the view' : 'nothing to add'}`);
-        return out.join('');
+        // The timed track goes along too, so the viewer can move a drone marker in step with the video.
+        const stepT = Math.max(1, Math.ceil(track.length / 6000));
+        const timed = track.filter((_, i) => i % stepT === 0 || i === track.length - 1).map(q => [q.t, +q.lat.toFixed(7), +q.lng.toFixed(7), +q.asl.toFixed(1)]);
+        return { kml: out.join(''), mission: timed.length >= 2 ? { id: mid, track: timed } : null };
     }
 
     // Build the site in 3D and open the viewer. Used by the Analyzer button and the toolbar shortcut.
@@ -36024,20 +36080,22 @@
                 return;
             }
             await kmlEnsureAltRef(siteID, opts);
+            let mission = null;
             let kml = buildSiteKML(siteID, opts);
             if (!kml) { showToast('3D view: failed to build the site'); return; }
             // On the Mission Playback page, add what was actually flown.
             try {
                 const flown = await view3dMissionKml(siteID);
                 const cut = kml.lastIndexOf('</Document>');
-                if (flown && cut > 0) kml = kml.slice(0, cut) + flown + kml.slice(cut);
+                if (flown.kml && cut > 0) kml = kml.slice(0, cut) + flown.kml + kml.slice(cut);
+                mission = flown.mission;
             } catch (e) { console.error(`${TAG} 3D view: past-mission layers failed — opening without them:`, e); }
             const ref = await view3dGroundRef(siteID);
             if (!ref) console.warn(`${TAG} 3D view: no ground reference point — the viewer uses its default height offset`);
             let check = null;
             try { check = await view3dBufferData(siteID); }
             catch (e) { console.error(`${TAG} 3D buffer check failed — opening the view without it:`, e); }
-            openView3D({ kml, key, ref, check, name: opts.siteName || `Site ${siteID}` }, siteID);
+            openView3D({ kml, key, ref, check, mission, name: opts.siteName || `Site ${siteID}` }, siteID);
         } catch (e) {
             console.error(`${TAG} 3D view failed:`, e);
             showToast('3D view failed — check the console', 'rgba(255,82,82,0.6)');

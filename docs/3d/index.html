@@ -147,6 +147,7 @@
     <span style="color:#9fb0bf">Drag = move · Ctrl+drag = tilt · wheel = zoom · right-click = point</span>
     <label title="When on, every right-click drops a point and the last two are joined by a line with the distance. Off by default."><input id="tmeasure" type="checkbox" style="vertical-align:middle"> Measure A→B</label>
     <label title="When on, a see-through cylinder of this radius is drawn around the point you right-click, so you can see what falls inside it."><input id="tring" type="checkbox" style="vertical-align:middle"> Cylinder</label><input id="tringft" type="number" value="50" min="1" step="5" style="width:58px" title="Cylinder radius in feet"><span style="color:#9fb0bf">ft</span>
+    <label id="followwrap" style="display:none" title="Keep the drone marker centred while the video plays. Your heading, tilt and zoom are kept."><input id="tfollow" type="checkbox" style="vertical-align:middle"> Follow drone</label>
     <button id="tclear" title="Remove the points, lines and cylinders you placed" style="background:#2a3642;color:#dbe4ec">Clear marks</button>
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
@@ -462,12 +463,14 @@ window.__aimStart = function() {
                 if (st.line) e.polyline.material = Cesium.Color.fromCssColorString(st.line);
                 if (st.width) e.polyline.width = st.width;
             }
+            if (e.billboard && typeof st.icon === 'number') e.billboard.scale = st.icon;
+            if (e.label && typeof st.names === 'boolean') e.label.show = st.names;
         });
     }
     // Read a layer's current look from its first shapes, to seed the editor.
     function readStyle(ent) {
         const now = Cesium.JulianDate.now();
-        const st = { line: '#ffffff', width: 2, fill: '#ffffff', alpha: 0 };
+        const st = { line: '#ffffff', width: 2, fill: '#ffffff', alpha: 0, icon: 0.6, names: true };
         const all = descendants(ent, []);
         const hex = (c) => c.toCssHexString().slice(0, 7);
         const ln = all.find((e) => e.polyline);
@@ -488,7 +491,7 @@ window.__aimStart = function() {
         return st;
     }
 
-    const TYPE_NAMES = [[/^Flown path/i, 'Flown'], [/^Pictures taken/i, 'Picture'], [/^Freezone Vertical/i, 'FFZ buffer'], [/^Flight Path Vertical/i, 'FP buffer'], [/^Freezone/i, 'FFZ'], [/^Flight Path/i, 'FP'], [/^No-fly/i, 'NFZ'], [/^Asset/i, 'Asset'], [/^General Marker Radius/i, 'GM radius'], [/^General Marker/i, 'GM'], [/^Base Station/i, 'Base'], [/^Safe Zone/i, 'Safe zone'], [/^Power Lines/i, 'Power line']];
+    const TYPE_NAMES = [[/^Flown path/i, 'Flown'], [/^Drone at each picture/i, 'Drone position'], [/^Snapshot targets/i, 'Snapshot'], [/^Sightlines/i, 'Sightline'], [/^Freezone Vertical/i, 'FFZ buffer'], [/^Flight Path Vertical/i, 'FP buffer'], [/^Freezone/i, 'FFZ'], [/^Flight Path/i, 'FP'], [/^No-fly/i, 'NFZ'], [/^Asset/i, 'Asset'], [/^General Marker Radius/i, 'GM radius'], [/^General Marker/i, 'GM'], [/^Base Station/i, 'Base'], [/^Safe Zone/i, 'Safe zone'], [/^Power Lines/i, 'Power line']];
     function typeOf(ent) {
         let node = null;
         for (let e = ent; e && !node; e = e.parent) node = folderEnt.get(e.id) || null;
@@ -817,6 +820,53 @@ window.__aimStart = function() {
         box.style.display = 'flex';
     }
 
+    // ── Drone marker for Mission Playback ─────────────────────────────────
+    // AIM sends the flown track with times and, a few times a second, the video's position in seconds.
+    // The marker shows where the drone was at that moment, with a drop line to the ground.
+    let mission = null;              // { id, track: [[tMs, lat, lng, aslM], ...] }
+    let foldedOnce = false;
+    let droneLayer = null;
+    let dronePos = null;             // current Cartesian3
+    let droneGround = null;
+    let droneText = '';
+    function droneAt(sec) {
+        const tr = mission.track;
+        const t = tr[0][0] + sec * 1000;
+        let lo = 0, hi = tr.length - 1;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (tr[mid][0] < t) lo = mid + 1; else hi = mid; }
+        const b = tr[lo], a = lo > 0 ? tr[lo - 1] : b;
+        const f = b[0] > a[0] ? Math.min(Math.max((t - a[0]) / (b[0] - a[0]), 0), 1) : 0;
+        return { lat: a[1] + (b[1] - a[1]) * f, lng: a[2] + (b[2] - a[2]) * f, asl: a[3] + (b[3] - a[3]) * f };
+    }
+    function setDroneTime(sec) {
+        if (!mission || !viewer) return;
+        const off = parseFloat($('off').value) || 0;
+        const q = droneAt(sec);
+        dronePos = Cesium.Cartesian3.fromDegrees(q.lng, q.lat, q.asl + off);
+        const lowest = mission.lowAsl + off; // the lowest point of the flight is about ground level at the base
+        const near = surfCache.get(gridKey(q.lng, q.lat));
+        droneGround = Cesium.Cartesian3.fromDegrees(q.lng, q.lat, Number.isFinite(near) ? near : lowest);
+        const mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
+        droneText = 'Drone  ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '  ·  ' + Math.round(q.asl * FT).toLocaleString() + ' ft MSL';
+        if (!droneLayer) {
+            droneLayer = new Cesium.CustomDataSource('aim-drone');
+            viewer.dataSources.add(droneLayer);
+            droneLayer.entities.add({
+                position: new Cesium.CallbackProperty(() => dronePos, false),
+                point: { pixelSize: 16, color: Cesium.Color.WHITE, outlineColor: Cesium.Color.fromCssColorString('#ff7a00'), outlineWidth: 4, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+                label: { text: new Cesium.CallbackProperty(() => droneText, false), font: '700 13px system-ui, sans-serif', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('#ff7a00').withAlpha(0.9), backgroundPadding: new Cesium.Cartesian2(6, 4), pixelOffset: new Cesium.Cartesian2(0, -26), disableDepthTestDistance: Number.POSITIVE_INFINITY },
+            });
+            droneLayer.entities.add({ polyline: { positions: new Cesium.CallbackProperty(() => (dronePos && droneGround ? [dronePos, droneGround] : []), false), width: 2, material: Cesium.Color.WHITE.withAlpha(0.8) } });
+        }
+        if ($('tfollow') && $('tfollow').checked) {
+            // Keep the drone centred without taking over the camera: same heading, tilt and distance as now.
+            const cam = viewer.camera;
+            const range = Math.min(Math.max(Cesium.Cartesian3.distance(cam.positionWC, dronePos), 60), 4000);
+            cam.lookAt(dronePos, new Cesium.HeadingPitchRange(cam.heading, cam.pitch, range));
+            cam.lookAtTransform(Cesium.Matrix4.IDENTITY);
+        }
+    }
+
     function placeCard(box, at) {
         const wrap = $('wrap').getBoundingClientRect();
         let left = 300, top = 12;
@@ -987,14 +1037,17 @@ window.__aimStart = function() {
                         const width = field('Line width', inp('range', st.width, { min: 1, max: 10, step: 1 }));
                         const fill = field('Fill colour', inp('color', st.fill));
                         const alpha = field('Fill opacity', inp('range', Math.round(st.alpha * 100), { min: 0, max: 100, step: 5 }));
+                        const icon = field('Icon size', inp('range', Math.round(st.icon * 100), { min: 20, max: 200, step: 10 }));
+                        const names = field('Names', inp('checkbox', ''));
+                        names.checked = st.names !== false;
                         const push = () => {
-                            const cur = { line: line.value, width: Number(width.value), fill: fill.value, alpha: Number(alpha.value) / 100 };
+                            const cur = { line: line.value, width: Number(width.value), fill: fill.value, alpha: Number(alpha.value) / 100, icon: Number(icon.value) / 100, names: names.checked };
                             layerStyle.set(node.path, cur);
                             applyStyle(node.ent, cur);
                         };
-                        [line, width, fill, alpha].forEach((el) => el.addEventListener('input', push));
+                        [line, width, fill, alpha, icon, names].forEach((el) => el.addEventListener('input', push));
                         const reset = document.createElement('a'); reset.textContent = 'Reset';
-                        reset.addEventListener('click', () => { layerStyle.delete(node.path); line.value = orig.line; width.value = orig.width; fill.value = orig.fill; alpha.value = Math.round(orig.alpha * 100); applyStyle(node.ent, orig); });
+                        reset.addEventListener('click', () => { layerStyle.delete(node.path); line.value = orig.line; width.value = orig.width; fill.value = orig.fill; alpha.value = Math.round(orig.alpha * 100); icon.value = Math.round(orig.icon * 100); names.checked = true; applyStyle(node.ent, orig); });
                         ed.appendChild(document.createElement('span')); ed.appendChild(reset);
                     }
                 });
@@ -1122,6 +1175,8 @@ window.__aimStart = function() {
             await v.dataSources.add(src);
             kmlSource = src;
             buildLayers(src, r.folders);
+            // In a narrow pane (Mission Playback shows the map in half the screen) start with both panels folded.
+            if (!foldedOnce && $('wrap').getBoundingClientRect().width < 1000) { foldedOnce = true; $('layers').classList.add('shut'); $('check').classList.add('shut'); const lh = $('layers').querySelector('h4'); if (lh) lh.textContent = 'Layers ▸'; }
             try { drawCheck(); } catch (err) { console.error(TAG, 'buffer check could not be drawn', err); }
             if (fly) recenter();
             setTimeout(() => veil(null), 500); // let the first tiles settle before showing
@@ -1197,6 +1252,9 @@ window.__aimStart = function() {
         }
         kmlText = String(p.kml).split('http://maps.google.com/').join('https://maps.google.com/'); // pin icons: ask for https directly
         kmlName = p.name || 'Site';
+        mission = p.mission && Array.isArray(p.mission.track) && p.mission.track.length >= 2 ? p.mission : null;
+        if (mission) mission.lowAsl = Math.min.apply(null, mission.track.map((q) => q[3]));
+        $('followwrap').style.display = mission ? '' : 'none';
         checkData = p.check && Array.isArray(p.check.items) ? p.check : { nearFt: 300, checked: 0, markers: 0, faa: 0, faaNote: 'AIM sent no structure list', skippedVolumes: 0, items: [] };
         lidarState = { busy: false, text: '', note: '', done: false };
         // Height offset: the opener knows the true ground elevation (above sea level) at one point.
@@ -1226,6 +1284,10 @@ window.__aimStart = function() {
             lidarState.text = String(d.text || '');
             const el = document.getElementById('lstat');
             if (el) el.textContent = lidarState.text; else drawCheck();
+            return;
+        }
+        if (d.type === 'AIM_3D_TIME') {
+            if (mission && Number.isFinite(d.sec)) { try { setDroneTime(d.sec); } catch (err) { console.warn(TAG, 'drone marker update failed', err); } }
             return;
         }
         if (d.type === 'AIM_3D_SET_HEIGHT_RESULT') {

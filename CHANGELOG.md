@@ -1,5 +1,6 @@
-## 2026-12-21 — ✈ Site Setup Tools latest v4.533 — past mission in the 3D view (#372)
+## 2026-12-21 — ✈ Site Setup Tools latest v4.534 — past mission in the 3D view (#372)
 
+- v4.534: on Mission Playback the 3D view now sits over the map pane only, so the video and snapshot strip stay in view, and a **drone marker** moves in step with the video (optional **Follow drone**). Pictures are shown the way Video Validation shows them: **N** = where the drone was, **S** = what it was aimed at on the ground, with the sightline between. Each layer's 🎨 editor gained icon size and names on/off.
 - Open the 🌍 3D view from the Mission Playback page and it also shows what the drone actually flew: the **flown path** at its recorded altitude (orange) and a camera pin where each **picture** was taken. Click the path for the flight's time, distance and lowest / highest altitude; click a picture for its heading, camera angle and what was in frame.
 - Both are layers like any other, so they can be switched off, restyled and searched, and the flown path can be compared against the FFZ floors and ceilings and the buffer check.
 - Read-only. Latest only; tested with made-up flight data, not yet on a real mission.
