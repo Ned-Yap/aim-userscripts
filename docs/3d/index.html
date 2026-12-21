@@ -147,6 +147,7 @@
     <span style="color:#9fb0bf">Drag = move · Ctrl+drag = tilt · wheel = zoom · right-click = point</span>
     <label title="When on, every right-click drops a point and the last two are joined by a line with the distance. Off by default."><input id="tmeasure" type="checkbox" style="vertical-align:middle"> Measure A→B</label>
     <label title="When on, a see-through cylinder of this radius is drawn around the point you right-click, so you can see what falls inside it."><input id="tring" type="checkbox" style="vertical-align:middle"> Cylinder</label><input id="tringft" type="number" value="50" min="1" step="5" style="width:58px" title="Cylinder radius in feet"><span style="color:#9fb0bf">ft</span>
+    <label id="distwrap" style="display:none" title="Show the straight-line distance from each drone position (N) to what it was aimed at (S), on the sightlines."><input id="tdist" type="checkbox" style="vertical-align:middle"> N→S distances</label>
     <label id="followwrap" style="display:none" title="Keep the drone marker centred while the video plays. Your heading, tilt and zoom are kept."><input id="tfollow" type="checkbox" style="vertical-align:middle"> Follow drone</label>
     <button id="tclear" title="Remove the points, lines and cylinders you placed" style="background:#2a3642;color:#dbe4ec">Clear marks</button>
     <button id="close" style="margin-left:auto">Close</button>
@@ -876,6 +877,32 @@ window.__aimStart = function() {
         }
     }
 
+    // Straight-line distance from the drone (N) to its target (S), on each sightline. Measured between the two
+    // ends as drawn. Shown as a label at the middle of the line when "N→S distances" is ticked, and in the card.
+    let sightEnts = [];
+    function labelSightlines() {
+        sightEnts = [];
+        const now = Cesium.JulianDate.now();
+        folderEnt.forEach((node) => {
+            if (!/^Sightlines/i.test(node.name)) return;
+            (kidsOf.get(node.ent.id) || []).forEach((e) => {
+                if (!e.polyline || !e.polyline.positions) return;
+                const pts = e.polyline.positions.getValue(now);
+                if (!pts || pts.length < 2) return;
+                const a = pts[0], b = pts[pts.length - 1];
+                e.aimDistFt = Math.round(Cesium.Cartesian3.distance(a, b) * FT);
+                e.position = Cesium.Cartesian3.midpoint(a, b, new Cesium.Cartesian3());
+                e.label = new Cesium.LabelGraphics({
+                    text: e.aimDistFt.toLocaleString() + ' ft', font: '700 26px system-ui, sans-serif', scale: 0.5,
+                    fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('#d84fff').withAlpha(0.85),
+                    backgroundPadding: new Cesium.Cartesian2(10, 6), disableDepthTestDistance: Number.POSITIVE_INFINITY,
+                    distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 5000), show: $('tdist').checked,
+                });
+                sightEnts.push(e);
+            });
+        });
+    }
+
     function placeCard(box, at) {
         const wrap = $('wrap').getBoundingClientRect();
         let left = 300, top = 12;
@@ -941,7 +968,7 @@ window.__aimStart = function() {
         if (ty) { const t = document.createElement('span'); t.className = 'ty'; t.textContent = ty; box.appendChild(t); }
         const b = document.createElement('b'); b.textContent = ent.name || 'Item';
         box.appendChild(b);
-        box.appendChild(document.createTextNode('\n' + (text || 'No details in the export for this item.')));
+        box.appendChild(document.createTextNode('\n' + (text || 'No details in the export for this item.') + (typeof ent.aimDistFt === 'number' ? '\nDrone to target, straight line: ' + ent.aimDistFt.toLocaleString() + ' ft' : '')));
         const grp = focusGroup(ent);
         focusOn(grp);
         const foc = document.createElement('span'); foc.className = 'foc';
@@ -1184,6 +1211,7 @@ window.__aimStart = function() {
             await v.dataSources.add(src);
             kmlSource = src;
             buildLayers(src, r.folders);
+            try { labelSightlines(); } catch (err) { console.warn(TAG, 'sightline distances could not be added', err); }
             // In a narrow pane (Mission Playback shows the map in half the screen) start with both panels folded.
             if (!foldedOnce && $('wrap').getBoundingClientRect().width < 1000) { foldedOnce = true; $('layers').classList.add('shut'); $('check').classList.add('shut'); const lh = $('layers').querySelector('h4'); if (lh) lh.textContent = 'Layers ▸'; }
             try { drawCheck(); } catch (err) { console.error(TAG, 'buffer check could not be drawn', err); }
@@ -1264,6 +1292,7 @@ window.__aimStart = function() {
         mission = p.mission && Array.isArray(p.mission.track) && p.mission.track.length >= 2 ? p.mission : null;
         if (mission) mission.lowAsl = Math.min.apply(null, mission.track.map((q) => q[3]));
         $('followwrap').style.display = mission ? '' : 'none';
+        $('distwrap').style.display = mission ? '' : 'none';
         checkData = p.check && Array.isArray(p.check.items) ? p.check : { nearFt: 300, checked: 0, markers: 0, faa: 0, faaNote: 'AIM sent no structure list', skippedVolumes: 0, items: [] };
         lidarState = { busy: false, text: '', note: '', done: false };
         // Height offset: the opener knows the true ground elevation (above sea level) at one point.
@@ -1339,6 +1368,7 @@ window.__aimStart = function() {
     $('off').addEventListener('change', () => applyKml(false));
     $('recenter').addEventListener('click', recenter);
     $('tclear').addEventListener('click', () => { clearMarks(); showInfo(null); });
+    $('tdist').addEventListener('change', () => { const on = $('tdist').checked; sightEnts.forEach((e) => { if (e.label) e.label.show = on; }); });
     $('tmeasure').addEventListener('change', () => { prevMark = null; });
     $('tringft').addEventListener('input', () => {
         const r = ringMeters();
