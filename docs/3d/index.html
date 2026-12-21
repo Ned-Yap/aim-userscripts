@@ -589,6 +589,7 @@ window.__aimStart = function() {
     let checkData = null;
     let checkLayer = null;
     let lidarState = { busy: false, text: '', note: '', done: false };
+    let pendingHeight = null;        // marker height save in flight: { item, at }
     let showNoise = false;           // list the readings set aside as probable lidar noise
     const MAX_CHECK_DRAWN = 400;
     const RED = Cesium.Color.fromCssColorString('#ff5252'), AMBER = Cesium.Color.fromCssColorString('#ffb347');
@@ -676,6 +677,29 @@ window.__aimStart = function() {
         });
         text += '\nBuffer: ' + f(buf) + ' ft up and sideways.';
         box.appendChild(x); box.appendChild(t); box.appendChild(b); box.appendChild(document.createTextNode(text));
+        // Site markers: set or correct the height right here. It is written to the marker in AIM (a real save).
+        if (item.markerId !== null && item.markerId !== undefined && window.parent !== window) {
+            const row = document.createElement('div'); row.style.cssText = 'margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;white-space:normal';
+            const lab = document.createElement('span'); lab.textContent = 'Height on the marker';
+            const inp = document.createElement('input'); inp.type = 'number'; inp.min = '1'; inp.max = '2000'; inp.step = '1'; inp.value = item.heightFt !== null ? item.heightFt : '';
+            inp.placeholder = 'ft'; inp.style.cssText = 'width:70px;background:#11161c;color:#dbe4ec;border:1px solid #2a3642;border-radius:4px;padding:3px 5px';
+            const ft = document.createElement('span'); ft.textContent = 'ft';
+            const btn = document.createElement('button'); btn.textContent = 'Save to site';
+            btn.style.cssText = 'background:#ffb347;color:#11161c;border:0;border-radius:4px;padding:4px 10px;font-weight:700;cursor:pointer';
+            const out = document.createElement('div'); out.id = 'hmsg'; out.style.cssText = 'flex-basis:100%;color:#9fb0bf';
+            let armed = false;
+            btn.addEventListener('click', () => {
+                const v = parseFloat(inp.value);
+                if (!Number.isFinite(v) || v < 1 || v > 2000) { out.textContent = 'Enter a height between 1 and 2,000 ft.'; return; }
+                if (!armed) { armed = true; btn.textContent = 'Yes, save ' + Math.round(v) + ' ft'; out.textContent = 'This changes the marker on the live site. Click again to confirm.'; return; }
+                btn.disabled = true; inp.disabled = true; out.textContent = 'Saving…';
+                pendingHeight = { item: item, at: at };
+                window.parent.postMessage({ type: 'AIM_3D_SET_HEIGHT', markerId: item.markerId, heightFt: Math.round(v) }, parentOrigin || '*');
+            });
+            inp.addEventListener('input', () => { armed = false; btn.textContent = 'Save to site'; out.textContent = ''; });
+            row.appendChild(lab); row.appendChild(inp); row.appendChild(ft); row.appendChild(btn); row.appendChild(out);
+            box.appendChild(row);
+        }
         box.style.display = 'block';
         placeCard(box, at);
     }
@@ -1202,6 +1226,28 @@ window.__aimStart = function() {
             lidarState.text = String(d.text || '');
             const el = document.getElementById('lstat');
             if (el) el.textContent = lidarState.text; else drawCheck();
+            return;
+        }
+        if (d.type === 'AIM_3D_SET_HEIGHT_RESULT') {
+            const el = document.getElementById('hmsg');
+            if (el) { el.textContent = String(d.text || ''); el.style.color = d.ok ? '#7ee08a' : '#ff8a80'; }
+            say(String(d.text || ''), !d.ok);
+            if (!d.ok) pendingHeight = null;
+            return;
+        }
+        if (d.type === 'AIM_3D_CHECK') {
+            // Fresh marker + FAA results after a save. Lidar finds are kept as they are.
+            const fresh = d.check && Array.isArray(d.check.items) ? d.check : null;
+            if (!fresh) return;
+            const lidarItems = checkData ? checkData.items.filter((it) => it.lidar) : [];
+            checkData = Object.assign({}, fresh, { items: fresh.items.concat(lidarItems) });
+            drawCheck();
+            if (pendingHeight) {
+                const again = checkData.items.find((it) => it.markerId === pendingHeight.item.markerId);
+                const note = document.getElementById('hmsg') ? document.getElementById('hmsg').textContent : '';
+                if (again) { showCheck(again, pendingHeight.at); const el = document.getElementById('hmsg'); if (el) { el.textContent = note; el.style.color = '#7ee08a'; } }
+                pendingHeight = null;
+            }
             return;
         }
         if (d.type === 'AIM_3D_LIDAR_RESULT') {

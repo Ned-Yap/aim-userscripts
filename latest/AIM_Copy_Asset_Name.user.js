@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.531
+// @version      4.532
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.531';
+    const SCRIPT_VERSION = '4.532';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35406,7 +35406,7 @@
         frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
         frame.setAttribute('allow', 'fullscreen');
         let sent = false;
-        let lidarBusy = false;
+        let lidarBusy = false, heightBusy = false;
         let booted = false, viewerErr = '', stage = '';   // v4.526: how far the viewer page got, for a useful message if it never answers
         view3dMsgHandler = (ev) => {
             if (ev.origin !== VIEW3D_ORIGIN || ev.source !== frame.contentWindow) return;
@@ -35420,6 +35420,18 @@
                 console.log(`${TAG} 3D view: site handed to the viewer (${(payload.kml.length / 1024).toFixed(0)} KB)`);
             } else if (d.type === 'AIM_3D_CLOSE') {
                 closeView3D();
+            } else if (d.type === 'AIM_3D_SET_HEIGHT') {
+                // The viewer asked to write a height onto a marker (the user confirmed there).
+                const post = (msg) => { try { frame.contentWindow.postMessage(msg, VIEW3D_ORIGIN); } catch (e) { console.warn(`${TAG} set height: could not reach the viewer:`, e); } };
+                if (heightBusy) return;
+                heightBusy = true;
+                view3dSetMarkerHeight(siteID, d.markerId, d.heightFt)
+                    .then(async (res) => {
+                        post({ type: 'AIM_3D_SET_HEIGHT_RESULT', markerId: d.markerId, ok: res.ok, text: res.text });
+                        if (res.ok) { try { post({ type: 'AIM_3D_CHECK', check: await view3dBufferData(siteID) }); } catch (e) { console.error(`${TAG} set height: re-check failed:`, e); } }
+                    })
+                    .catch((e) => { console.error(`${TAG} set marker height failed:`, e); post({ type: 'AIM_3D_SET_HEIGHT_RESULT', markerId: d.markerId, ok: false, text: 'Save failed — see the console.' }); })
+                    .finally(() => { heightBusy = false; });
             } else if (d.type === 'AIM_3D_LIDAR') {
                 // The viewer asked for a public-lidar scan. Only AIM has the site geometry, so it runs here.
                 const post = (msg) => { try { frame.contentWindow.postMessage(msg, VIEW3D_ORIGIN); } catch (e) { console.warn(`${TAG} lidar: could not reach the viewer:`, e); } };
@@ -35801,7 +35813,7 @@
                 if (typeof v === 'number' && isFinite(v)) groundM = v;
             } catch (e) { console.warn(`${TAG} 3D buffer check: ground lookup failed for ${g.name}:`, e); }
             const hM = view3dMarkerHeightM(g);
-            structs.push({ name: g.name || `Marker ${g.id}`, src: `Marker (${g.general_marker_type})`, lat, lng, groundM, heightM: hM, topM: (groundM != null && hM != null) ? groundM + hM : null });
+            structs.push({ name: g.name || `Marker ${g.id}`, src: `Marker (${g.general_marker_type})`, markerId: g.id, lat, lng, groundM, heightM: hM, topM: (groundM != null && hM != null) ? groundM + hM : null });
         }));
         out.markers = structs.length;
         // 2. FAA obstacle file around the flight geometry.
@@ -35856,7 +35868,7 @@
                 if (!cur || h.distFt < cur.distFt || (h.distFt === cur.distFt && h.floorFt < cur.floorFt)) byName.set(k, h);
             });
             out.items.push({
-                name: st.name, src: st.src, lat: st.lat, lng: st.lng,
+                name: st.name, src: st.src, lat: st.lat, lng: st.lng, markerId: st.markerId != null ? st.markerId : null,
                 groundFt: st.groundM != null ? Math.round(st.groundM * M_TO_FT) : null,
                 heightFt: st.heightM != null ? Math.round(st.heightM * M_TO_FT) : null,
                 topFt: st.topM != null ? Math.round(st.topM * M_TO_FT) : null,
@@ -35865,6 +35877,49 @@
         });
         console.log(`${TAG} 3D buffer check: ${out.checked} structure(s) (${out.markers} marker, ${out.faa} FAA), ${out.items.length} within ${VIEW3D_NEAR_FT} ft of an FFZ / flight path, ${vols.length} volume(s)`);
         return out;
+    }
+
+    // Write a height onto one tower / hazard marker (v4.532), so the buffer check can judge it.
+    // Same save path as the bulk tools: fresh read → full-entity POST /map_objects/ → read back and compare.
+    // Only marker_height changes. Returns { ok, text }.
+    async function view3dSetMarkerHeight(siteID, markerId, heightFt) {
+        if (LITE) return { ok: false, text: 'Saving is off in Lite mode.' };
+        const ft = Number(heightFt);
+        if (!isFinite(ft) || ft < 1 || ft > 2000) return { ok: false, text: 'Enter a height between 1 and 2,000 ft.' };
+        try { await fetchMapObjects(siteID, true); } catch (e) { console.warn(`${TAG} set marker height: refresh failed:`, e); }
+        for (let i = 0; i < 40 && fetchingSites.has(siteID); i++) await new Promise(r => setTimeout(r, 250));
+        const ents = (mapObjectsBySite[siteID] && mapObjectsBySite[siteID].entities) || [];
+        const ent = ents.find(e => e && e.type === 19 && String(e.id) === String(markerId));
+        if (!ent) return { ok: false, text: 'That marker is no longer on the site (refresh and try again).' };
+        let siteCfg;
+        try { siteCfg = await fetchSiteConfig(siteID); }
+        catch (e) { console.error(`${TAG} set marker height: site config read failed:`, e); return { ok: false, text: 'Could not read the site settings, nothing was saved.' }; }
+        const csrf = getCsrfToken();
+        if (!csrf) return { ok: false, text: 'No save token yet: make one normal save anywhere in AIM, then try again.' };
+        const body = buildWriteBody(ent, siteCfg);
+        const oldM = typeof ent.marker_height === 'number' ? ent.marker_height : 0;
+        const newM = Math.round((ft / M_TO_FT) * 100) / 100;
+        body.marker_height = newM;
+        let status = 0, raw = '';
+        try {
+            const r = await fetch('/map_objects/', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/plain, */*', 'X-CSRFToken': csrf }, body: JSON.stringify(body) });
+            status = r.status; raw = await r.text();
+        } catch (e) { console.error(`${TAG} set marker height: POST threw:`, e); return { ok: false, text: 'The save request failed, nothing was saved.' }; }
+        if (status !== 200) { console.error(`${TAG} set marker height: HTTP ${status}: ${raw.slice(0, 300)}`); return { ok: false, text: `AIM refused the save (HTTP ${status}).` }; }
+        // Read back. /map_objects/ can lag a moment after a save, so allow a few tries.
+        let seen = null;
+        for (let i = 0; i < 4; i++) {
+            try { await fetchMapObjects(siteID, true); } catch (e) { console.warn(`${TAG} set marker height: verify read failed:`, e); }
+            for (let k = 0; k < 40 && fetchingSites.has(siteID); k++) await new Promise(r => setTimeout(r, 250));
+            const list = (mapObjectsBySite[siteID] && mapObjectsBySite[siteID].entities) || [];
+            const now = list.find(e => e && e.type === 19 && String(e.id) === String(ent.id)) || list.find(e => e && e.type === 19 && e.name === ent.name);
+            seen = now && typeof now.marker_height === 'number' ? now.marker_height : null;
+            if (seen != null && Math.abs(seen - newM) < 0.2) break;
+            await new Promise(r => setTimeout(r, 1500));
+        }
+        console.log(`${TAG} set marker height: "${ent.name}" ${Math.round(oldM * M_TO_FT)} ft → ${ft} ft (read back: ${seen == null ? 'not seen' : Math.round(seen * M_TO_FT) + ' ft'})`);
+        if (seen == null || Math.abs(seen - newM) >= 0.2) return { ok: false, text: `AIM accepted the save but reads back ${seen == null ? 'no height' : Math.round(seen * M_TO_FT) + ' ft'}. Check the marker in Site Setup.` };
+        return { ok: true, text: `Saved ${ft} ft on "${ent.name}" (was ${Math.round(oldM * M_TO_FT)} ft).` };
     }
 
     // Build the site in 3D and open the viewer. Used by the Analyzer button and the toolbar shortcut.
