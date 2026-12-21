@@ -1,3 +1,10 @@
+## 2026-12-21 — 🚩 Site Setup Tools latest v4.521 — structure buffer check in the 3D view (#371)
+
+- The 3D view now checks every structure against the buffer for you. A structure whose top comes within the buffer of an FFZ or flight-path floor (or above it) must also be at least that far away sideways; anything that is not shows as a red cylinder and in a **🚩 structures inside the buffer** list (click a row to fly there, click a cylinder for the numbers).
+- The buffer (50 ft, vertical and horizontal) can be changed live in the list. **Show cleared too** draws the structures that passed, in green. Amber = a marker with no height.
+- Structures come from the site's own tower and hazard markers (height from the marker's height field or a number like "126ft" in its name) and from the FAA obstacle file. A structure in neither is not checked. Nothing is measured from the 3D ground itself.
+- Latest only. Logic tested offline; not yet run on a live site.
+
 ## 2026-12-21 — ⭐ Site Setup Tools v4.410 → PROD — 🌍 3D view of a site inside AIM (#370)
 
 - New **🌍 3D** button on the map toolbar (Site Setup and Mission Bank), a floating one on Data View, and a **🌍 3D view** button in the Site Setup Analyzer. It opens the site on Google's photorealistic 3D ground inside AIM: FFZs and flight paths at their real altitudes, pads, NFZs, markers, buffers and power lines.

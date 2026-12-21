@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.520
+// @version      4.521
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -92,7 +92,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.520';
+    const SCRIPT_VERSION = '4.521';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35454,6 +35454,125 @@
         }
         return m;
     }
+    // ── 🚩 Structure buffer check for the 3D view (v4.521) ─────────────────
+    // Rule (user, 2026-12-21): a structure whose top comes within the vertical
+    // buffer of an FFZ / flight-path floor must also be at least that same
+    // distance away sideways — picture a cylinder of that radius around it.
+    // Structures come ONLY from our own data: tower / hazard markers on the site
+    // and the FAA obstacle file. Nothing is measured from the Google 3D ground
+    // (their terms forbid automated analysis of it). This function only gathers
+    // structures and the FFZs / flight paths near them; the viewer applies the
+    // buffer distance, so the user can change it live.
+    const VIEW3D_NEAR_FT = 300;
+    function view3dMarkerHeightM(e) {
+        if (typeof e.marker_height === 'number' && e.marker_height > 0) return e.marker_height;
+        const m = /(\d+(?:\.\d+)?)\s*(?:ft|feet|')/i.exec(e.name || '');
+        return m ? parseFloat(m[1]) / M_TO_FT : null;
+    }
+    async function view3dBufferData(siteID) {
+        const out = { nearFt: VIEW3D_NEAR_FT, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, items: [] };
+        const bucket = mapObjectsBySite[siteID];
+        const ents = (bucket && bucket.entities) || [];
+        // Floors as MSL metres, using the same height reference as the export.
+        const altRef = { mode: (siteAltModeCache[siteID] && siteAltModeCache[siteID].mode) || 'unknown', bases: [] };
+        if (altRef.mode === 'agl') altRef.bases = kmlSiteBases(ents).map(b => Object.assign(b, { groundM: getElevationFromCache(b.lat, b.lng) })).filter(b => typeof b.groundM === 'number' && isFinite(b.groundM));
+        const floorMsl = (stored, pt) => {
+            if (typeof stored !== 'number' || !isFinite(stored)) return null;
+            const ra = kmlResolveAlt(altRef, pt);
+            return ra.am === 'absolute' ? stored + ra.off : null;
+        };
+        const okPt = (q) => q && typeof q.lat === 'number' && typeof q.lng === 'number';
+        const vols = [];
+        let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+        const grow = (q) => { if (q.lat < minLat) minLat = q.lat; if (q.lat > maxLat) maxLat = q.lat; if (q.lng < minLng) minLng = q.lng; if (q.lng > maxLng) maxLng = q.lng; };
+        ents.forEach(e => {
+            if (e.type === 16 && Array.isArray(e.coords) && e.coords.length >= 3 && e.coords.every(okPt)) {
+                const floorM = floorMsl((e.restrictions || {}).minAlt, e.coords[0]);
+                if (floorM == null) { out.skippedVolumes++; return; }
+                e.coords.forEach(grow);
+                vols.push({ kind: 'FFZ', name: e.name || `FFZ ${e.id}`, ring: e.coords, floorM });
+            } else if (e.type === 15) {
+                (Array.isArray(e.arcs) ? e.arcs : []).forEach(arc => {
+                    if (!arc || !okPt(arc.point_a) || !okPt(arc.point_b)) return;
+                    const floorM = floorMsl(arc.min_alt, arc.point_a);
+                    if (floorM == null) { out.skippedVolumes++; return; }
+                    grow(arc.point_a); grow(arc.point_b);
+                    vols.push({ kind: 'FP', name: e.name || `FP ${e.id}`, a: arc.point_a, b: arc.point_b, floorM });
+                });
+            }
+        });
+        if (!vols.length) return out;
+        const structs = [];
+        // 1. Our own tower / hazard markers.
+        const gms = ents.filter(e => e.type === 19 && (e.general_marker_type === 'tower' || e.general_marker_type === 'hazard') && Array.isArray(e.coords) && okPt(e.coords[0]));
+        await Promise.all(gms.map(async g => {
+            const lat = g.coords[0].lat, lng = g.coords[0].lng;
+            let groundM = null;
+            try {
+                const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
+                const v = await Promise.race([fetchElevation(lat, lng), timeout]);
+                if (typeof v === 'number' && isFinite(v)) groundM = v;
+            } catch (e) { console.warn(`${TAG} 3D buffer check: ground lookup failed for ${g.name}:`, e); }
+            const hM = view3dMarkerHeightM(g);
+            structs.push({ name: g.name || `Marker ${g.id}`, src: `Marker (${g.general_marker_type})`, lat, lng, groundM, heightM: hM, topM: (groundM != null && hM != null) ? groundM + hM : null });
+        }));
+        out.markers = structs.length;
+        // 2. FAA obstacle file around the flight geometry.
+        try {
+            const clat = (minLat + maxLat) / 2, clng = (minLng + maxLng) / 2;
+            const radM = approxMeters(minLat, minLng, maxLat, maxLng) / 2 + VIEW3D_NEAR_FT / M_TO_FT + 50;
+            const timeout = new Promise((resolve, reject) => setTimeout(() => reject(new Error('timed out')), 20000));
+            const d = await Promise.race([airPointQuery('Digital_Obstacle_File', clat, clng, radM, 'OAS_Number,Type_Code,AGL,AMSL,Lat_DD,Long_DD', false), timeout]);
+            ((d && d.features) || []).forEach(f => {
+                const a = f.attributes || {};
+                const lat = Number(a.Lat_DD), lng = Number(a.Long_DD); // strings in this service
+                if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return;
+                if (typeof a.AMSL !== 'number' || typeof a.AGL !== 'number') return;
+                const topM = a.AMSL / M_TO_FT, heightM = a.AGL / M_TO_FT;
+                // Same structure already marked on the site? Keep one entry; FAA fills in a missing height.
+                let twin = null, twinD = 30;
+                structs.forEach(st => { const dd = approxMeters(st.lat, st.lng, lat, lng); if (dd < twinD) { twinD = dd; twin = st; } }); // the NEAREST marker within 30 m
+                if (twin) {
+                    if (twin.topM == null) { twin.topM = topM; twin.heightM = heightM; twin.groundM = topM - heightM; twin.src += ' + FAA height'; }
+                    return;
+                }
+                out.faa++;
+                structs.push({ name: `FAA ${String(a.Type_Code || 'obstacle').trim()} ${Math.round(a.AGL)} ft (${a.OAS_Number || 'no id'})`, src: 'FAA obstacle file', lat, lng, groundM: topM - heightM, heightM, topM });
+            });
+        } catch (e) {
+            console.error(`${TAG} 3D buffer check: FAA obstacle lookup failed:`, e);
+            out.faaNote = `FAA obstacle data unavailable (${e && e.message ? e.message : e}) — markers only`;
+        }
+        out.checked = structs.length;
+        const nearM = VIEW3D_NEAR_FT / M_TO_FT;
+        const padLat = nearM / 111320, padLng = nearM / (111320 * Math.max(0.2, Math.cos(((minLat + maxLat) / 2) * Math.PI / 180)));
+        structs.forEach(st => {
+            if (st.lat < minLat - padLat || st.lat > maxLat + padLat || st.lng < minLng - padLng || st.lng > maxLng + padLng) return;
+            const hits = [];
+            vols.forEach(v => {
+                // Distance to the SEGMENT / polygon edge, never to vertices.
+                const dM = v.kind === 'FFZ' ? pointToPolygonMeters(st.lat, st.lng, v.ring) : pointToSegMeters(st.lat, st.lng, v.a, v.b);
+                if (dM <= nearM) hits.push({ kind: v.kind, name: v.name, distFt: Math.round(dM * M_TO_FT), floorFt: Math.round(v.floorM * M_TO_FT) });
+            });
+            if (!hits.length) return;
+            // One row per FFZ / flight path: its closest approach, and the lowest floor at that distance.
+            const byName = new Map();
+            hits.forEach(h => {
+                const k = h.kind + '|' + h.name, cur = byName.get(k);
+                if (!cur || h.distFt < cur.distFt || (h.distFt === cur.distFt && h.floorFt < cur.floorFt)) byName.set(k, h);
+            });
+            out.items.push({
+                name: st.name, src: st.src, lat: st.lat, lng: st.lng,
+                groundFt: st.groundM != null ? Math.round(st.groundM * M_TO_FT) : null,
+                heightFt: st.heightM != null ? Math.round(st.heightM * M_TO_FT) : null,
+                topFt: st.topM != null ? Math.round(st.topM * M_TO_FT) : null,
+                hits: Array.from(byName.values()).sort((x, y) => x.distFt - y.distFt).slice(0, 12),
+            });
+        });
+        console.log(`${TAG} 3D buffer check: ${out.checked} structure(s) (${out.markers} marker, ${out.faa} FAA), ${out.items.length} within ${VIEW3D_NEAR_FT} ft of an FFZ / flight path, ${vols.length} volume(s)`);
+        return out;
+    }
+
     // Build the site in 3D and open the viewer. Used by the Analyzer button and the toolbar shortcut.
     let view3dBusy = false;
     async function launchView3D(siteID, baseOpts) {
@@ -35473,7 +35592,10 @@
             if (!kml) { showToast('3D view: failed to build the site'); return; }
             const ref = await view3dGroundRef(siteID);
             if (!ref) console.warn(`${TAG} 3D view: no ground reference point — the viewer uses its default height offset`);
-            openView3D({ kml, key, ref, name: opts.siteName || `Site ${siteID}` });
+            let check = null;
+            try { check = await view3dBufferData(siteID); }
+            catch (e) { console.error(`${TAG} 3D buffer check failed — opening the view without it:`, e); }
+            openView3D({ kml, key, ref, check, name: opts.siteName || `Site ${siteID}` });
         } catch (e) {
             console.error(`${TAG} 3D view failed:`, e);
             showToast('3D view failed — check the console', 'rgba(255,82,82,0.6)');

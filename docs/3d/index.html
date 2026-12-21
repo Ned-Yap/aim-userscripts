@@ -54,6 +54,17 @@
     .lrow.item .nm { color: #b9c6d2; }
     .lmore { color: #6f8293; font-size: 11px; padding: 2px 0 4px; }
     #info .x { float: right; cursor: pointer; color: #9fb0bf; margin-left: 12px; }
+    #check { position: absolute; top: 10px; right: 10px; z-index: 4; width: 300px; max-height: calc(100% - 40px); display: none; flex-direction: column; box-sizing: border-box; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; }
+    #check h4 { margin: 0 0 6px; color: #ff8a80; font-size: 12px; cursor: pointer; user-select: none; }
+    #check.ok h4 { color: #7ee08a; }
+    #check.shut > :not(h4) { display: none !important; }
+    #check .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+    #check input[type=number] { width: 60px; background: #11161c; color: #dbe4ec; border: 1px solid #2a3642; border-radius: 4px; padding: 3px 5px; }
+    #clist { overflow-y: auto; min-height: 0; }
+    .chit { padding: 4px 0; border-top: 1px solid #2a3642; cursor: pointer; }
+    .chit:hover b { color: #7adfe6; }
+    .chit small { color: #9fb0bf; display: block; white-space: normal; }
+    #cnote { color: #6f8293; font-size: 11px; margin-top: 6px; white-space: normal; }
     #veil button { margin-top: 12px; background: #7adfe6; color: #11161c; border: 0; border-radius: 4px; padding: 6px 16px; font-weight: 700; cursor: pointer; }
     #veil { flex-direction: column; text-align: center; padding: 0 40px; white-space: pre-wrap; }
 </style>
@@ -70,7 +81,7 @@
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
-<div id="wrap"><div id="view"></div><div id="layers"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
+<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
 (function() {
     const TAG = '[AIM 3D]';
@@ -105,6 +116,8 @@
         // Click a shape: show its name and the details from the export (altitudes AGL + MSL, notes).
         new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
             try {
+                const flagged = viewer.scene.drillPick(click.position, 12).map((hit) => hit && hit.id && hit.id.aimCheck).find(Boolean);
+                if (flagged) { showCheck(flagged, { x: click.position.x, y: click.position.y }); return; }
                 // Several shapes can sit under one click (an asset inside an FFZ inside a buffer): take the smallest.
                 const items = new Map();
                 viewer.scene.drillPick(click.position, 12).forEach((hit) => {
@@ -496,6 +509,123 @@
         return out;
     }
 
+    // ── 🚩 Structure buffer check ─────────────────────────────────────────
+    // AIM sends structures from OUR data (site tower / hazard markers + the FAA obstacle file) with
+    // the FFZs / flight paths near each one. Rule: a structure whose top comes within the buffer of a
+    // floor (or above it) must also be at least the buffer away sideways. This page only applies the
+    // buffer distance and draws the result. Google's 3D ground is the backdrop and is never measured.
+    let checkData = null;
+    let checkLayer = null;
+    const RED = Cesium.Color.fromCssColorString('#ff5252'), AMBER = Cesium.Color.fromCssColorString('#ffb347');
+    function checkBufFt() { const el = document.getElementById('cbuf'); const v = el ? parseFloat(el.value) : 50; return Number.isFinite(v) && v > 0 ? v : 50; }
+    function checkVerdict(item, buf) {
+        const bad = [];
+        item.hits.forEach((h) => {
+            if (h.distFt >= buf) return;                                  // far enough sideways
+            if (item.topFt === null) { bad.push(Object.assign({ unknown: true }, h)); return; }
+            const gap = h.floorFt - item.topFt;                           // floor above the structure top
+            if (gap < buf) bad.push(Object.assign({ gapFt: gap }, h));
+        });
+        return bad;
+    }
+    function showCheck(item, at) {
+        const box = $('info');
+        unfocus();
+        const buf = checkBufFt();
+        const bad = checkVerdict(item, buf);
+        const f = (n) => Math.round(n).toLocaleString();
+        box.textContent = '';
+        const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => showInfo(null));
+        const t = document.createElement('span'); t.className = 'ty'; t.textContent = 'Structure'; t.style.background = bad.length ? '#ff5252' : '#7ee08a';
+        const b = document.createElement('b'); b.textContent = item.name;
+        let text = '\n' + item.src;
+        text += item.topFt === null ? '\nHeight unknown: no height on the marker and no FAA record'
+            : '\nTop: ' + f(item.topFt) + ' ft MSL' + (item.heightFt !== null ? ' (' + f(item.heightFt) + ' ft tall)' : '');
+        (bad.length ? bad : item.hits.slice(0, 4)).forEach((h) => {
+            text += '\n' + (bad.length ? '⚠ ' : '✓ ') + h.kind + ' ' + h.name + ': ' + f(h.distFt) + ' ft away sideways';
+            if (item.topFt !== null) { const gap = h.floorFt - item.topFt; text += ', floor ' + f(h.floorFt) + ' ft MSL = ' + (gap >= 0 ? f(gap) + ' ft above the top' : f(-gap) + ' ft BELOW the top'); }
+        });
+        text += '\nBuffer: ' + f(buf) + ' ft up and sideways.';
+        box.appendChild(x); box.appendChild(t); box.appendChild(b); box.appendChild(document.createTextNode(text));
+        box.style.display = 'block';
+        placeCard(box, at);
+    }
+    function drawCheck() {
+        const box = $('check');
+        if (!checkData || !viewer) { box.style.display = 'none'; return; }
+        if (!checkLayer) { checkLayer = new Cesium.CustomDataSource('aim-check'); viewer.dataSources.add(checkLayer); }
+        checkLayer.entities.removeAll();
+        const buf = checkBufFt();
+        const off = parseFloat($('off').value) || 0;
+        const showAll = !!(document.getElementById('call') && document.getElementById('call').checked);
+        const rows = [];
+        checkData.items.forEach((item) => {
+            const bad = checkVerdict(item, buf);
+            if (bad.length) rows.push({ item, bad });
+            if (!bad.length && !showAll) return;
+            const unknown = item.topFt === null;
+            const col = bad.length ? (unknown ? AMBER : RED) : Cesium.Color.fromCssColorString('#7ee08a');
+            // Ellipsoid heights for drawing: sea-level metres + this site's offset.
+            const groundE = (item.groundFt !== null ? item.groundFt / FT : (groundTypical !== null ? groundTypical - off : 0)) + off;
+            const topE = unknown ? groundE + 60 : item.topFt / FT + off + buf / FT;
+            const len = Math.max(topE - groundE, 2);
+            const ent = checkLayer.entities.add({
+                position: Cesium.Cartesian3.fromDegrees(item.lng, item.lat, groundE + len / 2),
+                cylinder: { length: len, topRadius: buf / FT, bottomRadius: buf / FT, material: col.withAlpha(0.28), outline: true, outlineColor: col, numberOfVerticalLines: 12 },
+            });
+            ent.aimCheck = item;
+            const lab = checkLayer.entities.add({
+                position: Cesium.Cartesian3.fromDegrees(item.lng, item.lat, topE + 3),
+                label: { text: (bad.length ? '⚠ ' : '') + item.name, font: '700 13px system-ui, sans-serif', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: col.withAlpha(0.85), backgroundPadding: new Cesium.Cartesian2(5, 3), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 9000) },
+            });
+            lab.aimCheck = item;
+        });
+        // Panel
+        const hadBuf = document.getElementById('cbuf') ? document.getElementById('cbuf').value : '50';
+        const shut = box.classList.contains('shut');
+        box.textContent = '';
+        box.className = (rows.length ? '' : 'ok') + (shut ? ' shut' : '');
+        const h = document.createElement('h4');
+        h.textContent = (rows.length ? '🚩 ' + rows.length + ' structure' + (rows.length === 1 ? '' : 's') + ' inside the buffer' : '✓ No structures inside the buffer') + (shut ? ' ▸' : ' ▾');
+        h.addEventListener('click', () => { box.classList.toggle('shut'); drawCheck(); });
+        box.appendChild(h);
+        const row = document.createElement('div'); row.className = 'row';
+        const l1 = document.createElement('span'); l1.textContent = 'Buffer';
+        const inp = document.createElement('input'); inp.type = 'number'; inp.id = 'cbuf'; inp.min = '1'; inp.step = '5'; inp.value = hadBuf;
+        inp.title = 'Vertical AND horizontal buffer in feet. Changes the result live.';
+        const l2 = document.createElement('span'); l2.textContent = 'ft';
+        const allLab = document.createElement('label'); allLab.style.cssText = 'margin-left:auto;cursor:pointer';
+        const all = document.createElement('input'); all.type = 'checkbox'; all.id = 'call'; all.checked = showAll;
+        allLab.appendChild(all); allLab.appendChild(document.createTextNode(' show cleared too'));
+        row.appendChild(l1); row.appendChild(inp); row.appendChild(l2); row.appendChild(allLab);
+        box.appendChild(row);
+        let timer = null;
+        inp.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { drawCheck(); const el = document.getElementById('cbuf'); if (el) { el.focus(); } }, 350); });
+        all.addEventListener('change', drawCheck);
+        const list = document.createElement('div'); list.id = 'clist';
+        rows.sort((a, b2) => (a.bad[0].unknown ? 1 : 0) - (b2.bad[0].unknown ? 1 : 0) || a.bad[0].distFt - b2.bad[0].distFt).forEach(({ item, bad }) => {
+            const d = document.createElement('div'); d.className = 'chit';
+            const nm = document.createElement('b'); nm.textContent = item.name;
+            const sm = document.createElement('small');
+            const w = bad[0];
+            sm.textContent = w.kind + ' ' + w.name + ' · ' + w.distFt + ' ft sideways · ' + (w.unknown ? 'height unknown' : (w.gapFt >= 0 ? 'floor only ' + w.gapFt + ' ft above its top' : 'top is ' + (-w.gapFt) + ' ft ABOVE the floor')) + (bad.length > 1 ? ' · +' + (bad.length - 1) + ' more' : '');
+            d.appendChild(nm); d.appendChild(sm);
+            d.addEventListener('click', () => {
+                const pos = Cesium.Cartesian3.fromDegrees(item.lng, item.lat, (item.topFt !== null ? item.topFt / FT : (item.groundFt || 0) / FT) + off);
+                viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(pos, 60), { duration: 1.2, offset: new Cesium.HeadingPitchRange(viewer.camera.heading, Cesium.Math.toRadians(-30), 320) });
+                showCheck(item);
+            });
+            list.appendChild(d);
+        });
+        box.appendChild(list);
+        const note = document.createElement('div'); note.id = 'cnote';
+        note.textContent = 'Checked ' + checkData.checked + ' structure' + (checkData.checked === 1 ? '' : 's') + ': ' + checkData.markers + ' tower / hazard marker' + (checkData.markers === 1 ? '' : 's') + ' on the site and ' + checkData.faa + ' from the FAA obstacle file. Structures that are in neither are NOT checked.'
+            + (checkData.faaNote ? ' ' + checkData.faaNote + '.' : '')
+            + (checkData.skippedVolumes ? ' ' + checkData.skippedVolumes + ' FFZ / flight-path part(s) had no usable altitude and were skipped.' : '');
+        box.appendChild(note);
+        box.style.display = 'flex';
+    }
+
     function placeCard(box, at) {
         const wrap = $('wrap').getBoundingClientRect();
         let left = 300, top = 12;
@@ -801,6 +931,7 @@
             await v.dataSources.add(src);
             kmlSource = src;
             buildLayers(src, r.folders);
+            try { drawCheck(); } catch (err) { console.error(TAG, 'buffer check could not be drawn', err); }
             if (fly) recenter();
             setTimeout(() => veil(null), 500); // let the first tiles settle before showing
             const st = r.st;
@@ -875,6 +1006,7 @@
         }
         kmlText = p.kml;
         kmlName = p.name || 'Site';
+        checkData = p.check && Array.isArray(p.check.items) ? p.check : null;
         // Height offset: the opener knows the true ground elevation (above sea level) at one point.
         // Read the 3D ground at that same point; the difference is the offset for this site.
         const ref = p.ref;
