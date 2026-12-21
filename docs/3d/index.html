@@ -590,9 +590,12 @@
         const hadBuf = document.getElementById('cbuf') ? document.getElementById('cbuf').value : '50';
         const shut = box.classList.contains('shut');
         box.textContent = '';
-        box.className = (rows.length ? '' : 'ok') + (shut ? ' shut' : '');
+        box.className = (rows.some((r) => !r.bad[0].unknown) ? '' : 'ok') + (shut ? ' shut' : '');
         const h = document.createElement('h4');
-        h.textContent = (rows.length ? '🚩 ' + rows.length + ' structure' + (rows.length === 1 ? '' : 's') + ' inside the buffer' : '✓ No structures inside the buffer') + (shut ? ' ▸' : ' ▾');
+        // Markers with no height cannot be checked: listed apart, never counted as violations.
+        const unk = rows.filter((r) => r.bad[0].unknown).length;
+        const real = rows.length - unk;
+        h.textContent = (real ? '🚩 ' + real + ' structure' + (real === 1 ? '' : 's') + ' inside the buffer' : '✓ No structures inside the buffer') + (unk ? ' · ' + unk + ' with no height' : '') + (shut ? ' ▸' : ' ▾');
         h.addEventListener('click', () => { box.classList.toggle('shut'); drawCheck(); });
         box.appendChild(h);
         const row = document.createElement('div'); row.className = 'row';
@@ -609,7 +612,14 @@
         inp.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { drawCheck(); const el = document.getElementById('cbuf'); if (el) { el.focus(); } }, 350); });
         all.addEventListener('change', drawCheck);
         const list = document.createElement('div'); list.id = 'clist';
-        rows.sort((a, b2) => (a.item.lidar ? 1 : 0) - (b2.item.lidar ? 1 : 0) || (a.bad[0].unknown ? 1 : 0) - (b2.bad[0].unknown ? 1 : 0) || a.bad[0].distFt - b2.bad[0].distFt).slice(0, 300).forEach(({ item, bad }) => {
+        let unkHeader = false;
+        rows.sort((a, b2) => (a.bad[0].unknown ? 1 : 0) - (b2.bad[0].unknown ? 1 : 0) || (a.item.lidar ? 1 : 0) - (b2.item.lidar ? 1 : 0) || a.bad[0].distFt - b2.bad[0].distFt).slice(0, 300).forEach(({ item, bad }) => {
+            if (bad[0].unknown && !unkHeader) {
+                unkHeader = true;
+                const uh = document.createElement('div'); uh.style.cssText = 'color:#ffb347;font-weight:700;margin-top:8px;white-space:normal';
+                uh.textContent = 'Close to a zone but no height on the marker — add a height to check these:';
+                list.appendChild(uh);
+            }
             const d = document.createElement('div'); d.className = 'chit';
             const nm = document.createElement('b'); nm.textContent = item.name;
             const sm = document.createElement('small');
@@ -643,6 +653,7 @@
         if (lidarState.text || lidarState.note) { const lt = document.createElement('div'); lt.id = 'lstat'; lt.style.cssText = 'color:#ffb8ee;font-size:11px;white-space:normal;margin-top:4px'; lt.textContent = lidarState.busy ? lidarState.text : lidarState.note; box.appendChild(lt); }
         const note = document.createElement('div'); note.id = 'cnote';
         note.textContent = 'Checked ' + checkData.checked + ' structure' + (checkData.checked === 1 ? '' : 's') + ': ' + checkData.markers + ' tower / hazard marker' + (checkData.markers === 1 ? '' : 's') + ' on the site and ' + checkData.faa + ' from the FAA obstacle file. Structures that are in neither are NOT checked.'
+            + (checkData.noHeightSkipped ? ' ' + checkData.noHeightSkipped + ' hazard marker(s) with no height were left out (treated as notes).' : '')
             + (checkData.faaNote ? ' ' + checkData.faaNote + '.' : '')
             + (checkData.skippedVolumes ? ' ' + checkData.skippedVolumes + ' FFZ / flight-path part(s) had no usable altitude and were skipped.' : '');
         box.appendChild(note);

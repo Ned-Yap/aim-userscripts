@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.522
+// @version      4.523
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.522';
+    const SCRIPT_VERSION = '4.523';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35522,7 +35522,7 @@
     // the survey has a date, so this ADDS to markers + FAA, it does not replace them.
     const LIDAR_API = 'https://planetarycomputer.microsoft.com/api';
     const LIDAR_COLLECTION = '3dep-lidar-hag';
-    const LIDAR_CELL_M = 256, LIDAR_PX = 128;          // 2 m per pixel
+    const LIDAR_CELL_M = 512, LIDAR_PX = 256;          // 2 m per pixel; v4.523: 4x bigger squares = 4x fewer requests
     const LIDAR_MAX_BUF_FT = 150;                       // widest buffer the viewer can ask for from one scan
     const LIDAR_MIN_HEIGHT_M = 3;                       // ignore anything under ~10 ft
     const LIDAR_MAX_CELLS = 900;
@@ -35568,7 +35568,16 @@
         if (data.length < 2 * H * W) throw new Error('short .npy data');
         return { H, W, height: data.subarray(0, H * W), mask: data.subarray(H * W, 2 * H * W) };
     }
+    const lidarScanCache = {}; // siteID -> { stamp, res } for this page session, so a re-open is instant
     async function view3dLidarScan(siteID, progress) {
+        const stamp = (mapObjectsBySite[siteID] && mapObjectsBySite[siteID].fetchedAt) || 0;
+        const hit = lidarScanCache[siteID];
+        if (hit && hit.stamp === stamp) return hit.res;
+        const res = await view3dLidarScanRun(siteID, progress);
+        if (res && Array.isArray(res.items) && !/failed|too large/i.test(res.note || '')) lidarScanCache[siteID] = { stamp, res };
+        return res;
+    }
+    async function view3dLidarScanRun(siteID, progress) {
         const say = (t) => { try { progress(t); } catch (e) { console.warn(`${TAG} lidar progress callback failed:`, e); } };
         const V = view3dVolumes(siteID);
         if (!V.vols.length) return { items: [], note: 'No FFZs or flight paths with usable altitudes to scan around.' };
@@ -35638,7 +35647,8 @@
             let groundM = null;
             try {
                 const timeout = new Promise(resolve => setTimeout(() => resolve(null), 10000));
-                const g = await Promise.race([fetchElevation(hot[0].lat, hot[0].lng), timeout]);
+                const mid = hot[Math.floor(hot.length / 2)];
+                const g = await Promise.race([fetchElevation(mid.lat, mid.lng), timeout]);
                 if (typeof g === 'number' && isFinite(g)) groundM = g;
             } catch (err) { console.warn(`${TAG} lidar: ground lookup failed for a square:`, err); }
             if (groundM == null) { failed++; return; }
@@ -35668,7 +35678,7 @@
         };
         let next = 0;
         const worker = async () => { while (next < list.length) { const cell = list[next++]; await one(cell); done++; if (done % 5 === 0 || done === list.length) say(`Reading public lidar… ${done} / ${list.length} squares`); } };
-        await Promise.all(Array.from({ length: Math.min(6, list.length) }, worker));
+        await Promise.all(Array.from({ length: Math.min(10, list.length) }, worker));
         blocks.sort((p, q) => p.hits[0].m - q.hits[0].m);
         const yr = Array.from(years).sort().join(', ') || '?';
         let note = `Public lidar flown ${yr}: read ${list.length - noCover - failed} of ${list.length} squares near FFZs / flight paths.`;
@@ -35680,7 +35690,7 @@
     }
 
     async function view3dBufferData(siteID) {
-        const out = { nearFt: VIEW3D_NEAR_FT, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, items: [] };
+        const out = { nearFt: VIEW3D_NEAR_FT, checked: 0, markers: 0, faa: 0, faaNote: '', skippedVolumes: 0, noHeightSkipped: 0, items: [] };
         const bucket = mapObjectsBySite[siteID];
         const ents = (bucket && bucket.entities) || [];
         const okPt = (q) => q && typeof q.lat === 'number' && typeof q.lng === 'number';
@@ -35728,6 +35738,11 @@
         } catch (e) {
             console.error(`${TAG} 3D buffer check: FAA obstacle lookup failed:`, e);
             out.faaNote = `FAA obstacle data unavailable (${e && e.message ? e.message : e}) — markers only`;
+        }
+        // A hazard marker with no height (and no FAA record on top of it) is usually a note — a route label,
+        // a warning — not a structure. Leave those out instead of flagging them. Towers with no height stay in.
+        for (let i = structs.length - 1; i >= 0; i--) {
+            if (structs[i].topM == null && /^Marker \(hazard\)/.test(structs[i].src)) { structs.splice(i, 1); out.noHeightSkipped++; }
         }
         out.checked = structs.length;
         const nearM = VIEW3D_NEAR_FT / M_TO_FT;
