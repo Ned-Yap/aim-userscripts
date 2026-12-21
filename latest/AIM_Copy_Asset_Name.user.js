@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.537
+// @version      4.538
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.537';
+    const SCRIPT_VERSION = '4.538';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -36065,13 +36065,17 @@
                 const fovs = sh.ims.map(x => ({ cam: camOf(x), poly: Array.isArray(x.fov_polygon) ? x.fov_polygon.filter(okLL) : [] })).filter(f => f.poly.length >= 3);
                 if (!fovs.length) return;
                 fovs.sort((a, b) => areaOf(b.poly) - areaOf(a.poly));
-                const seen = new Set();
+                // Pictures from the SAME camera have the same footprint give or take drone drift (thermal and GEM
+                // are both the thermal camera, GEM is only an overlay on it). Merge footprints whose corners all sit
+                // within ~10 ft of each other, so one camera = one outline, labelled with every picture type on it.
+                const cams = [];
+                fovs.forEach(f => {
+                    const twin = cams.find(c => c.poly.length === f.poly.length && c.poly.every((q, k) => approxMeters(Number(q.lat), Number(q.lng), Number(f.poly[k].lat), Number(f.poly[k].lng)) < 3));
+                    if (twin) { if (!twin.names.includes(f.cam)) twin.names.push(f.cam); } else cams.push({ poly: f.poly, names: [f.cam] });
+                });
                 const parts = [];
-                fovs.forEach((f, k) => {
+                cams.forEach((f, k) => {
                     const ringPts = f.poly.concat([f.poly[0]]);
-                    const sig = ringPts.map(q => `${Number(q.lng).toFixed(6)},${Number(q.lat).toFixed(6)}`).join(' ');
-                    if (seen.has(sig)) return;   // two cameras with the same footprint: draw it once
-                    seen.add(sig);
                     if (k === 0) {
                         parts.push(`<Polygon><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${ringPts.map(q => `${Number(q.lng)},${Number(q.lat)},0`).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
                         f.poly.forEach(q => parts.push(`<LineString><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)} ${Number(q.lng)},${Number(q.lat)},${G}</coordinates></LineString>`));
@@ -36079,7 +36083,8 @@
                         parts.push(`<LineString><altitudeMode>absolute</altitudeMode><coordinates>${ringPts.map(q => `${Number(q.lng)},${Number(q.lat)},${G}`).join(' ')}</coordinates></LineString>`);
                     }
                 });
-                views[i] = `<Placemark><name>View ${n}</name><description><![CDATA[Ground covered by shot ${n}<br>Filled = widest camera (${xmlEscape(fovs[0].cam)})${fovs.length > 1 ? '; outlines inside = ' + xmlEscape(fovs.slice(1).map(f => f.cam).join(', ')) : ''}<br>${d}]]></description><styleUrl>#mview_style</styleUrl><MultiGeometry>${parts.join('')}</MultiGeometry></Placemark>`;
+                const camText = (c) => xmlEscape(c.names.join(' + '));
+                views[i] = `<Placemark><name>View ${n}</name><description><![CDATA[Ground covered by shot ${n}<br>Filled = widest view (${camText(cams[0])})${cams.length > 1 ? '<br>Outline' + (cams.length > 2 ? 's' : '') + ' inside = ' + cams.slice(1).map(camText).join('; ') : ''}<br>${d}]]></description><styleUrl>#mview_style</styleUrl><MultiGeometry>${parts.join('')}</MultiGeometry></Placemark>`;
             });
             const some = (a) => a.filter(Boolean);
             if (some(drones).length) {
