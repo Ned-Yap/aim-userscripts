@@ -123,7 +123,7 @@
                 const pos = viewer.scene.pickPosition(click.position);
                 if (!pos) return;
                 const c = Cesium.Cartographic.fromCartesian(pos);
-                showPoint(Cesium.Math.toDegrees(c.latitude), Cesium.Math.toDegrees(c.longitude), { x: click.position.x, y: click.position.y });
+                showPoint(Cesium.Math.toDegrees(c.latitude), Cesium.Math.toDegrees(c.longitude), { x: click.position.x, y: click.position.y }, c.height);
             } catch (err) { console.warn(TAG, 'right-click pick failed', err); }
         }, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
         viewer.scene.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -458,8 +458,12 @@
         box.style.left = left + 'px';
         box.style.top = top + 'px';
     }
-    // Right-click on the ground: where is this? Coordinates with one-click copy.
-    function showPoint(lat, lng, at) {
+    // Right-click on the ground or a structure: where is this, and how high?
+    // Heights are an on-screen readout of the point the user clicked, the same thing Google's own
+    // CesiumJS sample does. They are deliberately NOT copied, stored or sent anywhere: Google's terms
+    // bar recording measurements taken from the 3D tiles and any automated analysis of them.
+    let lastPointM = null; // height of the previous right-clicked point, for "how tall is this" by two clicks
+    function showPoint(lat, lng, at, heightM) {
         const box = $('info');
         unfocus();
         const text = lat.toFixed(6) + ', ' + lng.toFixed(6);
@@ -473,7 +477,21 @@
             const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (err) { say('Copy failed: select the numbers and press Ctrl+C.', true); } ta.remove(); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
         });
-        box.appendChild(x); box.appendChild(t); box.appendChild(b); box.appendChild(cp);
+        box.appendChild(x); box.appendChild(t); box.appendChild(b);
+        if (Number.isFinite(heightM)) {
+            const off = parseFloat($('off').value) || 0;
+            let lines = '\nHeight here: about ' + Math.round((heightM - off) * FT).toLocaleString() + ' ft MSL';
+            if (lastPointM !== null) {
+                const d = Math.round((heightM - lastPointM) * FT);
+                lines += '\n' + Math.abs(d).toLocaleString() + ' ft ' + (d >= 0 ? 'above' : 'below') + ' the previous point you right-clicked';
+            } else {
+                lines += '\nTip: right-click the ground, then the top of a structure, to see how tall it is.';
+            }
+            lines += '\nApproximate. Google\'s 3D ground is not survey grade.';
+            box.appendChild(document.createTextNode(lines));
+            lastPointM = heightM;
+        }
+        box.appendChild(cp);
         box.style.display = 'block';
         placeCard(box, at);
     }
