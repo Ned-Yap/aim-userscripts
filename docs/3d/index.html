@@ -24,6 +24,14 @@
     #msg { flex-basis: 100%; color: #9fb0bf; min-height: 1.4em; }
     #msg.err { color: #ff8a80; }
     #view { position: relative; flex: 1; min-height: 0; }
+    #wrap { position: relative; flex: 1; min-height: 0; display: flex; }
+    #veil { position: absolute; inset: 0; z-index: 5; background: #11161c; display: flex; align-items: center; justify-content: center; color: #7adfe6; font-size: 16px; font-weight: 600; }
+    #layers { position: absolute; top: 10px; left: 10px; z-index: 4; background: rgba(25,33,42,0.92); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; max-height: 70%; overflow: auto; min-width: 170px; display: none; }
+    #layers h4 { margin: 0 0 6px; color: #7adfe6; font-size: 12px; cursor: pointer; user-select: none; }
+    #layers label { display: flex; gap: 6px; align-items: center; padding: 2px 0; cursor: pointer; white-space: nowrap; }
+    #layers.shut label, #layers.shut .acts { display: none; }
+    #layers .acts { margin-bottom: 4px; }
+    #layers .acts a { color: #9fb0bf; cursor: pointer; margin-right: 10px; text-decoration: underline; font-size: 11px; }
     html { display: block; }
 </style>
 </head>
@@ -36,7 +44,7 @@
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
-<div id="view"></div>
+<div id="wrap"><div id="view"></div><div id="layers"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
 (function() {
     const TAG = '[AIM 3D]';
@@ -63,7 +71,11 @@
             baseLayer: false, globe: false, timeline: false, animation: false,
             baseLayerPicker: false, geocoder: false, homeButton: false,
             sceneModePicker: false, navigationHelpButton: false, fullscreenButton: false,
+            infoBox: false, selectionIndicator: false,
+            msaaSamples: 4, // smooth line edges
         });
+        viewer.scene.postProcessStages.fxaa.enabled = true;
+        viewer.scene.highDynamicRange = false;
         // Keep the camera above the ground: with no globe, nothing else stops it going under the world.
         viewer.scene.preRender.addEventListener(() => {
             if (!tileset || groundTypical === null) return;
@@ -238,13 +250,59 @@
         });
         if (!pts.length) pts.push(Cesium.Cartesian3.fromDegrees(cLng, cLat, centreGround));
         siteSphere = Cesium.BoundingSphere.fromPoints(pts);
-        return { doc, st };
+        // Tag every KML folder so the layer list can find its entity afterwards.
+        const folders = [];
+        Array.from(doc.getElementsByTagName('*')).filter((el) => el.localName === 'Folder').forEach((el, i) => {
+            const nameEl = Array.from(el.children).find((ch) => ch.localName === 'name');
+            let depth = 0;
+            for (let p = el.parentNode; p && p.localName; p = p.parentNode) if (p.localName === 'Folder') depth++;
+            el.setAttribute('id', 'aimfolder' + i);
+            folders.push({ id: 'aimfolder' + i, name: nameEl ? nameEl.textContent.trim() : 'Folder ' + (i + 1), depth });
+        });
+        return { doc, st, folders };
+    }
+
+    let firstFly = true; // the first move is instant and hidden behind the loading veil
+    function veil(text) { const el = $('veil'); if (text) { el.textContent = text; el.style.display = 'flex'; } else { el.style.display = 'none'; } }
+
+    // Layer list: one checkbox per KML folder (Asset, Flight Path, Freezone, ...). Choices survive a re-place.
+    const layerOff = new Set();
+    function buildLayers(src, folderList) {
+        const box = $('layers');
+        // Folders were tagged with ids before loading (see buildPlacedDoc), so each maps to exactly one entity.
+        const folders = (folderList || []).map((f) => ({ ent: src.entities.getById(f.id), name: f.name, depth: f.depth })).filter((f) => f.ent);
+        if (!folders.length) { box.style.display = 'none'; return; }
+        box.innerHTML = '';
+        const h = document.createElement('h4');
+        h.textContent = 'Layers ▾';
+        h.addEventListener('click', () => { box.classList.toggle('shut'); h.textContent = box.classList.contains('shut') ? 'Layers ▸' : 'Layers ▾'; });
+        box.appendChild(h);
+        const acts = document.createElement('div');
+        acts.className = 'acts';
+        const mk = (text, on) => { const a = document.createElement('a'); a.textContent = text; a.addEventListener('click', () => { box.querySelectorAll('input').forEach((cb) => { cb.checked = on; cb.dispatchEvent(new Event('change')); }); }); return a; };
+        acts.appendChild(mk('All', true));
+        acts.appendChild(mk('None', false));
+        box.appendChild(acts);
+        folders.forEach((f) => {
+            const lab = document.createElement('label');
+            lab.style.paddingLeft = (f.depth * 14) + 'px';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = !layerOff.has(f.name);
+            f.ent.show = cb.checked;
+            cb.addEventListener('change', () => { f.ent.show = cb.checked; if (cb.checked) layerOff.delete(f.name); else layerOff.add(f.name); });
+            lab.appendChild(cb);
+            lab.appendChild(document.createTextNode(f.name));
+            box.appendChild(lab);
+        });
+        box.style.display = 'block';
     }
 
     function recenter() {
         if (!viewer || !siteSphere) return say('Nothing to centre on yet.', true);
         const r = Math.max(siteSphere.radius, 150);
-        viewer.camera.flyToBoundingSphere(siteSphere, { duration: 1.5, offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-90), r * 2.4) });
+        viewer.camera.flyToBoundingSphere(siteSphere, { duration: firstFly ? 0 : 1.5, offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-90), r * 2.4) });
+        firstFly = false;
     }
 
     async function applyKml(fly) {
@@ -253,7 +311,8 @@
         try {
             if (kmlSource) v.dataSources.remove(kmlSource, true);
             kmlSource = null;
-            say('Placing KML...');
+            say('Placing the site...');
+            if (fly) veil('Placing the site on the 3D ground…');
             const dh = parseFloat($('off').value) || 0;
             const r = await buildPlacedDoc(dh);
             const src = await Cesium.KmlDataSource.load(r.doc, { camera: v.scene.camera, canvas: v.scene.canvas });
@@ -268,6 +327,7 @@
                         console.warn(TAG, 'could not trim walls of', e.name, err);
                     }
                 }
+                if (e.polygon) e.polygon.outline = false; // real lines are drawn instead; the 1 px native outline only flickers against them
                 if (e.billboard) { e.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY; e.billboard.scale = 0.6; }
                 if (e.label) {
                     e.label.disableDepthTestDistance = Number.POSITIVE_INFINITY;
@@ -284,7 +344,9 @@
             });
             await v.dataSources.add(src);
             kmlSource = src;
+            buildLayers(src, r.folders);
             if (fly) recenter();
+            setTimeout(() => veil(null), 1200); // let the first tiles settle before showing
             const st = r.st;
             let text = kmlName + ': ' + st.abs + ' fixed-altitude, ' + st.rel + ' height-above-ground, ' + st.clamp + ' on-ground shapes.';
             if (!st.sampled) {
@@ -299,6 +361,7 @@
             if (errs.length) text += ' ERRORS ' + errs.length + ': ' + errs.slice(0, 2).join(' | ');
             say(text);
         } catch (err) {
+            veil(null);
             say('KML failed: ' + (err && err.message ? err.message : err), true);
         }
     }
@@ -318,12 +381,20 @@
                 say('Loading the 3D ground...');
                 tileset = await Cesium.Cesium3DTileset.fromUrl(
                     'https://tile.googleapis.com/v1/3dtiles/root.json?key=' + encodeURIComponent(p.key),
-                    { showCreditsOnScreen: true }
+                    {
+                        showCreditsOnScreen: true,
+                        // Smoother movement: load less detail far from the camera, keep more tiles in memory.
+                        dynamicScreenSpaceError: true,
+                        maximumScreenSpaceError: 20,
+                        cacheBytes: 1024 * 1024 * 1024,
+                        maximumCacheOverflowBytes: 1024 * 1024 * 1024,
+                    }
                 );
                 v.scene.primitives.add(tileset);
             }
         } catch (err) {
             busy = false;
+            veil(null);
             return say('The 3D ground failed to load: ' + (err && err.message ? err.message : err) + '. Check the key and that Map Tiles API is enabled for it.', true);
         }
         kmlText = p.kml;
@@ -366,6 +437,7 @@
         window.parent.postMessage({ type: 'AIM_3D_READY' }, '*'); // carries no data
     } else {
         say('This page is opened from AIM: Site Setup Analyzer, 3D view.', true);
+        veil('Open this from AIM: Site Setup Analyzer → 3D view.');
     }
     console.log(TAG, 'ready');
 })();
