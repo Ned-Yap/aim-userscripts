@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.527
+// @version      4.528
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.527';
+    const SCRIPT_VERSION = '4.528';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35578,6 +35578,7 @@
         return { H, W, height: data.subarray(0, H * W), mask: data.subarray(H * W, 2 * H * W) };
     }
     const lidarScanCache = {}; // siteID -> { stamp, res } for this page session, so a re-open is instant
+    const lidarCellCache = new Map(); // "site|stamp|row,col" -> { year, blocks } for squares read OK this session
     let lidarScanRun = 0;       // bumped when the 3D view closes: a running scan sees it and stops (v4.525)
     const lidarBreath = () => new Promise(r => setTimeout(r, 0));
     async function view3dLidarScan(siteID, progress) {
@@ -35585,7 +35586,7 @@
         const hit = lidarScanCache[siteID];
         if (hit && hit.stamp === stamp) return hit.res;
         const res = await view3dLidarScanRun(siteID, progress);
-        if (res && Array.isArray(res.items) && !res.failed && !/failed|too large/i.test(res.note || '')) lidarScanCache[siteID] = { stamp, res };
+        if (res && Array.isArray(res.items) && !res.failed && !res.unread && !/failed|too large/i.test(res.note || '')) lidarScanCache[siteID] = { stamp, res };
         return res;
     }
     async function view3dLidarScanRun(siteID, progress) {
@@ -35632,20 +35633,27 @@
         tiles.sort((x, y) => (x.year < y.year ? 1 : -1)); // newest first
         const list = Array.from(cells.values());
         const years = new Set();
-        let done = 0, noCover = 0, failed = 0, noGround = 0;
+        let done = 0, noCover = 0, failed = 0, borrowed = 0, reused = 0;
+        const stamp = (mapObjectsBySite[siteID] && mapObjectsBySite[siteID].fetchedAt) || 0;
+        const cellKey = (cell) => `${siteID}|${stamp}|${cell.r},${cell.c}`;
         const blocks = [];
-        const one = async (cell) => {
-            if (stopped()) return;
+        // Reads one square. Returns 'ok' | 'nocover' | 'fail' | 'stop'; its finds go into `out`.
+        const one = async (cell, out) => {
+            if (stopped()) return 'stop';
             const tile = tiles.find(t => cell.clng >= t.bbox[0] && cell.clng <= t.bbox[2] && cell.clat >= t.bbox[1] && cell.clat <= t.bbox[3]);
-            if (!tile) { noCover++; return; }
+            if (!tile) return 'nocover';
+            out.year = tile.year;
             const w = lng0 + cell.c * dLng, s2 = lat0 + cell.r * dLat, e = w + dLng, n = s2 + dLat;
             let img;
             const cropUrl = `${LIDAR_API}/data/v1/item/bbox/${w},${s2},${e},${n}/${LIDAR_PX}x${LIDAR_PX}.npy?collection=${LIDAR_COLLECTION}&item=${encodeURIComponent(tile.id)}&assets=data`;
-            try {
-                img = lidarParseNpy(await lidarGet(cropUrl, true));
-            } catch (err1) {
-                try { img = lidarParseNpy(await lidarGet(cropUrl, true)); } // one retry: the service drops the odd request
-                catch (err) { failed++; console.warn(`${TAG} lidar square ${cell.r},${cell.c} failed twice:`, err); return; }
+            // The service drops requests when pushed: up to 3 tries, waiting longer each time.
+            for (let attempt = 0; attempt < 3 && !img; attempt++) {
+                try { img = lidarParseNpy(await lidarGet(cropUrl, true)); }
+                catch (err) {
+                    if (attempt === 2) { console.warn(`${TAG} lidar square ${cell.r},${cell.c} could not be read (3 tries):`, err); return 'fail'; }
+                    await new Promise(r => setTimeout(r, 1200 * (attempt + 1) + Math.random() * 600));
+                    if (stopped()) return 'stop';
+                }
             }
             years.add(tile.year);
             // Pass 1: tall pixels within sideways reach of an FFZ / flight path.
@@ -35653,7 +35661,7 @@
             let tick = Date.now();
             for (let y = 0; y < img.H; y++) {
                 // Never hold the page for more than a few ms at a time: AIM (and the 3D view) must stay responsive.
-                if (Date.now() - tick > 8) { await lidarBreath(); tick = Date.now(); if (stopped()) return; }
+                if (Date.now() - tick > 8) { await lidarBreath(); tick = Date.now(); if (stopped()) return 'stop'; }
                 const lat = n - (y + 0.5) * (dLat / img.H);
                 for (let x = 0; x < img.W; x++) {
                     const i = y * img.W + x, h = img.height[i];
@@ -35669,25 +35677,45 @@
                     if (near) hot.push({ x, y, h, lat, lng, near });
                 }
             }
-            if (!hot.length) return;
+            if (!hot.length) return 'ok';
             // Ground height (MSL), from the same DEM source the rest of the tools use. Looked up per 128 m
             // patch that actually holds tall pixels (v4.524), so sloping ground inside a square does not
             // skew the structure tops. One lookup per patch, at a tall pixel in the middle of it.
             const patches = new Map();
             hot.forEach(px => { const k = Math.floor(px.y / LIDAR_GROUND_PX) + ',' + Math.floor(px.x / LIDAR_GROUND_PX); if (!patches.has(k)) patches.set(k, []); patches.get(k).push(px); });
-            await Promise.all(Array.from(patches.values()).map(async (pxs) => {
-                let g = null;
-                try {
+            // Two tries per patch, a few at a time so the elevation service is not flooded.
+            const groundAt = async (px) => {
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    try {
+                        const timeout = new Promise(resolve => setTimeout(() => resolve(null), 15000));
+                        const v = await Promise.race([fetchElevation(px.lat, px.lng), timeout]);
+                        if (typeof v === 'number' && isFinite(v)) return v;
+                    } catch (err) { console.warn(`${TAG} lidar: ground lookup failed for a patch (try ${attempt + 1}):`, err); }
+                }
+                return null;
+            };
+            const plist = Array.from(patches.values());
+            let pi = 0;
+            await Promise.all(Array.from({ length: Math.min(3, plist.length) }, async () => {
+                while (pi < plist.length) {
+                    const pxs = plist[pi++];
                     const mid = pxs[Math.floor(pxs.length / 2)];
-                    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 10000));
-                    const v = await Promise.race([fetchElevation(mid.lat, mid.lng), timeout]);
-                    if (typeof v === 'number' && isFinite(v)) g = v;
-                } catch (err) { console.warn(`${TAG} lidar: ground lookup failed for a patch:`, err); }
-                pxs.forEach(px => { px.groundM = g; });
+                    const g = await groundAt(mid);
+                    pxs.forEach(px => { px.groundM = g; px.gx = mid.x; px.gy = mid.y; });
+                }
             }));
-            const known = hot.filter(px => px.groundM != null);
-            if (!known.length) { failed++; return; }
-            if (known.length < hot.length) noGround += hot.length - known.length;
+            // A patch with no answer borrows the nearest patch that has one (same 512 m square), so nothing
+            // is silently left unchecked. Only if the whole square got no ground at all is it reported unread.
+            const withG = plist.filter(pxs => pxs[0].groundM != null);
+            if (!withG.length) { console.warn(`${TAG} lidar square ${cell.r},${cell.c}: no ground height for any patch`); return 'fail'; }
+            plist.forEach(pxs => {
+                if (pxs[0].groundM != null) return;
+                let best = null, bestD = Infinity;
+                withG.forEach(o => { const dx = o[0].gx - pxs[0].x, dy = o[0].gy - pxs[0].y, dd = dx * dx + dy * dy; if (dd < bestD) { bestD = dd; best = o; } });
+                pxs.forEach(px => { px.groundM = best[0].groundM; });
+                borrowed += pxs.length;
+            });
+            const known = hot;
             // Pass 2: per 16 m block and per FFZ / flight path, keep the pixel that needs the biggest buffer to clear.
             const byBlock = new Map();
             known.forEach(px => {
@@ -35707,25 +35735,46 @@
             });
             byBlock.forEach(b => {
                 const hits = Array.from(b.hits.values()).sort((p, q) => p.m - q.m).slice(0, 8);
-                blocks.push({
+                out.push({
                     name: `Unmarked structure, about ${Math.round(b.top.h * M_TO_FT)} ft tall`, src: `Public lidar, flown ${tile.year}`, lidar: true,
                     lat: b.top.lat, lng: b.top.lng, groundFt: Math.round(b.top.groundM * M_TO_FT), heightFt: Math.round(b.top.h * M_TO_FT), topFt: Math.round((b.top.groundM + b.top.h) * M_TO_FT), hits,
                 });
             });
+            return 'ok';
+        };
+        // Squares already read for this site (this page session) are reused, so a re-scan only fetches what is missing.
+        const todo = [], retry = [];
+        list.forEach(cell => {
+            const hit = lidarCellCache.get(cellKey(cell));
+            if (hit) { reused++; done++; if (hit.year) years.add(hit.year); hit.blocks.forEach(b => blocks.push(b)); } else todo.push(cell);
+        });
+        const runCell = async (cell, lastTry) => {
+            const out = [];
+            const st = await one(cell, out);
+            if (st === 'ok') { lidarCellCache.set(cellKey(cell), { year: out.year, blocks: out }); out.forEach(b => blocks.push(b)); }
+            else if (st === 'nocover') noCover++;
+            else if (st === 'fail') { if (lastTry) failed++; else retry.push(cell); }
+            if (st !== 'fail' || lastTry) { done++; if (done % 5 === 0 || done === list.length) say(`Reading public lidar… ${done} / ${list.length} squares`); }
         };
         let next = 0;
-        const worker = async () => { while (next < list.length && !stopped()) { const cell = list[next++]; await one(cell); done++; if (done % 5 === 0 || done === list.length) say(`Reading public lidar… ${done} / ${list.length} squares`); } };
-        await Promise.all(Array.from({ length: Math.min(10, list.length) }, worker));
+        await Promise.all(Array.from({ length: Math.min(6, todo.length) }, async () => { while (next < todo.length && !stopped()) await runCell(todo[next++], false); }));
+        // Second pass, gently, for the squares that failed the first time.
+        if (retry.length && !stopped()) {
+            say(`Reading public lidar… retrying ${retry.length} square(s)`);
+            await new Promise(r => setTimeout(r, 2500));
+            let rn = 0;
+            await Promise.all(Array.from({ length: Math.min(2, retry.length) }, async () => { while (rn < retry.length && !stopped()) await runCell(retry[rn++], true); }));
+        }
         if (stopped()) return { items: [], note: 'Lidar scan stopped (the 3D view was closed).', failed: true };
         blocks.sort((p, q) => p.hits[0].m - q.hits[0].m);
         const yr = Array.from(years).sort().join(', ') || '?';
         let note = `Public lidar flown ${yr}: read ${list.length - noCover - failed} of ${list.length} squares near FFZs / flight paths.`;
         if (noCover) note += ` ${noCover} had no lidar coverage.`;
-        if (failed) note += ` ${failed} could not be read.`;
-        if (noGround) note += ` ${noGround} tall spot(s) had no ground height and were not checked.`;
+        if (failed) note += ` ⚠ ${failed} square(s) could NOT be read, so that ground is NOT checked — press Scan again to retry just those.`;
+        if (borrowed) note += ` ${borrowed} tall spot(s) used the ground height of a neighbouring patch (within the same 512 m square).`;
         note += ' Anything built after the flight is missing, and thin objects (poles, wires, lattice masts) can be missed. Trees count as structures.';
         console.log(`${TAG} lidar scan: ${blocks.length} block(s) of interest from ${list.length} square(s), flown ${yr}`);
-        return { items: blocks.slice(0, 2500), truncated: Math.max(0, blocks.length - 2500), note, years: yr };
+        return { items: blocks.slice(0, 2500), truncated: Math.max(0, blocks.length - 2500), note, years: yr, unread: failed };
     }
 
     async function view3dBufferData(siteID) {
