@@ -1,3 +1,9 @@
+## 2026-12-21 — ✈ Site Setup Tools latest v4.533 — past mission in the 3D view (#372)
+
+- Open the 🌍 3D view from the Mission Playback page and it also shows what the drone actually flew: the **flown path** at its recorded altitude (orange) and a camera pin where each **picture** was taken. Click the path for the flight's time, distance and lowest / highest altitude; click a picture for its heading, camera angle and what was in frame.
+- Both are layers like any other, so they can be switched off, restyled and searched, and the flown path can be compared against the FFZ floors and ceilings and the buffer check.
+- Read-only. Latest only; tested with made-up flight data, not yet on a real mission.
+
 ## 2026-12-21 — 🛰 Site Setup Tools latest v4.532 — public lidar scan for unmarked structures (#371)
 
 - v4.532: set a marker's height from the 3D view. Click a tower or hazard marker in the buffer list (the amber "no height" ones especially), type the height, **Save to site**, confirm. It is written to the marker in AIM, read back to make sure it took, and the check re-runs. Off in Lite mode.

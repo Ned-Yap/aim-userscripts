@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.532
+// @version      4.533
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.532';
+    const SCRIPT_VERSION = '4.533';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35922,6 +35922,93 @@
         return { ok: true, text: `Saved ${ft} ft on "${ent.name}" (was ${Math.round(oldM * M_TO_FT)} ft).` };
     }
 
+    // ── ✈ Past mission in the 3D view (v4.533) ────────────────────────────
+    // On the Mission Playback page (…/past-mission/<id>) the 3D view also shows what the drone
+    // actually flew: the flown path at its recorded altitude and where each picture was taken.
+    // Read-only: two same-origin GETs (/mission_positions/, /images/). Returns KML folders or ''.
+    function view3dPastMissionId() {
+        const re = /past-mission\/(\d+)/;
+        let m = re.exec(location.hash || '');
+        if (!m) { try { m = re.exec(window.top.location.hash || ''); } catch (e) { m = null; } }
+        return m ? m[1] : null;
+    }
+    async function view3dGetJson(url, ms) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), ms || 40000);
+        try {
+            const r = await fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' }, signal: ctl.signal });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return await r.json();
+        } finally { clearTimeout(timer); }
+    }
+    async function view3dMissionKml(siteID) {
+        const mid = view3dPastMissionId();
+        if (!mid) return '';
+        const out = [];
+        // Flown path
+        let track = [];
+        try {
+            const pos = await view3dGetJson(`/mission_positions/${encodeURIComponent(mid)}/`, 60000);
+            ((pos && pos.positions) || []).forEach(f => {
+                const t = new Date(f.timestamp).getTime();
+                const lat = f.position && Number(f.position.lat), lng = f.position && Number(f.position.lng);
+                const asl = typeof f.altitude_asl === 'number' ? f.altitude_asl : (typeof f.alt === 'number' ? f.alt : null);
+                if (!isFinite(t) || !isFinite(lat) || !isFinite(lng) || asl == null || (Math.abs(lat) < 0.5 && Math.abs(lng) < 0.5)) return;
+                track.push({ t, lat, lng, asl });
+            });
+            track.sort((a, b) => a.t - b.t);
+        } catch (e) { console.error(`${TAG} 3D view: flown path for mission ${mid} could not be read:`, e); }
+        if (track.length >= 2) {
+            const step = Math.max(1, Math.ceil(track.length / 4000)); // keep the line light
+            const pts = track.filter((_, i) => i % step === 0 || i === track.length - 1);
+            const alts = track.map(q => q.asl);
+            const lo = Math.min(...alts), hi = Math.max(...alts);
+            const mins = Math.round((track[track.length - 1].t - track[0].t) / 60000);
+            let distM = 0;
+            for (let i = 1; i < pts.length; i++) distM += approxMeters(pts[i - 1].lat, pts[i - 1].lng, pts[i].lat, pts[i].lng);
+            const desc = `Mission ${mid}<br>Flown ${new Date(track[0].t).toLocaleString()} for about ${mins} min<br>Distance: ${(distM * M_TO_FT / 5280).toFixed(1)} mi<br>Lowest: ${Math.round(lo * M_TO_FT).toLocaleString()} ft MSL<br>Highest: ${Math.round(hi * M_TO_FT).toLocaleString()} ft MSL<br>${track.length.toLocaleString()} recorded positions`;
+            out.push('<Style id="flown_style"><LineStyle><color>ff00a5ff</color><width>5</width></LineStyle></Style>');
+            out.push(`<Folder><name>Flown path</name><Placemark id="flown_${mid}"><name>Flown path, mission ${mid}</name><description><![CDATA[${desc}]]></description><styleUrl>#flown_style</styleUrl><LineString><altitudeMode>absolute</altitudeMode><coordinates>${pts.map(q => `${q.lng},${q.lat},${q.asl.toFixed(1)}`).join(' ')}</coordinates></LineString></Placemark></Folder>`);
+        }
+        // Pictures: where the drone was when each one was taken (altitude from the nearest recorded position).
+        try {
+            const imgs = [];
+            for (let off = 0; off < 1000; off += 100) {
+                const page = await view3dGetJson(`/images/?site=${encodeURIComponent(siteID)}&mission=${encodeURIComponent(mid)}&limit=100&offset=${off}`, 40000);
+                const rows = Array.isArray(page) ? page : ((page && page.results) || []);
+                rows.forEach(r => imgs.push(r));
+                if (rows.length < 100) break;
+            }
+            const marks = [];
+            imgs.forEach((im, i) => {
+                const loc = im && im.location;
+                const lat = loc && Number(loc.lat), lng = loc && Number(loc.lng);
+                if (!isFinite(lat) || !isFinite(lng)) return;
+                let asl = null, bestD = Infinity;
+                track.forEach(q => { const d = (q.lat - lat) * (q.lat - lat) + (q.lng - lng) * (q.lng - lng); if (d < bestD) { bestD = d; asl = q.asl; } });
+                const assets = Array.isArray(im.asset_names_preview) ? im.asset_names_preview.join(', ') : (typeof im.asset_names_preview === 'string' ? im.asset_names_preview : '');
+                const d = [
+                    typeof im.drone_heading === 'number' ? `Heading: ${Math.round(im.drone_heading)}°` : '',
+                    typeof im.camera_pitch === 'number' ? `Camera angle: ${Math.round(im.camera_pitch)}°` : '',
+                    asl != null ? `Drone altitude: ${Math.round(asl * M_TO_FT).toLocaleString()} ft MSL` : '',
+                    im.thermal ? 'Thermal picture' : '',
+                    assets ? `In frame: ${xmlEscape(assets)}` : '',
+                    im.name ? `File: ${xmlEscape(String(im.name))}` : '',
+                ].filter(Boolean).join('<br>');
+                const geom = asl != null
+                    ? `<Point><altitudeMode>absolute</altitudeMode><coordinates>${lng},${lat},${asl.toFixed(1)}</coordinates></Point>`
+                    : `<Point><altitudeMode>clampToGround</altitudeMode><coordinates>${lng},${lat},0</coordinates></Point>`;
+                marks.push(`<Placemark><name>Picture ${i + 1}</name><description><![CDATA[${d}]]></description><styleUrl>#picture_style</styleUrl>${geom}</Placemark>`);
+            });
+            if (marks.length) {
+                out.push('<Style id="picture_style"><IconStyle><scale>0.8</scale><Icon><href>https://maps.google.com/mapfiles/kml/shapes/camera.png</href></Icon></IconStyle></Style>');
+                out.push(`<Folder><name>Pictures taken</name>${marks.join('')}</Folder>`);
+            }
+        } catch (e) { console.error(`${TAG} 3D view: pictures for mission ${mid} could not be read:`, e); }
+        console.log(`${TAG} 3D view: past mission ${mid} — ${track.length} position(s), ${out.length ? 'added to the view' : 'nothing to add'}`);
+        return out.join('');
+    }
+
     // Build the site in 3D and open the viewer. Used by the Analyzer button and the toolbar shortcut.
     let view3dBusy = false;
     async function launchView3D(siteID, baseOpts) {
@@ -35937,8 +36024,14 @@
                 return;
             }
             await kmlEnsureAltRef(siteID, opts);
-            const kml = buildSiteKML(siteID, opts);
+            let kml = buildSiteKML(siteID, opts);
             if (!kml) { showToast('3D view: failed to build the site'); return; }
+            // On the Mission Playback page, add what was actually flown.
+            try {
+                const flown = await view3dMissionKml(siteID);
+                const cut = kml.lastIndexOf('</Document>');
+                if (flown && cut > 0) kml = kml.slice(0, cut) + flown + kml.slice(cut);
+            } catch (e) { console.error(`${TAG} 3D view: past-mission layers failed — opening without them:`, e); }
             const ref = await view3dGroundRef(siteID);
             if (!ref) console.warn(`${TAG} 3D view: no ground reference point — the viewer uses its default height offset`);
             let check = null;
