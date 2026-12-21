@@ -20,6 +20,13 @@
     (function() {
         var q = new URLSearchParams(location.search);
         var attempt = parseInt(q.get('retry') || '0', 10) || 0;
+        // Remember for a day which way worked in this browser, so a browser that cannot get our own copy
+        // does not sit through the same failed tries on every open.
+        var MEMO = 'aim-3d-lib-try';
+        var forced = q.has('retry');
+        if (!forced) {
+            try { var m = JSON.parse(localStorage.getItem(MEMO) || 'null'); if (m && m.until > Date.now() && m.attempt > 0 && m.attempt <= 2) attempt = m.attempt; } catch (e) { /* no storage: start from our own copy */ }
+        }
         var tell = function(type, text) { try { if (window.parent !== window) window.parent.postMessage({ type: type, text: text || '' }, '*'); } catch (e) { /* parent gone */ } };
         window.__aimTell = tell;
         tell('AIM_3D_BOOT', 'try ' + attempt);
@@ -35,13 +42,15 @@
         lib.onload = function() {
             tell('AIM_3D_STAGE', 'library loaded in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s (try ' + attempt + (attempt >= 2 ? ', public CDN' : '') + ')');
             window.__aimLibReady = true;
+            try { if (attempt > 0) localStorage.setItem(MEMO, JSON.stringify({ attempt: attempt, until: Date.now() + 24 * 3600 * 1000 })); else localStorage.removeItem(MEMO); } catch (e) { /* no storage */ }
             if (window.__aimStart) window.__aimStart();
         };
         lib.onerror = function() { tell('AIM_3D_STAGE', 'library download FAILED (try ' + attempt + ')'); next(); };
         document.head.appendChild(lib);
         var moved = false;
         function next() {
-            if (moved || window.__aimLibReady || attempt >= 2) return;
+            if (moved || window.__aimLibReady) return;
+            if (attempt >= 2) { try { localStorage.removeItem(MEMO); } catch (e) { /* no storage */ } return; } // even the last resort failed: start over from our own copy next time
             moved = true;
             q.set('retry', String(attempt + 1));
             tell('AIM_3D_STAGE', 'library not in after ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, trying another way');
@@ -1076,7 +1085,7 @@ window.__aimStart = function() {
             $('veil').appendChild(again);
             return;
         }
-        kmlText = p.kml;
+        kmlText = String(p.kml).split('http://maps.google.com/').join('https://maps.google.com/'); // pin icons: ask for https directly
         kmlName = p.name || 'Site';
         checkData = p.check && Array.isArray(p.check.items) ? p.check : { nearFt: 300, checked: 0, markers: 0, faa: 0, faaNote: 'AIM sent no structure list', skippedVolumes: 0, items: [] };
         lidarState = { busy: false, text: '', note: '', done: false };
