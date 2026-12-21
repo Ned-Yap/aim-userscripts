@@ -1,3 +1,11 @@
+## 2026-12-21 — ⭐ Site Setup Tools v4.410 → PROD — 🌍 3D view of a site inside AIM (#370)
+
+- New **🌍 3D** button on the map toolbar (Site Setup and Mission Bank), a floating one on Data View, and a **🌍 3D view** button in the Site Setup Analyzer. It opens the site on Google's photorealistic 3D ground inside AIM: FFZs and flight paths at their real altitudes, pads, NFZs, markers, buffers and power lines.
+- In the viewer: a **Layers** list (expand any layer to its items, switch things on and off, search and fly to anything, change a layer's colours for this view only, save your own defaults); click any shape for its type, name and altitudes, with everything else dimmed; right-click for coordinates and the height of that point; **Measure A→B** and a **Cylinder** (50 ft, editable) around a point.
+- Needs a GitHub token in the Control Panel (the same one that loads the private KMLs). The site data stays in your browser; Google only receives map-tile requests for the area you look at.
+- Also in this version: the 3D KML export on AGL sites now draws flat FFZ floors and ceilings measured from the base station ground (they tilted before).
+- Heights read off the 3D ground are approximate and for looking only.
+
 ## 2026-12-21 — 🌍 Site Setup Tools latest v4.520 — 3D view of a site inside AIM (#370)
 
 - v4.520: the 🌍 3D toolbar button is centred like the others (its badge no longer hangs outside). Viewer: click anywhere inside a pad, flight path or buffer to select it (the smallest shape under the click wins); right-click the ground for coordinates with one-click copy; the ground now loads for the site area only, not the whole globe first.

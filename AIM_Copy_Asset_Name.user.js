@@ -2,7 +2,7 @@
 // @name         AIM Copy Asset Name
 // @name:en      AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.409
+// @version      4.410
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/AIM_Copy_Asset_Name.user.js
 // @description  Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -91,7 +91,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.409';
+    const SCRIPT_VERSION = '4.410';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -17350,6 +17350,7 @@
         try {
             injectSumButton(win.document);
             injectGenMapButton(win.document);
+            injectView3DMapButton(win.document);
             injectFfdMapButton(win.document);
             injectGmtMapButton(win.document);
             const frames = win.document.querySelectorAll('iframe');
@@ -18251,8 +18252,10 @@
             }
         }
         const altRef = opts && opts.altRef;
-        if (minAltM != null) details.push(kmlStoredAltLine('Min Altitude', minAltM, groundM, altRef));
-        if (maxAltM != null) details.push(kmlStoredAltLine('Max Altitude', maxAltM, groundM, altRef));
+        const baseRef = kmlBaseRef(altRef, item.coords && item.coords[0]);
+        if (baseRef) details.push(`<b>Height reference:</b> base station ${xmlEscape(baseRef.name)} ground, ${(baseRef.groundM * KML_FT).toLocaleString('en-US', { maximumFractionDigits: 0 })} ft MSL`);
+        if (minAltM != null) details.push(kmlStoredAltLine('Min Altitude', minAltM, groundM, altRef, baseRef));
+        if (maxAltM != null) details.push(kmlStoredAltLine('Max Altitude', maxAltM, groundM, altRef, baseRef));
         if (item.is_unshielded) details.push('<b><font color="#ff6060">⚠ Unshielded</font></b>');
         parts.push(details.join('<br><br>'));
         return `<![CDATA[${parts.join('<br><br>')}]]>`;
@@ -18270,26 +18273,50 @@
         const aglPart = `<b><font color="#00008B">${aglFt.toLocaleString('en-US', { maximumFractionDigits: 0 })} ft</font></b> / ${aglM.toLocaleString('en-US', { maximumFractionDigits: 1 })} m AGL`;
         return `<b>${label} (AGL):</b> ${aglPart} | <b>(MSL):</b> ${mslPart}`;
     }
-    // One altitude line from a STORED value. What the stored number means
-    // depends on the site (see siteAltMode): MSL site = absolute MSL metres,
-    // AGL site = height above ground. On an AGL site the stored value IS
-    // the AGL figure and MSL is derived (ground + stored) — the old code
-    // treated every site as MSL, so AGL sites printed "90 ft MSL" and a
-    // negative AGL.
-    function kmlStoredAltLine(label, storedM, groundM, altRef) {
+    // ---- Altitude reference for the 3D export -------------------------
+    // `altRef` = { mode: 'msl' | 'agl' | 'unknown', bases: [{name,lat,lng,groundM}] }
+    // What a STORED FFZ / FP altitude means depends on the site (see
+    // siteAltMode): MSL site = absolute MSL metres; AGL site = a height.
+    // AGL-site heights are taken as measured from the BASE STATION ground
+    // (user, 2026-12-11: "pretty sure it's from the Base" — not confirmed
+    // with Percepto). So an AGL site is drawn FLAT, as absolute altitude =
+    // base ground + stored height.
+    //   v4.514 drew AGL sites `relativeToGround`. Google Earth resolves that
+    //   per CORNER — and Earth Web measures from its 3D surface (tree tops,
+    //   overpasses) — so floors and ceilings tilted. That mode is now only
+    //   the fallback when no base ground elevation is available.
+    // Nearest base to `pt` with a known ground elevation, or null.
+    function kmlBaseRef(altRef, pt) {
+        if (!altRef || altRef.mode !== 'agl' || !Array.isArray(altRef.bases) || altRef.bases.length === 0) return null;
+        if (!pt || typeof pt.lat !== 'number' || altRef.bases.length === 1) return altRef.bases[0];
+        let best = null, bestD = Infinity;
+        const k = Math.cos(pt.lat * Math.PI / 180);
+        altRef.bases.forEach(b => {
+            const dx = (b.lng - pt.lng) * k, dy = b.lat - pt.lat;
+            const d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = b; }
+        });
+        return best;
+    }
+    // → { am: KML altitudeMode, off: metres to add to a stored altitude }.
+    function kmlResolveAlt(altRef, pt) {
+        if (!altRef || altRef.mode !== 'agl') return { am: 'absolute', off: 0 };
+        const base = kmlBaseRef(altRef, pt);
+        if (base) return { am: 'absolute', off: base.groundM };
+        return { am: 'relativeToGround', off: 0 };
+    }
+    // One altitude line from a stored value. On an AGL site the stored value
+    // IS the height; MSL is derived from the base ground when known, else
+    // from the DEM ground under the entity.
+    function kmlStoredAltLine(label, storedM, groundM, altRef, baseRef) {
         const num = (m, unit) => `<b><font color="#00008B">${(m * KML_FT).toLocaleString('en-US', { maximumFractionDigits: 0 })} ft</font></b> / ${m.toLocaleString('en-US', { maximumFractionDigits: 1 })} m ${unit}`;
-        if (altRef === 'agl') {
-            if (groundM == null) return `<b>${label}:</b> ${num(storedM, 'AGL')}`;
-            return `<b>${label} (AGL):</b> ${num(storedM, 'AGL')} | <b>(MSL):</b> ${num(groundM + storedM, 'MSL')}`;
+        if (altRef && altRef.mode === 'agl') {
+            const refM = baseRef ? baseRef.groundM : groundM;
+            const unit = baseRef ? 'above base' : 'AGL';
+            if (refM == null) return `<b>${label}:</b> ${num(storedM, unit)}`;
+            return `<b>${label} (${baseRef ? 'above base' : 'AGL'}):</b> ${num(storedM, unit)} | <b>(MSL):</b> ${num(refM + storedM, 'MSL')}`;
         }
         return fmtAltLineKMLOptionalAgl(label, groundM != null ? (storedM - groundM) : null, storedM);
-    }
-    // KML altitudeMode for a stored FFZ / FP altitude. AGL site → heights
-    // above Google Earth's own terrain; MSL (mountain terrain) site →
-    // absolute. Emitting `absolute` for an AGL site puts a 90 ft floor at
-    // 90 ft above SEA LEVEL — underground, invisible with Terrain on.
-    function kmlStoredAltMode(altRef) {
-        return altRef === 'agl' ? 'relativeToGround' : 'absolute';
     }
     // FP arc description — per-segment ground elevation + altitudes.
     function kmlArcDescription(fp, arc, idx, opts) {
@@ -18304,11 +18331,13 @@
             details.push(`<b>Segment Length:</b> ${(arc.distance * KML_FT).toFixed(0)} ft / ${arc.distance.toFixed(1)} m`);
         }
         const altRef = opts && opts.altRef;
+        const baseRef = kmlBaseRef(altRef, arc.point_a);
+        if (baseRef) details.push(`<b>Height reference:</b> base station ${xmlEscape(baseRef.name)} ground, ${(baseRef.groundM * KML_FT).toLocaleString('en-US', { maximumFractionDigits: 0 })} ft MSL`);
         if (typeof arc.min_alt === 'number') {
-            details.push(kmlStoredAltLine('Min Altitude', arc.min_alt, groundM, altRef));
+            details.push(kmlStoredAltLine('Min Altitude', arc.min_alt, groundM, altRef, baseRef));
         }
         if (typeof arc.max_alt === 'number') {
-            details.push(kmlStoredAltLine('Max Altitude', arc.max_alt, groundM, altRef));
+            details.push(kmlStoredAltLine('Max Altitude', arc.max_alt, groundM, altRef, baseRef));
         }
         if (arc.wait_until_approved === true) {
             details.push('<b><font color="#ff9800">⚠ Approval Required</font></b>');
@@ -18345,9 +18374,10 @@
         if (mode === '3D') {
             const r = item.restrictions || {};
             if (r.minAlt == null) return ''; // Python skips FFZ without min_alt
-            const minA = r.minAlt;
-            const maxA = r.maxAlt != null ? r.maxAlt : minA + 37; // ~120 ft default span if missing
-            const am = kmlStoredAltMode(altRef);
+            const ra = kmlResolveAlt(altRef, item.coords[0]);
+            const am = ra.am;
+            const minA = r.minAlt + ra.off;
+            const maxA = (r.maxAlt != null ? r.maxAlt : r.minAlt + 37) + ra.off; // ~120 ft default span if missing
             const faces = [];
             // Bottom cap at min_alt
             faces.push(`<Polygon><altitudeMode>${am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, minA)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`);
@@ -18386,8 +18416,10 @@
         if (!arc || !arc.point_a || !arc.point_b) return '';
         const p1 = arc.point_a, p2 = arc.point_b;
         if (mode === '3D' && typeof arc.min_alt === 'number' && typeof arc.max_alt === 'number') {
-            const wall = `${p1.lng},${p1.lat},${arc.min_alt} ${p2.lng},${p2.lat},${arc.min_alt} ${p2.lng},${p2.lat},${arc.max_alt} ${p1.lng},${p1.lat},${arc.max_alt} ${p1.lng},${p1.lat},${arc.min_alt}`;
-            return `<MultiGeometry><Polygon><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${wall}</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>`;
+            const ra = kmlResolveAlt(altRef, p1);
+            const lo = arc.min_alt + ra.off, hi = arc.max_alt + ra.off;
+            const wall = `${p1.lng},${p1.lat},${lo} ${p2.lng},${p2.lat},${lo} ${p2.lng},${p2.lat},${hi} ${p1.lng},${p1.lat},${hi} ${p1.lng},${p1.lat},${lo}`;
+            return `<MultiGeometry><Polygon><altitudeMode>${ra.am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${wall}</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>`;
         }
         return `<LineString><altitudeMode>clampToGround</altitudeMode><coordinates>${kmlCoords([p1, p2], 0)}</coordinates></LineString>`;
     }
@@ -18405,20 +18437,22 @@
     // AGL would otherwise put the buffer below ground).
     function kmlVBufferAlt(minAltM, altRef) {
         const alt = minAltM - (KML_BUFFER_OFFSET_FT / KML_FT);
-        return altRef === 'agl' ? Math.max(0, alt) : alt;
+        return altRef && altRef.mode === 'agl' ? Math.max(0, alt) : alt;
     }
     function kmlVBufferZone(item, altRef) {
         if (!Array.isArray(item.coords) || item.coords.length < 3) return '';
         if (!item.restrictions || item.restrictions.minAlt == null) return '';
         const ring = closeRing(item.coords);
-        const alt = kmlVBufferAlt(item.restrictions.minAlt, altRef);
-        return `<Polygon><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, alt)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
+        const ra = kmlResolveAlt(altRef, item.coords[0]);
+        const alt = kmlVBufferAlt(item.restrictions.minAlt, altRef) + ra.off;
+        return `<Polygon><altitudeMode>${ra.am}</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(ring, alt)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
     }
     // V-Buffer geometry for an FP segment — same line, offset below min_alt.
     function kmlVBufferArc(arc, altRef) {
         if (!arc || !arc.point_a || !arc.point_b || typeof arc.min_alt !== 'number') return '';
-        const alt = kmlVBufferAlt(arc.min_alt, altRef);
-        return `<LineString><altitudeMode>${kmlStoredAltMode(altRef)}</altitudeMode><coordinates>${kmlCoords([arc.point_a, arc.point_b], alt)}</coordinates></LineString>`;
+        const ra = kmlResolveAlt(altRef, arc.point_a);
+        const alt = kmlVBufferAlt(arc.min_alt, altRef) + ra.off;
+        return `<LineString><altitudeMode>${ra.am}</altitudeMode><coordinates>${kmlCoords([arc.point_a, arc.point_b], alt)}</coordinates></LineString>`;
     }
     // Asset style by health state, parsed from the subtype string
     // (e.g. "battery - empty", "v-well - unreachable") + the is_unshielded
@@ -18439,6 +18473,12 @@
         if (t === 'tower') return 's_mk_tower';
         if (t === 'hazard') return 's_mk_hazard';
         return 's_mk_general';
+    }
+    // Base stations (type 8) with a usable coordinate.
+    function kmlSiteBases(entities) {
+        return (entities || [])
+            .filter(e => e && e.type === 8 && Array.isArray(e.coords) && e.coords[0] && typeof e.coords[0].lat === 'number' && typeof e.coords[0].lng === 'number')
+            .map(e => ({ name: e.name || `Base ${e.id}`, lat: e.coords[0].lat, lng: e.coords[0].lng }));
     }
     // Main entry point — builds the entire KML string.
     function buildSiteKML(siteID, options) {
@@ -18474,7 +18514,14 @@
         // 'unknown'. Read from the cache siteAltMode() fills — the Analyzer
         // modal awaits it before any Copy / Download. 'unknown' falls back
         // to the old absolute output and says so in the document header.
-        const altRef = (siteAltModeCache[siteID] && siteAltModeCache[siteID].mode) || 'unknown';
+        const altRef = { mode: (siteAltModeCache[siteID] && siteAltModeCache[siteID].mode) || 'unknown', bases: [] };
+        // AGL site: heights are drawn flat above the base station's ground
+        // (DEM at the base point — the modal fetches it before exporting).
+        if (altRef.mode === 'agl') altRef.bases = kmlSiteBases(entities).map(b => Object.assign(b, { groundM: getElevationFromCache(b.lat, b.lng) })).filter(b => typeof b.groundM === 'number' && isFinite(b.groundM));
+        const altRefNote = altRef.mode === 'msl' ? 'MSL (mountain terrain) site — FFZ / flight path heights are absolute'
+            : altRef.mode === 'unknown' ? 'UNKNOWN (site config unreadable) — heights drawn as absolute MSL, wrong if this is an AGL site'
+            : altRef.bases.length > 0 ? `AGL site — FFZ / flight path heights drawn flat above base station ground (${altRef.bases.map(b => `${xmlEscape(b.name)}: ${(b.groundM * KML_FT).toFixed(0)} ft MSL`).join(', ')})`
+            : 'AGL site — no base station ground elevation available, so heights follow Google Earth ground at each corner (floors and ceilings may tilt)';
         const opts = { siteDatumM, altRef };
 
         // Bucket entities by type for folder construction
@@ -18494,7 +18541,7 @@
         xml.push('<?xml version="1.0" encoding="UTF-8"?>');
         xml.push('<kml xmlns="http://www.opengis.net/kml/2.2">');
         xml.push(`<Document><name>${xmlEscape(siteName || `Site ${siteID}`)} (${mode})</name>`);
-        xml.push(`<description><![CDATA[Generated by AIM Site Setup Tools v${SCRIPT_VERSION} · ${new Date().toISOString().slice(0, 10)}<br>Site datum: ${(siteDatumM * KML_FT).toFixed(1)} ft / ${siteDatumM.toFixed(1)} m MSL<br>Altitude reference: ${altRef === 'agl' ? 'AGL site — FFZ / flight path heights are above ground' : altRef === 'msl' ? 'MSL (mountain terrain) site — FFZ / flight path heights are absolute' : 'UNKNOWN (site config unreadable) — heights drawn as absolute MSL, wrong if this is an AGL site'}]]></description>`);
+        xml.push(`<description><![CDATA[Generated by AIM Site Setup Tools v${SCRIPT_VERSION} · ${new Date().toISOString().slice(0, 10)}<br>Site datum: ${(siteDatumM * KML_FT).toFixed(1)} ft / ${siteDatumM.toFixed(1)} m MSL<br>Altitude reference: ${altRefNote}]]></description>`);
         xml.push(buildKmlStyles(mode));
 
         // Folder structure ports the Python tool's exact layout —
@@ -31731,6 +31778,7 @@
             <div id="aim-ai-kml-stats" style="color:#9ad;font-size:11px;margin-bottom:10px;padding:6px 8px;background:rgba(122,223,230,0.08);border-radius:3px"></div>
             <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
                 <button id="aim-ai-kml-cancel" style="background:transparent;color:#888;border:1px solid rgba(255,255,255,0.20);border-radius:3px;padding:8px 14px;cursor:pointer;font:inherit;font-size:12px">Close</button>
+                <button id="aim-ai-kml-3d" title="Open this site in 3D on Google's photorealistic ground, inside AIM. Uses the options ticked above. The site data stays in your browser; Google only receives map-tile requests for the area." style="background:rgba(255,200,90,0.15);color:#ffc85a;border:1px solid rgba(255,200,90,0.55);border-radius:3px;padding:8px 14px;cursor:pointer;font:inherit;font-size:12px">🌍 3D view</button>
                 <button id="aim-ai-kml-copy" style="background:rgba(122,223,230,0.15);color:#7adfe6;border:1px solid rgba(122,223,230,0.55);border-radius:3px;padding:8px 14px;cursor:pointer;font:inherit;font-size:12px">📋 Copy to clipboard</button>
                 <button id="aim-ai-kml-dl" style="background:rgba(95,255,95,0.15);color:#5fff5f;border:1px solid rgba(95,255,95,0.55);border-radius:3px;padding:8px 18px;cursor:pointer;font:inherit;font-size:12px;font-weight:600">⬇ Download .kml</button>
             </div>
@@ -31884,16 +31932,7 @@
         // The 3D geometry depends on the site's altitude reference (AGL vs
         // MSL). Resolve it before building; if it can't be read, say so —
         // the export still runs but as absolute MSL.
-        const ensureAltRef = async (opts) => {
-            let m = 'unknown';
-            try { m = (await siteAltMode(siteID)).mode; }
-            catch (e) { console.warn(`${TAG} altitude mode lookup failed for KML export:`, e); }
-            if (m === 'unknown') {
-                delete siteAltModeCache[siteID]; // don't latch a failed read — retry next export
-                if (opts.mode === '3D') showToast('⚠ Could not read AGL/MSL site mode — 3D heights drawn as MSL (wrong on an AGL site)', 'rgba(255,170,60,0.6)');
-            }
-            return m;
-        };
+        const ensureAltRef = (opts) => kmlEnsureAltRef(siteID, opts);
         ensureAltRef({ mode: '2D' }).then(() => { try { updateStats(); } catch (e) { console.warn(`${TAG} KML stats refresh failed:`, e); } });
         box.querySelector('#aim-ai-kml-copy').onclick = async () => {
             const opts = readOpts();
@@ -31901,6 +31940,15 @@
             const kml = buildSiteKML(siteID, opts);
             if (!kml) { showToast('Failed to build KML'); return; }
             copyToClipboard(kml, `Copied ${opts.mode} KML to clipboard (${(new Blob([kml]).size / 1024).toFixed(0)} KB)`);
+        };
+        box.querySelector('#aim-ai-kml-3d').onclick = async (ev) => {
+            const btn = ev.currentTarget;
+            if (btn.disabled) return;
+            btn.disabled = true;
+            const label = btn.textContent;
+            btn.textContent = '🌍 Opening…';
+            try { await launchView3D(siteID, readOpts()); }
+            finally { btn.disabled = false; btn.textContent = label; }
         };
         box.querySelector('#aim-ai-kml-dl').onclick = async () => {
             const opts = readOpts();
@@ -31920,6 +31968,213 @@
             }
         };
     }
+    // ── 🌍 3D view (v4.518) ────────────────────────────────────────────────
+    // Shows the Analyzer's 3D KML on Google Photorealistic 3D Tiles. The viewer
+    // (CesiumJS) is a page hosted with these scripts and shown in a frame, so
+    // none of its code runs inside AIM's own page. This script hands it the KML
+    // and the map-tiles key by postMessage; nothing is stored there.
+    const VIEW3D_ORIGIN = 'https://ned-yap.github.io';
+    const VIEW3D_URL = VIEW3D_ORIGIN + '/aim-userscripts/3d/';
+    const VIEW3D_OVERLAY_ID = 'aim-ai-3d-overlay';
+    const VIEW3D_KEY_PATH = 'config/tiles.txt'; // in the private data repo; one line = the key
+    let view3dKey = '';
+    let view3dMsgHandler = null;
+    async function view3dFetchKey() {
+        if (view3dKey) return view3dKey;
+        if (!elevSharedToken) throw new Error('no GitHub token — open the Control Panel and set it');
+        const url = `${ELEV_GITHUB_API}/repos/${ELEV_REPO}/contents/${VIEW3D_KEY_PATH}?ref=${ELEV_REPO_BRANCH}`;
+        const r = await elevGmRequest({
+            method: 'GET', url, timeout: 20000,
+            headers: { 'Authorization': `Bearer ${elevSharedToken}`, 'Accept': 'application/vnd.github.raw+json', 'Cache-Control': 'no-cache' },
+        });
+        if (!r.ok) throw new Error(r.status === 404 ? `key file ${VIEW3D_KEY_PATH} not found in the data repo` : `key file: HTTP ${r.status || 'network error'}`);
+        const key = (r.responseText || '').trim().split(/\s+/)[0] || '';
+        if (!key) throw new Error(`key file ${VIEW3D_KEY_PATH} is empty`);
+        view3dKey = key;
+        return key;
+    }
+    // One point whose true ground elevation (above sea level) we know — the viewer
+    // compares it with the 3D ground there to line the two height systems up.
+    async function view3dGroundRef(siteID) {
+        const bucket = mapObjectsBySite[siteID];
+        const ents = (bucket && bucket.entities) || [];
+        const cands = kmlSiteBases(ents).map(b => ({ lat: b.lat, lng: b.lng }));
+        const any = ents.find(e => e && Array.isArray(e.coords) && e.coords[0] && typeof e.coords[0].lat === 'number' && typeof e.coords[0].lng === 'number');
+        if (any) cands.push({ lat: any.coords[0].lat, lng: any.coords[0].lng });
+        for (const c of cands.slice(0, 3)) {
+            try {
+                const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
+                const g = await Promise.race([fetchElevation(c.lat, c.lng), timeout]);
+                if (typeof g === 'number' && isFinite(g)) return { lat: c.lat, lng: c.lng, groundM: g };
+            } catch (e) { console.warn(`${TAG} 3D view: ground elevation lookup failed:`, e); }
+        }
+        return null;
+    }
+    function closeView3D() {
+        const el = document.getElementById(VIEW3D_OVERLAY_ID);
+        if (el) el.remove();
+        if (view3dMsgHandler) { window.removeEventListener('message', view3dMsgHandler); view3dMsgHandler = null; }
+    }
+    function openView3D(payload) {
+        closeView3D();
+        const wrap = document.createElement('div');
+        wrap.id = VIEW3D_OVERLAY_ID;
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#11161c';
+        const frame = document.createElement('iframe');
+        frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
+        frame.setAttribute('allow', 'fullscreen');
+        let sent = false;
+        view3dMsgHandler = (ev) => {
+            if (ev.origin !== VIEW3D_ORIGIN || ev.source !== frame.contentWindow) return;
+            const d = ev.data || {};
+            if (d.type === 'AIM_3D_READY' && !sent) {
+                sent = true;
+                frame.contentWindow.postMessage(Object.assign({ type: 'AIM_3D_LOAD' }, payload), VIEW3D_ORIGIN);
+                console.log(`${TAG} 3D view: site handed to the viewer (${(payload.kml.length / 1024).toFixed(0)} KB)`);
+            } else if (d.type === 'AIM_3D_CLOSE') {
+                closeView3D();
+            }
+        };
+        window.addEventListener('message', view3dMsgHandler);
+        frame.src = `${VIEW3D_URL}?v=${encodeURIComponent(SCRIPT_VERSION)}&t=${Date.now()}`; // &t: always the newest viewer page, never a cached one
+        wrap.appendChild(frame);
+        document.body.appendChild(wrap);
+        setTimeout(() => {
+            if (!sent && document.getElementById(VIEW3D_OVERLAY_ID)) {
+                console.error(`${TAG} 3D view: the viewer page did not answer within 20 s (${VIEW3D_URL})`);
+                showToast('3D view: the viewer page did not load — check the console', 'rgba(255,82,82,0.6)');
+                closeView3D();
+            }
+        }, 20000);
+    }
+
+    async function kmlEnsureAltRef(siteID, opts) {
+        let m = 'unknown';
+        try { m = (await siteAltMode(siteID)).mode; }
+        catch (e) { console.warn(`${TAG} altitude mode lookup failed for KML export:`, e); }
+        if (m === 'unknown') {
+            delete siteAltModeCache[siteID]; // don't latch a failed read — retry next export
+            if (opts.mode === '3D') showToast('⚠ Could not read AGL/MSL site mode — 3D heights drawn as MSL (wrong on an AGL site)', 'rgba(255,170,60,0.6)');
+        }
+        if (m === 'agl') {
+            // AGL heights are drawn above the base station ground — make
+            // sure that elevation is in the cache before the (sync) build.
+            const bucket = mapObjectsBySite[siteID];
+            const bases = kmlSiteBases(bucket && bucket.entities);
+            let got = 0;
+            try {
+                const timeout = new Promise(resolve => setTimeout(() => resolve(null), 8000));
+                const res = await Promise.all(bases.map(b => Promise.race([fetchElevation(b.lat, b.lng), timeout])));
+                got = res.filter(v => typeof v === 'number' && isFinite(v)).length;
+            } catch (e) { console.warn(`${TAG} base ground elevation lookup failed for KML export:`, e); }
+            if (got === 0 && opts.mode === '3D') {
+                console.warn(`${TAG} KML export: AGL site but no base station ground elevation (${bases.length} base station(s) found) — falling back to per-corner ground-relative heights`);
+                showToast(bases.length === 0 ? '⚠ AGL site with no base station — 3D floors/ceilings may tilt in Google Earth' : '⚠ Could not get base ground elevation — 3D floors/ceilings may tilt in Google Earth', 'rgba(255,170,60,0.6)');
+            }
+        }
+        return m;
+    }
+    // Build the site in 3D and open the viewer. Used by the Analyzer button and the toolbar shortcut.
+    let view3dBusy = false;
+    async function launchView3D(siteID, baseOpts) {
+        if (view3dBusy) return;
+        view3dBusy = true;
+        try {
+            const opts = Object.assign({}, baseOpts, { mode: '3D' });
+            let key;
+            try { key = await view3dFetchKey(); }
+            catch (e) {
+                console.error(`${TAG} 3D view: could not get the map-tiles key:`, e);
+                showToast(`3D view: ${e.message}`, 'rgba(255,82,82,0.6)');
+                return;
+            }
+            await kmlEnsureAltRef(siteID, opts);
+            const kml = buildSiteKML(siteID, opts);
+            if (!kml) { showToast('3D view: failed to build the site'); return; }
+            const ref = await view3dGroundRef(siteID);
+            if (!ref) console.warn(`${TAG} 3D view: no ground reference point — the viewer uses its default height offset`);
+            openView3D({ kml, key, ref, name: opts.siteName || `Site ${siteID}` });
+        } catch (e) {
+            console.error(`${TAG} 3D view failed:`, e);
+            showToast('3D view failed — check the console', 'rgba(255,82,82,0.6)');
+        } finally {
+            view3dBusy = false;
+        }
+    }
+    // Toolbar shortcut: same as the Analyzer's defaults (everything on except GM radius
+    // circles), no dialog. Layers can be switched off inside the viewer.
+    async function view3dShortcut() {
+        const sid = getCurrentSiteID();
+        if (!sid) { showToast('Open a site first', 'rgba(255,179,71,0.6)'); return; }
+        if (view3dBusy) return;
+        showToast('🌍 Opening 3D view…', 'rgba(255,200,90,0.6)');
+        if (!mapObjectsBySite[sid] || !mapObjectsBySite[sid].entities) {
+            try { await fetchMapObjects(sid, true); } catch (e) { console.warn(`${TAG} 3D view: site data fetch failed:`, e); }
+            // fetchMapObjects resolves before the bucket fills when another fetch is in flight — wait for it.
+            for (let i = 0; i < 40 && !(mapObjectsBySite[sid] && mapObjectsBySite[sid].entities); i++) await new Promise(r => setTimeout(r, 250));
+        }
+        if (!mapObjectsBySite[sid] || !mapObjectsBySite[sid].entities) { showToast('3D view: no site data loaded', 'rgba(255,82,82,0.6)'); return; }
+        // Power lines come from Map Styler on request; give it a moment to answer.
+        try { requestPowerLinesKml(sid); } catch (e) { console.warn(`${TAG} 3D view: power-line request failed:`, e); }
+        for (let i = 0; i < 8 && !hasPowerLinesFor(sid); i++) await new Promise(r => setTimeout(r, 200));
+        const siteName = getCurrentSiteName() || `Site ${sid}`;
+        await launchView3D(sid, {
+            include: { assets: true, fps: true, ffzs: true, nfzs: true, markers: true, base: true, safe: true, gmCircles: false, vbuffers: true, powerlines: hasPowerLinesFor(sid) },
+            distroHeightFt: 35, transHeightFt: 80,
+            gmRings: [{ meters: 0.5 * 1609.344, label: '0.5 mi' }],
+            siteName: `Site ${sid} Map - ${siteName}`,
+        });
+    }
+    // The globe fills the button and centres itself; the 3D badge sits INSIDE the bottom-right corner (v4.520 — it hung outside and pushed the globe off-centre).
+    const VIEW3D_ICON = '<span style="position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:17px;line-height:1;pointer-events:none">🌍<span style="position:absolute;right:1px;bottom:1px;font:800 7px/1 system-ui,sans-serif;color:#11161c;background:#ffc85a;border-radius:2px;padding:1px 2px">3D</span></span>';
+    const VIEW3D_MAP_BTN_ID = 'aim-3d-maptools-btn';
+    const VIEW3D_FLOAT_BTN_ID = 'aim-3d-float-btn';
+    // Map-toolbar shortcut (Site Setup, Mission Bank): sits after the gear and our other toolbar buttons.
+    function injectView3DMapButton(doc) {
+        try {
+            const tools = doc.querySelector('.map-tools');
+            if (!tools) return;
+            let btn = doc.getElementById(VIEW3D_MAP_BTN_ID);
+            if (!btn) {
+                const ref = tools.querySelector('.map-tools__button, button');
+                btn = doc.createElement('button');
+                btn.id = VIEW3D_MAP_BTN_ID;
+                btn.type = 'button';
+                btn.className = ref ? ref.className : 'map-tools__button';
+                btn.title = '3D view of this site (AIM)';
+                btn.style.setProperty('position', 'relative');
+                btn.style.setProperty('padding', '0', 'important');
+                btn.style.setProperty('overflow', 'hidden');
+                btn.innerHTML = VIEW3D_ICON;
+                btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); view3dShortcut(); };
+            }
+            const anchor = doc.getElementById(GEN_MAP_BTN_ID) || tools.querySelector('.aim-control-button');
+            if (anchor && anchor.parentNode === tools) {
+                // Keep a fixed slot: right after ⊕ (or the gear). Other AIM buttons may sit between; only move when out of place.
+                if (!tools.contains(btn) || btn.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING) anchor.after(btn);
+            } else if (!tools.contains(btn)) {
+                tools.appendChild(btn);
+            }
+        } catch (e) { console.warn(`${TAG} 3D toolbar button inject failed:`, e); }
+    }
+    // Data View has no map toolbar (single legacy frame): a small floating button under the Control Panel gear.
+    function view3dFloatTick() {
+        try {
+            const want = masterEnabled && DATA_VIEW_ROUTE_RE.test(location.hash || '');
+            let btn = document.getElementById(VIEW3D_FLOAT_BTN_ID);
+            if (!want) { if (btn) btn.remove(); return; }
+            if (btn) return;
+            btn = document.createElement('div');
+            btn.id = VIEW3D_FLOAT_BTN_ID;
+            btn.title = '3D view of this site (AIM)';
+            btn.style.cssText = 'position:fixed;top:172px;right:56px;width:34px;height:34px;z-index:9998;display:flex;align-items:center;justify-content:center;background:#1f2228;border:1px solid rgba(255,200,90,0.6);border-radius:6px;cursor:pointer;user-select:none';
+            btn.innerHTML = VIEW3D_ICON;
+            btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); view3dShortcut(); });
+            document.body.appendChild(btn);
+        } catch (e) { console.warn(`${TAG} 3D floating button failed:`, e); }
+    }
+    if (CONTEXT !== 'IFRAME') setInterval(view3dFloatTick, 2000);
+
     function closeSiteAnalyzer() {
         const m = document.getElementById(ANALYZER_MODAL_ID);
         if (m) m.remove();
