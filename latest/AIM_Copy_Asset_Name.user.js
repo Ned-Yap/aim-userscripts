@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.535
+// @version      4.536
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -93,7 +93,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.535';
+    const SCRIPT_VERSION = '4.536';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35983,6 +35983,15 @@
                 track.push({ t, lat, lng, asl });
             });
             track.sort((a, b) => a.t - b.t);
+            // v4.536 diagnostic: our drone label read ~20 ft above AIM's own altitude readout. Print every
+            // height-like field of one mid-flight record so the right one can be picked. Numbers only.
+            try {
+                const all = (pos && pos.positions) || [];
+                const rec = all[Math.floor(all.length / 2)] || {};
+                const pick = {};
+                Object.keys(rec).forEach(k => { if (typeof rec[k] === 'number' && /alt|height|elev|agl|asl|msl|rel|baro|gps/i.test(k)) pick[k] = rec[k]; });
+                console.log(`${TAG} 3D view: altitude fields in a mid-flight position record (m, ×3.281 = ft): ${JSON.stringify(pick)} · all keys: ${Object.keys(rec).join(', ')}`);
+            } catch (e) { console.warn(`${TAG} 3D view: altitude-field diagnostic failed:`, e); }
         } catch (e) { console.error(`${TAG} 3D view: flown path for mission ${mid} could not be read:`, e); }
         if (track.length >= 2) {
             const step = Math.max(1, Math.ceil(track.length / 4000)); // keep the line light
