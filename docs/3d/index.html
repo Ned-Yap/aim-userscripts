@@ -1170,6 +1170,7 @@ window.__aimStart = function() {
         airLayer.entities.removeAll();
         airLayer.show = true;
         airFills = [];
+        const labelSpots = new Map(); // volumes that share an outline (Class C + its Class E twin) stack their labels
         airData.volumes.forEach((v, vi) => {
             const h = airHeights(v);
             if (!(h.top > h.bottom + 1)) return; // floor is above what we draw: listed, not drawn
@@ -1195,9 +1196,12 @@ window.__aimStart = function() {
                     let best = ring[0], bd = Infinity;
                     const c0 = siteSphere ? Cesium.Cartographic.fromCartesian(siteSphere.center) : null;
                     if (c0) ring.forEach((q) => { const d = Math.hypot(q[0] - Cesium.Math.toDegrees(c0.latitude), (q[1] - Cesium.Math.toDegrees(c0.longitude)) * Math.cos(c0.latitude)); if (d < bd) { bd = d; best = q; } });
+                    const spot = best[0].toFixed(2) + ',' + best[1].toFixed(2);
+                    const nth = labelSpots.get(spot) || 0;
+                    labelSpots.set(spot, nth + 1);
                     const e = airLayer.entities.add({
                         show, position: Cesium.Cartesian3.fromDegrees(best[1], best[0], h.lineBottom + 4),
-                        label: { text: airTitle(v.name) + '\nfloor: ' + airLimitText(v.lo, 'the ground'), font: '700 24px system-ui, sans-serif', scale: 0.5, fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: col.withAlpha(0.8), backgroundPadding: new Cesium.Cartesian2(10, 6), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 250000), verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
+                        label: { text: airTitle(v.name) + '\nfloor: ' + airLimitText(v.lo, 'the ground'), font: '700 24px system-ui, sans-serif', scale: 0.5, fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: col.withAlpha(0.8), backgroundPadding: new Cesium.Cartesian2(10, 6), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 250000), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, pixelOffset: new Cesium.Cartesian2(0, -50 * nth) },
                     });
                     e.aimAir = v;
                     v.ents.push(e);
