@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Latest - AIM Fleet Tools
 // @namespace    http://tampermonkey.net/
-// @version      1.43
+// @version      1.44
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Fleet_Tools.user.js
-// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.42 (#374): 🌍 3D view in 📡 Coverage — every site in scope on the 3D globe (extent + name, coloured by status), your coverage circles, and the real FFZ / flight-path outlines + base stations of the sites picked in Fleet Data; click a site → open it. v1.40 (#365): 🏠 Landowners — whose land each site is over and within 500 ft of (editable), from the Texas county parcel records: per owner the acres under us, share of all land under us, acres nearby, flight-path miles over their land, assets on it, sites; 'top 5 owners hold N %' headline; owners / sites / site × owner tables, Sheets / CSV. v1.39 (#363): 🌾 Crops — the 'Nearest ft' column is now 'Nearest field' and says 'on site' instead of 0 when a crop field touches or lies under the site. v1.38 (#364): ✈ Aircraft history reads a SAMPLE — the longest flights of up to 6 different days per site per month (editable, 0 = every flight), spread over every month first, so a year of a whole fleet is hours of reading instead of days; tables show flights read / flown. v1.37 (#364): ✈ Aircraft history inside 🌾 Crops — a year of our own flight records per site: aircraft heard at / below 500 ft over the crop radius (ADS-B + radar-only tracks from each flight's DAA archive), by month and per 100 flight hours, the aircraft themselves (registration lookup, ag aircraft flagged), every low pass with a Mission Logs link, miles + minutes our drones flew over crops, airstrips within 5 mi; optional drone DAA decisions. v1.36 (#363): 🌾 Crops — how much of each site is in and next to crop fields (USDA Cropland Data Layer): % crops on site, % within 0.5 mi of any FFZ / flight path / asset (editable), nearest field, flight-path miles over crops, crop mix; dusted crops by default, all crops optional, any crop can be switched off; crops layer on the landing map; Sheets / CSV. v1.35 (#362): 📶 LTE Validation — the FCC coverage model checked against the LTE signal our drones logged on flown sites. v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
+// @description  Fleet-wide tools on the sites-select landing page (before entering any site). v1.44 (#374): 🌍 3D fleet view gains ✈ Airspace (FAA Class B / C / D, special-use, live TFRs as volumes, with the sites under each) and 🌾 Crops (USDA cropland picture over each site, on / off). v1.42 (#374): 🌍 3D view in 📡 Coverage — every site in scope on the 3D globe (extent + name, coloured by status), your coverage circles, and the real FFZ / flight-path outlines + base stations of the sites picked in Fleet Data; click a site → open it. v1.40 (#365): 🏠 Landowners — whose land each site is over and within 500 ft of (editable), from the Texas county parcel records: per owner the acres under us, share of all land under us, acres nearby, flight-path miles over their land, assets on it, sites; 'top 5 owners hold N %' headline; owners / sites / site × owner tables, Sheets / CSV. v1.39 (#363): 🌾 Crops — the 'Nearest ft' column is now 'Nearest field' and says 'on site' instead of 0 when a crop field touches or lies under the site. v1.38 (#364): ✈ Aircraft history reads a SAMPLE — the longest flights of up to 6 different days per site per month (editable, 0 = every flight), spread over every month first, so a year of a whole fleet is hours of reading instead of days; tables show flights read / flown. v1.37 (#364): ✈ Aircraft history inside 🌾 Crops — a year of our own flight records per site: aircraft heard at / below 500 ft over the crop radius (ADS-B + radar-only tracks from each flight's DAA archive), by month and per 100 flight hours, the aircraft themselves (registration lookup, ag aircraft flagged), every low pass with a Mission Logs link, miles + minutes our drones flew over crops, airstrips within 5 mi; optional drone DAA decisions. v1.36 (#363): 🌾 Crops — how much of each site is in and next to crop fields (USDA Cropland Data Layer): % crops on site, % within 0.5 mi of any FFZ / flight path / asset (editable), nearest field, flight-path miles over crops, crop mix; dusted crops by default, all crops optional, any crop can be switched off; crops layer on the landing map; Sheets / CSV. v1.35 (#362): 📶 LTE Validation — the FCC coverage model checked against the LTE signal our drones logged on flown sites. v1.34 (#361): 📶 KML Cell Check — LTE inside each shape of a KML layer (pass / check / fail per circle). v1.33 (#359): 🔎 Step search shows the steps around each find (Navigate → Drone Heading ROI → Pause → Drone Heading Auto → Navigate), counts each distinct pattern and filters the list to one pattern; step numbers now match the mission editor; Drone Heading shows its mode (ROI / Auto) instead of degrees. v1.32 (#359): 🔎 Step search in 📦 Fleet Data — count any mission step type (Drone Heading, waits by duration, …) across every mission of the picked sites: total, missions, sites, and each mission with its step numbers; Sheets / CSV export; read-only. v1.21 (#354): ⛰ Terrain Profile adds the pad-height layout — the fewest FFZs that put the most pads at capture height (90–110 ft), each FFZ's floor set from its pads and its shape limited by the ground; shown next to the ground-step layout in the panel, the CSV and the 🗺 Map report. v1.20 (#354): ⛰ Terrain Profile measures the capture height at every pad — the lowest the drone can get over each pad inside its fixed-altitude FFZ — and counts the pads over the limit (default 110 ft); those pads are red on the report map. v1.19 (#354): ⛰ Terrain Profile keeps each site's elevation on this computer, so a re-run with new settings skips the download; the 🗺 Map report opens on a List view (one bar per site, click a row for its map). v1.18 (#354): ⛰ Terrain Profile now scores how the large-FFZ layout would FLY — FFZ changes per trip from the base, islands (an FFZ fully inside another), extra distance round NFZ spots, boundary length — on a 100–200 ft window with a shortest-FFZ setting, plus 🗺 Map report: one HTML file with a sortable site list and a zoomable map of every site's FFZ regions and assets. v1.17 (#353): ⛰ Terrain Profile — for every site, how much the ground rises and falls and how many fixed-altitude FFZs it would need (same maths as the Site Setup Tools ⛰ Profiler), NFZ candidates, and which FFZs on the site today sit over more ground change than the limit; sortable, per-site FFZ list, Copy → Sheets / CSV. v1.15 (#351): ⛰ Base & Safe Zone Altitude is fast — the ground under every point is read in one batched pass (USGS 10 m), and Percepto's own terrain is then read only for the rows that came out yellow / red; each row says where its ground value came from. v1.14 (#351): ⛰ Base & Safe Zone Altitude — for every site, the saved altitude of each base station and safe zone next to the ground elevation directly under it; more than 5 ft apart = yellow, more than 10 ft = red (both editable); Copy → Sheets, CSV and a self-contained HTML report. v1.13 (#350): ✅ Pad Capture ⬇ Report — optional comparison with another reported figure, a 'what this means' statement, an owner per recommended action, up to 12 weeks back. v1.12 (#350): ✅ Pad Capture fix — a nav whose altitude is outside its zone's band is NOT a shot the drone cannot take (those are flown and photographed every week); only a position outside every FFZ / flight path counts, and never a shot that was photographed in the latest week. v1.11 (#350): ✅ Pad Capture cross-checks every planned shot against the site setup — a shot whose nav sits outside every FFZ / off every flight path (or outside their altitude band) is flagged as a plan problem, not a drone miss. v1.10 (#350): ✅ Pad Capture — click a pad to see each planned shot per week (taken / nearest picture N ft away / at the spot but facing N° off). v1.09 (#350): ✅ Pad Capture ⬇ Report — one self-contained HTML page (weekly chart, by site, by mission, never-caught pads). v1.08 (#350): ✅ Pad Capture says WHY a pad was not caught (site did not fly that week / pad not visited / N shots short / right spot but facing the wrong way) + flights per site per week. v1.07 (#350): ✅ Pad Capture — how many pads sit inside the macro missions and, week by week (Mon–Sun), how many had every planned snapshot really taken from its planned position. v1.06 (#346): ⏱ Hours & Cycle — the per-base monthly hours table sits at the top (panel: right under the totals; HTML report: second card), no row to open or list to scroll. v1.05 (#346): ⏱ Hours & Cycle shows flight hours per base for each calendar month (last 6 months in the panel, all 18 in the HTML report). v1.04 (#346): ⏱ Hours & Cycle counts only COMPLETED runs (a mission flown over several battery flights is one run), keeps cycles hit by an outage apart from normal operation, adds flights per cycle and a per-base breakdown when mission names say 'Base N'; the saved logs are re-read once. v1.03 (#346): ⏱ Hours & Cycle — total flight hours over the last 18 / 12 / 6 / 3 months (+ custom range, Jump To Alert broken out, monthly bars) and how long a FULL mission cycle takes (by pad code or mission name, Jump To Alert + excluded names left out, current mission set + set-changed warning), per site and all picked sites together; ⬇ self-contained HTML report; each site's log is cached so a re-run reads only the new flights. v1.02 (#345): 📅 Sweep Scheduler — 'Fly next' strip with a 2nd and 3rd choice at other sites, a flights-done column (2 of ~5), and the distance to each mission's farthest step measured along the site setup (close / medium / far once you enter the cut-offs). v1.01 (#344): 📅 Sweep Scheduler keeps its last run (it is back after a reload) and ▶ Update reads only the flights since then; missions and docked drones are re-read once a day. v1.00 (#343): 🔋 Sweep Scheduler shows each site's battery type and usage, read from the Pulse maintenance dashboard table while that page is open in another tab (the tab reloads itself every 10 h). v0.90 (#341): 📰 Report cards show each asset's findings in the last 12 / 6 / 3 months with a rising / steady / falling cue (the 'days flagged' number is gone from the cards). v0.89 (#341): 📈 Findings Report keeps its last finished run (browser IndexedDB) — it is back after a reload, so filters, the report period and every export work without re-running; ✕ Clear forgets it. v0.88 (#341): 📈 Findings Report gains 📰 Report — a print-ready (Save as PDF) narrative for the last 7 / 14 / 30 days: one card per asset with its 12-month history, assets that keep coming back, trend, by site; the earlier HTML is now 📊 Dashboard; finding types that differ only by capitalisation are merged. v0.87 (#341): 📈 Findings Report — the Data View Issues tab (emissions and every other finding type) across the picked sites: findings per month and per 100 flights, assets flagged on 2+ days, by type / component / site, rejected + status + type filters, issues CSV, site×month CSV and a self-contained HTML report whose rows link to the site and the issue. v0.86: 📅 Sweep Scheduler gains a 📆 Calendar view (the forecast day by day, Mon–Fri weeks, exports). v0.85 (#335): 📅 Sweep Scheduler — for a client's recurring inspection missions (first profile: Client C feeder poles) it reads the live mission bank, the flown log and each base's docked drone, works out how old each mission's oldest pole is (count-back to 90 % of a full sweep), and lists what to fly next in order with flights planned per month, flights per sweep, payload (4.0 / 3.0 / none), per-site schedule switches, mission holds, Sheets / CSV / Slack text. v0.84 (#334): ⚙ ESC Sweep — for every flown flight of the picked sites × date window, download the log archive (in memory only), read the ESC telemetry and list each flight where the drone raised the ESC ratio alarm (false alarm vs real) plus long takeoff spikes; capped per run with Continue, Pause / Stop, gentle mode, finished flights remembered, Sheets / CSV, each row links to the full Mission Logs card. v0.82 (#331): 🎬 Mission Review — sweep the mission log of the picked sites (or every site) for flagged flights; checks are a registry (first: flew but NO video; also no images / fewer images than planned / landing failed); per-site counts, every flight a link to its Mission Playback, Copy → Sheets / CSV. v0.79 (#329): 🚩 SOP Sweep — run Site-Setup SOP checks across the picked sites (or every site) from LIVE /map_objects/; first check = FP ⨯ FP crossing (segments that cross / T / overlap with no shared vertex); per-site rows, 🎯 fly-to on the landing map, ↗ opens the site in a NEW tab and jumps to the spot (?aim-goto deep link, Site Setup Tools v4.498+), Copy → Sheets / CSV. v0.78 (#318): 🖼 Map Export — renders what the landing map shows (KML layers, cross-ref bands, site setups, site names) on its own canvas at print size with basemap tiles, legend, scale bar, north arrow, title and a dead-space trim (transparent outside the content); preview modal with toggles; ⬇ PNG poster or 🌐 self-contained interactive HTML (small, zooms forever). v0.77: Site setups scope — draw the FFZs / flight paths / assets of ONLY the sites matching a names box or the 📦 Fleet Data pick (independent of the label filter, "= labels" copies it) so another client's setup never shows on a shared map. v0.76: site labels "Only matching / picked" mode (names box or the 📦 Fleet Data pick keep their label, every other site name hidden), 🗺 on-map legend (cross-ref bands + numbers, shown KML layers, site-setup colours) and 📷 Client view (names hidden, legend on, panel + button tucked away for a screenshot; ↩ Exit restores). v0.75: 📊 Fleet Metrics follows the 📦 Fleet Data pick ("picked only" checkbox, on by default; nothing picked → every site) — table, totals, Sheets / CSV and 🛂 Approval FPs. v0.67 (#285): 📡 Coverage — radius circles on the landing map (any Ø, drag centre / edge, live count of sites inside under a fully-inside / centre-inside rule, KML export), footprint of the picked sites (span, convex hull, smallest enclosing circle, site extents + FFZ acreage), 🧠 Best spot (centre covering the MOST sites at a Ø — exact candidate search) + 🗂 Plan all (greedy: how many circles cover every site), 📏 two-click ruler. v0.57 (#274): data check shows whether the skipped no-duration rows carry images / videos (+ first video object), and 🔎 probes one /missions/ page without the field filter to list every server field (hunting an abort / end-reason field). v0.56 (#274): 📋 Copy check button on the data check. v0.55 (#276): Utilization lenses — 🧑‍✈️ Pilots / 🛸 Drones / 📍 Sites / 🏢 Clients (sites + clients: flights, drone-hrs, air, flyable drone-hrs, util %, coverage, sites never flown, incomplete, capture %, gaps); Drones gain flyable hrs + util %. v0.54 (#274): Incomplete flights + Capture % from planned-vs-actual image counts (Pilots / Pilot-days / Flights), raw state codes + mission_data_reports sample in the data check. v0.53 (#274): ⚙ Site rules is a real button. v0.52 (#274): Pilot Utilization hides all-zero / blank columns (panel + Sheets + CSV) with a 'hidden:' note and a checkbox to show them. v0.51 (#275): 🕘 remembered site selections in the Fleet Data picker — Recent (auto-noted by every run) + Saved (named), one pick re-selects the sites and filter. v0.50 (#274): Night hours unioned like air time (was summed per drone), Landing-failed column from landing_is_failed, data check shows flown rows by state. v0.49 (#274): ⚙ per-site rules (24/7 / day / night / custom window from NOAA sunrise-sunset at the site, 1:1 flag, drone count) → flyable drone-hrs + pool util % per date/hour, Locked-1:1 vs Flex air + Drones ⌀ (flex) + 1:1-overlap flags per pilot, Night hours; rules re-aggregate instantly. v0.48 (#274): Drones tab (air / idle days / longest gap / since last per drone) + Hours tab (drones airborne and pilots active by local hour) + fleet peak-airborne chip — the drone side of the utilization question. v0.47 (#274): 🔬 Data check (states / durations / landed-vs-duration verdict / same-drone overlap / attribution), flight end = duration | landed time, click a Pilot-day row for its flight-by-flight union trace. v0.46 (#274): 🧑‍✈️ Pilot Utilization — air time per pilot per local day as the UNION of flight intervals (1-to-many: overlapping drones count once), drone-hrs, util % of shift, 1/2/3/4+ drone breakdown, best/lightest day; sortable Pilots / Pilot-days / Dates / Flights tabs, Copy → Sheets / CSV. v0.41 (#270): 📊 Entities → Sheets from the site picker — every entity of every picked site as ONE table (per-type checkboxes, "Key: value | …" descriptions split into Desc: columns, optional coordinates / raw JSON), rich-clipboard Copy → Sheets or CSV download. v0.32 (#264): 🗺 KML exports from the site picker — ⭕ one enclosing circle per site (min enclosing circle + pad, folder per client) and 🗺 every picked site's setup in ONE KML (Site Setup Analyzer layout, 2D/3D). v0.28: 📐 cross-ref target "Base stations — straight-line range" (Tattu ≤14,000 ft / Tulip ≤18,000 ft from each site's base, per-base breakdown) = what a KML network can reach unshielded. v0.27 (#259): 📦 Fleet Data — pick any sites, browse their LIVE site setup / missions / mission log in-tool, export the selection as one ZIP (per-site JSON + CSV, combined CSVs, optional GPS tracks, date-ranged mission log). v0.26 (#259): 📊 Fleet Metrics — every site's setup (entities, FFZ/FP/NFZ/markers, acres, miles, equipment, states, pilot validation) + mission (count, steps, step mix, planned mi/h) numbers in one sortable table with column sets, fleet totals, per-site detail, Sheets/CSV export — computed from the Site Watch snapshots (sha-diffed, only changed sites re-download). v0.25 (#257): 🚩 Fleet Issues section — front door to AIM Issues' fleet panel (every site's issues in one place) with live open/pending/my-review counts + a badge on the button. v0.1 (#250 layer 1): ⚠ Overlap Sweep — checks EVERY pair of sites for geographic overlap (Site Watch snapshot bboxes prefilter candidate pairs, live /map_objects/ supplies current geometry, segment-to-segment math, threshold default 200 ft) with a per-pair conflict report + site links; per-site on/off for duplicate/OFFLINE copies. 📊 Fleet Metrics — per-site FFZ/FP/asset counts from the snapshot index. v0.2: /sites/ status surfaced everywhere (probe-confirmed payload: id/name/location/status) + optional "Production only" sweep filter. v0.3: sweep results draw ON the landing map — a pin at each conflicting pair's closest approach (red = overlap, orange = near), 🎯 per pair row flies the map there, "Show on map" toggle. Panel is built as sections so future fleet tools slot in.
 // @author       Payden
 // @match        *://percepto.app/*
 // @match        *://qa.percepto.app/*
@@ -21,6 +21,7 @@
 // @connect      pdi.scinet.usda.gov
 // @connect      services6.arcgis.com
 // @connect      hexdb.io
+// @connect      tfr.faa.gov
 // @connect      feature.geographic.texas.gov
 // @require      https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/vendor/lerc-2.0.0.js
 // @require      https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/vendor/polygon-clipping-0.15.7.umd.js
@@ -196,7 +197,7 @@
     if (location.hostname === 'pulse.percepto.app') { pulseBridge(); return; }
 
     const SCRIPT_ID = 'aim-fleet-tools';
-    const SCRIPT_VERSION = '1.43';
+    const SCRIPT_VERSION = '1.44';
     const CONTROL_CHANNEL_NAME = 'AIM_CONTROL_CHANNEL';
 
     // ------------------------------------------------------------------
@@ -8844,6 +8845,7 @@
     const FT3D_SETUP_CAP = 60;      // picked sites drawn with their real setup
     const FT3D_LIFT_M = 40;         // outlines sit this far above the ground so they are never buried
     let ft3dBusy = false, ft3dHandler = null, ft3dKey = '';
+    let ft3dLast = null;            // { sites, grounds } of the view that is open — airspace and crops work from it
     const ft3dXml = (v) => String(v == null ? '' : v).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
     function ft3dClose() {
         const el = document.getElementById(FT3D_OVERLAY_ID);
@@ -8978,12 +8980,229 @@
         if (setupFail) notes.push(`${setupFail} picked site setup(s) could not be read and show as an extent only`);
         if (setupFolders.length) out.push(`<Folder><name>Site setups (picked)</name>${setupFolders.join('')}</Folder>`);
         out.push('</Document></kml>');
+        ft3dLast = { sites, grounds: g.grounds };
         const refI = g.anyKnown ? 0 : -1;
         return {
             kml: out.join(''), notes, count: sites.length, setups: setupFolders.length,
             ref: refI >= 0 ? { lat: sites[0].lat, lng: sites[0].lng, groundM: g.grounds[0] } : null,
         };
     }
+    // ---- v1.44: ✈ airspace + 🌾 crops for the 3D fleet view ----
+    const FT3D_FAA = 'https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services';
+    const FT3D_TFR_LIST = 'https://tfr.faa.gov/tfrapi/exportTfrList';
+    const FT3D_TFR_DETAIL = (id) => `https://tfr.faa.gov/download/detail_${String(id).replace(/\//g, '_')}.xml`;
+    const FT3D_AIR_PAD_DEG = 0.3;   // look this far beyond the fleet (about 20 miles)
+    const FT3D_TFR_MAX = 80;
+    function ft3dGmText(url, ms, headers) {
+        return new Promise((resolve, reject) => {
+            if (typeof GM_xmlhttpRequest !== 'function') { reject(new Error('GM_xmlhttpRequest not available')); return; }
+            try {
+                GM_xmlhttpRequest({
+                    method: 'GET', url, timeout: ms || 20000, headers: headers || {},
+                    onload: (r) => (r.status >= 200 && r.status < 300) ? resolve(r.responseText) : reject(new Error(`HTTP ${r.status}`)),
+                    onerror: () => reject(new Error('network error')), ontimeout: () => reject(new Error('timed out')),
+                });
+            } catch (e) { reject(e); }
+        });
+    }
+    // One altitude limit → { ft, ref } with ref 'SFC' (the ground), 'AGL' or 'MSL'; null = not given.
+    function ft3dLimit(val, uom, code) {
+        if (val === null || val === undefined || val === '') return null;
+        const v = Number(val);
+        if (!isFinite(v) || v <= -9000) return null;
+        const u = String(uom || '').trim().toUpperCase(), c = String(code || '').trim().toUpperCase();
+        if (u === 'FL' || c === 'STD') return { ft: v * 100, ref: 'MSL' };
+        if (c === 'SFC' || c === 'AGL' || c === 'HEI') return v <= 0 ? { ft: 0, ref: 'SFC' } : { ft: v, ref: 'AGL' };
+        return { ft: v, ref: 'MSL' };
+    }
+    function ft3dInRing(lat, lng, ring) {   // ring = [[lat, lng], …]
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const yi = ring[i][0], xi = ring[i][1], yj = ring[j][0], xj = ring[j][1];
+            if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
+        }
+        return inside;
+    }
+    function ft3dRingDistM(lat, lng, ring) {   // to the ring's SEGMENTS, not its vertices
+        const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+        let best = Infinity;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const ax = (ring[j][1] - lng) * kx, ay = (ring[j][0] - lat) * ky, bx = (ring[i][1] - lng) * kx, by = (ring[i][0] - lat) * ky;
+            const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+            const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+            const d = Math.hypot(ax + t * dx, ay + t * dy);
+            if (d < best) best = d;
+        }
+        return best;
+    }
+    function ft3dParseTfr(xml) {
+        const hemi = (t) => { const m = String(t || '').trim().match(/^([\d.]+)([NSEW])$/); if (!m) return NaN; const v = Number(m[1]); return (m[2] === 'S' || m[2] === 'W') ? -v : v; };
+        const groups = [];
+        const gRe = /<TFRAreaGroup>([\s\S]*?)<\/TFRAreaGroup>/g;
+        let gm;
+        while ((gm = gRe.exec(xml))) {
+            const g = gm[1];
+            const s1 = (re) => { const m = g.match(re); return m ? m[1] : null; };
+            const ring = [];
+            let circle = null;
+            const avxRe = /<Avx>([\s\S]*?)<\/Avx>/g;
+            let am;
+            while ((am = avxRe.exec(g))) {
+                const av = am[1];
+                const lat = hemi((av.match(/<geoLat>([^<]*)</) || [])[1]), lng = hemi((av.match(/<geoLong>([^<]*)</) || [])[1]);
+                const t = ((av.match(/<codeType>([^<]*)</) || [])[1] || '').trim();
+                if (t === 'CIR' && isFinite(lat) && isFinite(lng)) {
+                    const rad = Number(s1(/<valRadiusArc>([^<]*)</)), uom = (s1(/<uomRadiusArc>([^<]*)</) || 'NM').trim();
+                    if (isFinite(rad) && rad > 0) circle = { lat, lng, radM: rad * (uom === 'KM' ? 1000 : uom === 'M' ? 1 : 1852) };
+                } else if (isFinite(lat) && isFinite(lng)) ring.push([lat, lng]);
+            }
+            if (ring.length < 3 && circle) {
+                for (let i = 0; i < 36; i++) { const th = i * Math.PI / 18; ring.push([circle.lat + circle.radM * Math.cos(th) / 110540, circle.lng + circle.radM * Math.sin(th) / (111320 * Math.cos(circle.lat * Math.PI / 180))]); }
+            }
+            if (ring.length < 3) continue;
+            const lowVal = Number(s1(/<valDistVerLower>([^<]*)</)), lowCode = (s1(/<codeDistVerLower>([^<]*)</) || '').trim();
+            groups.push({
+                ring,
+                lo: (!isFinite(lowVal) || lowVal <= 0 || lowCode === 'SFC') ? { ft: 0, ref: 'SFC' } : ft3dLimit(lowVal, s1(/<uomDistVerLower>([^<]*)</), lowCode),
+                hi: ft3dLimit(s1(/<valDistVerUpper>([^<]*)</), s1(/<uomDistVerUpper>([^<]*)</), s1(/<codeDistVerUpper>([^<]*)</)),
+                dateEff: s1(/<dateEffective>([^<]*)</), dateExp: s1(/<dateExpire>([^<]*)</),
+            });
+        }
+        return groups;
+    }
+    async function ft3dAirspace() {
+        if (!ft3dLast || !ft3dLast.sites.length) throw new Error('open the 3D fleet view first');
+        const sites = ft3dLast.sites, grounds = ft3dLast.grounds;
+        let w = Infinity, e = -Infinity, so = Infinity, n = -Infinity;
+        const probes = sites.map((s, i) => {   // centre + extent corners stand for the site
+            const b = s.box, pts = [[s.lat, s.lng]];
+            if (b) pts.push([b.minLat, b.minLng], [b.minLat, b.maxLng], [b.maxLat, b.minLng], [b.maxLat, b.maxLng]);
+            pts.forEach(q => { if (q[1] < w) w = q[1]; if (q[1] > e) e = q[1]; if (q[0] < so) so = q[0]; if (q[0] > n) n = q[0]; });
+            return { name: s.name, pts, groundFt: grounds[i] * 3.28084, lat: s.lat, lng: s.lng };
+        });
+        w -= FT3D_AIR_PAD_DEG; e += FT3D_AIR_PAD_DEG; so -= FT3D_AIR_PAD_DEG; n += FT3D_AIR_PAD_DEG;
+        const notes = [], volumes = [];
+        const add = (rings, base) => {
+            rings = rings.filter(r => r.length >= 3);
+            if (!rings.length) return;
+            const under = probes.filter(p => rings.some(r => p.pts.some(q => ft3dInRing(q[0], q[1], r))));
+            let distM = Infinity;
+            if (!under.length) probes.forEach(p => rings.forEach(r => { const d = ft3dRingDistM(p.lat, p.lng, r); if (d < distM) distM = d; }));
+            const lo = base.lo;
+            // Does it reach the ground at a site under it? (a floor given above sea level is compared with that site's own ground)
+            const surface = under.length > 0 && (!lo || lo.ref === 'SFC' || (lo.ref === 'MSL' && under.some(p => lo.ft <= p.groundFt)));
+            volumes.push(Object.assign(base, {
+                inside: under.length > 0, surface, sites: under.map(p => p.name).slice(0, 40), siteCount: under.length,
+                distNm: under.length ? 0 : +(distM / 1852).toFixed(1),
+                rings: rings.map(r => { const step = Math.max(1, Math.ceil(r.length / 300)); return r.filter((_, i) => i % step === 0).map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]); }),
+            }));
+        };
+        const q = async (service, outFields, where) => {
+            const params = new URLSearchParams({
+                f: 'json', geometry: `${w},${so},${e},${n}`, geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects',
+                outFields, returnGeometry: 'true', outSR: '4326', geometryPrecision: '5', maxAllowableOffset: '0.0003', where: where || '1=1',
+            });
+            const r = await fetchWithTimeout(`${FT3D_FAA}/${service}/FeatureServer/0/query?${params.toString()}`, {}, 30000);
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const d = await r.json();
+            if (d.error) throw new Error(d.error.message || 'FAA service error');
+            if (d.exceededTransferLimit) notes.push(`${service.replace(/_/g, ' ')}: the FAA service returned only part of its answer, so some volumes may be missing`);
+            return d.features || [];
+        };
+        const lim = 'LOWER_VAL,LOWER_CODE,LOWER_UOM,UPPER_VAL,UPPER_CODE,UPPER_UOM';
+        const jobs = await Promise.allSettled([
+            q('Class_Airspace', `NAME,CLASS,LOCAL_TYPE,${lim}`, "CLASS IN ('B','C','D') OR LOCAL_TYPE IN ('CLASS_E2','CLASS_E3','CLASS_E4')"),
+            q('Special_Use_Airspace', `NAME,TYPE_CODE,TIMESOFUSE,${lim}`),
+            q('Prohibited_Areas', `NAME,TYPE_CODE,${lim}`),
+        ]);
+        const got = (i, label) => {
+            if (jobs[i].status === 'fulfilled') return jobs[i].value;
+            console.error(`${TAG} 3D airspace: ${label} could not be read:`, jobs[i].reason);
+            notes.push(`${label} could not be read (${(jobs[i].reason && jobs[i].reason.message) || jobs[i].reason}), so it is missing from this view`);
+            return [];
+        };
+        const ringsOf = (f) => ((f.geometry && f.geometry.rings) || []).map(r => r.map(xy => [xy[1], xy[0]]));
+        got(0, 'Controlled airspace').forEach(f => {
+            const a = f.attributes || {};
+            if (!a.NAME) return;
+            add(ringsOf(f), { kind: 'class', name: a.NAME, cls: a.CLASS || '?', sub: String(a.LOCAL_TYPE || '').replace(/^CLASS_/, ''), lo: ft3dLimit(a.LOWER_VAL, a.LOWER_UOM, a.LOWER_CODE), hi: ft3dLimit(a.UPPER_VAL, a.UPPER_UOM, a.UPPER_CODE) });
+        });
+        got(1, 'Special-use airspace').concat(got(2, 'Prohibited areas')).forEach(f => {
+            const a = f.attributes || {};
+            if (!a.NAME) return;
+            add(ringsOf(f), { kind: 'sua', name: a.NAME, cls: String(a.TYPE_CODE || '?').trim(), times: a.TIMESOFUSE ? String(a.TIMESOFUSE).slice(0, 160) : '', lo: ft3dLimit(a.LOWER_VAL, a.LOWER_UOM, a.LOWER_CODE), hi: ft3dLimit(a.UPPER_VAL, a.UPPER_UOM, a.UPPER_CODE) });
+        });
+        // Live TFRs: every listed TFR is read and kept if it falls inside the fleet's area.
+        let tfrN = 0;
+        try {
+            const list = JSON.parse(await ft3dGmText(FT3D_TFR_LIST, 20000, { 'Accept': 'application/json' }));
+            if (!Array.isArray(list)) throw new Error('unexpected list');
+            if (list.length > FT3D_TFR_MAX) notes.push(`only the first ${FT3D_TFR_MAX} of ${list.length} listed TFRs were read`);
+            const todo = list.slice(0, FT3D_TFR_MAX);
+            const now = Date.now();
+            let bad = 0;
+            const worker = async () => {
+                while (todo.length) {
+                    const t = todo.shift();
+                    let groups;
+                    try { groups = ft3dParseTfr(await ft3dGmText(FT3D_TFR_DETAIL(t.notam_id), 20000)); }
+                    catch (e2) { bad++; console.warn(`${TAG} 3D airspace: TFR ${t.notam_id} could not be read:`, e2); continue; }
+                    groups.forEach(g2 => {
+                        const expMs = g2.dateExp ? Date.parse(g2.dateExp + 'Z') : NaN, effMs = g2.dateEff ? Date.parse(g2.dateEff + 'Z') : NaN;
+                        if (isFinite(expMs) && expMs < now) return;
+                        if (!g2.ring.some(p => p[0] >= so && p[0] <= n && p[1] >= w && p[1] <= e)) return;   // not in the fleet's area
+                        tfrN++;
+                        add([g2.ring], { kind: 'tfr', name: `TFR ${t.notam_id}`, cls: 'TFR', lo: g2.lo, hi: g2.hi,
+                            times: `${isFinite(effMs) && effMs > now ? 'Upcoming' : 'Active'}: ${g2.dateEff || '?'} to ${g2.dateExp || '?'} UTC. ${String(t.type || '')} ${String(t.description || '')}`.slice(0, 220) });
+                    });
+                }
+            };
+            await Promise.all(Array.from({ length: 6 }, worker));
+            if (bad) notes.push(`${bad} TFR(s) could not be read and are missing`);
+        } catch (e3) {
+            console.error(`${TAG} 3D airspace: TFRs could not be read:`, e3);
+            notes.push(`live TFRs could not be read (${(e3 && e3.message) || e3}), so they are missing from this view`);
+        }
+        volumes.sort((a, b) => (b.surface - a.surface) || (b.siteCount - a.siteCount) || (a.distNm - b.distNm));
+        const med = grounds.slice().sort((a, b) => a - b)[Math.floor(grounds.length / 2)];
+        console.log(`${TAG} 3D airspace: ${volumes.length} volume(s) (${tfrN} TFR) around ${sites.length} site(s)`);
+        return { fleet: true, siteCount: sites.length, volumes, airports: [], notes, radiusMi: Math.round(FT3D_AIR_PAD_DEG * 69), stripNm: 3, siteGroundFt: Math.round(med * 3.28084) };
+    }
+    // 🌾 One crop picture per site (its extent + about a mile), from the same USDA service and crop choice as the 🌾 Crops section.
+    async function ft3dCrops(progress) {
+        if (!ft3dLast || !ft3dLast.sites.length) throw new Error('open the 3D fleet view first');
+        const codes = crSelCodes();
+        if (!codes.length) throw new Error('every crop is switched off in the 🌾 Crops section');
+        const timeMs = await crLatestTime();
+        const rule = crRenderingRule(codes);
+        const sites = ft3dLast.sites, grounds = ft3dLast.grounds;
+        const tiles = [];
+        let done = 0, failed = 0;
+        const todo = sites.map((s, i) => ({ s, i }));
+        const b64 = (buf) => { const u = new Uint8Array(buf); let bin = ''; for (let k = 0; k < u.length; k += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(k, k + 0x8000)); return btoa(bin); };
+        const worker = async () => {
+            while (todo.length) {
+                const { s, i } = todo.shift();
+                const pad = 0.015, b = s.box;
+                const west = (b ? b.minLng : s.lng - 0.01) - pad, east = (b ? b.maxLng : s.lng + 0.01) + pad;
+                let south = (b ? b.minLat : s.lat - 0.01) - pad, north = (b ? b.maxLat : s.lat + 0.01) + pad;
+                // Picture size FROM the box shape: the service quietly changes a box whose shape does not match the size.
+                const W = 768, H = Math.max(64, Math.min(2048, Math.round(W * (north - south) / (east - west))));
+                north = south + H * (east - west) / W;
+                const params = new URLSearchParams({ bbox: `${west},${south},${east},${north}`, bboxSR: '4326', imageSR: '4326', size: `${W},${H}`, format: 'png32', transparent: 'true', time: String(timeMs), f: 'image', renderingRule: rule });
+                try {
+                    const buf = await crFetchBuf(`${CR_URL}/exportImage?${params.toString()}`);
+                    if (buf.byteLength > 400) tiles.push({ west, south, east, north, groundM: grounds[i], url: 'data:image/png;base64,' + b64(buf) });
+                } catch (e) { failed++; console.warn(`${TAG} 3D crops: picture for site ${s.id} failed:`, e); }
+                done++;
+                if (progress) progress(`Crops… ${done}/${sites.length}`);
+            }
+        };
+        await Promise.all(Array.from({ length: CR_CONCURRENCY }, worker));
+        console.log(`${TAG} 3D crops: ${tiles.length} picture(s), ${failed} failed, CDL ${crYear(timeMs)}`);
+        return { tiles, failed, year: crYear(timeMs), legend: codes.map(c => ({ name: CR_NAME[c] || String(c), col: CR_HEX[c] })), allCrops: ftCfg.cr.mode === 'all' };
+    }
+
     async function ft3dOpen() {
         if (ft3dBusy) return;
         ft3dBusy = true;
@@ -8999,7 +9218,8 @@
             const frame = document.createElement('iframe');
             frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
             frame.setAttribute('allow', 'fullscreen');
-            let sent = false, booted = false, stage = '', viewerErr = '';
+            let sent = false, booted = false, stage = '', viewerErr = '', airBusy = false, cropBusy = false;
+            const post = (msg) => { try { frame.contentWindow.postMessage(msg, FT3D_ORIGIN); } catch (e) { console.warn(`${TAG} 3D view: could not reach the viewer:`, e); } };
             const note = built.notes.length ? ' Note: ' + built.notes.join('; ') + '.' : '';
             ft3dHandler = (ev) => {
                 if (ev.origin !== FT3D_ORIGIN || ev.source !== frame.contentWindow) return;
@@ -9013,6 +9233,19 @@
                     console.log(`${TAG} 3D view: ${built.count} site(s) handed to the viewer (${(built.kml.length / 1024).toFixed(0)} KB)`);
                 } else if (d.type === 'AIM_3D_CLOSE') {
                     ft3dClose();
+                } else if (d.type === 'AIM_3D_AIRSPACE') {
+                    if (airBusy) return;
+                    airBusy = true;
+                    ft3dAirspace().then((data) => post({ type: 'AIM_3D_AIRSPACE_RESULT', ok: true, data }))
+                        .catch((e) => { console.error(`${TAG} 3D airspace failed:`, e); post({ type: 'AIM_3D_AIRSPACE_RESULT', ok: false, text: e && e.message ? e.message : String(e) }); })
+                        .finally(() => { airBusy = false; });
+                } else if (d.type === 'AIM_3D_CROPS') {
+                    if (cropBusy) return;
+                    cropBusy = true;
+                    ft3dCrops((text) => post({ type: 'AIM_3D_CROPS_PROGRESS', text }))
+                        .then((data) => post({ type: 'AIM_3D_CROPS_RESULT', ok: true, data }))
+                        .catch((e) => { console.error(`${TAG} 3D crops failed:`, e); post({ type: 'AIM_3D_CROPS_RESULT', ok: false, text: e && e.message ? e.message : String(e) }); })
+                        .finally(() => { cropBusy = false; });
                 } else if (d.type === 'AIM_3D_OPEN_SITE') {
                     const id = String(d.id || '');
                     if (/^\d+$/.test(id) && rawSites && rawSites[id]) window.open(siteSetupUrl(id), '_blank', 'noopener');

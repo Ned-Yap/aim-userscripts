@@ -139,6 +139,10 @@
     #lte b { color: #7adfe6; }
     #air { position: absolute; left: 300px; bottom: 34px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 380px; max-width: calc(100% - 660px); min-width: 260px; max-height: 40%; overflow-y: auto; white-space: normal; box-sizing: border-box; }
     #air b { color: #7adfe6; }
+    #crops { position: absolute; right: 10px; bottom: 34px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; max-width: 250px; max-height: 50%; overflow-y: auto; white-space: normal; font-size: 12px; }
+    #crops b { color: #7adfe6; }
+    #crops .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    #crops .look { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; margin-top: 6px; color: #9fb0bf; }
     #air .verdict { margin: 5px 0 6px; padding: 5px 7px; border-radius: 4px; background: #11161c; border-left: 3px solid #7ee08a; }
     #air .verdict.warn { border-left-color: #ffb347; }
     #air .verdict.bad { border-left-color: #ff5252; }
@@ -169,6 +173,7 @@
     <label title="When on, a see-through cylinder of this radius is drawn around the point you right-click, so you can see what falls inside it."><input id="tring" type="checkbox" style="vertical-align:middle"> Cylinder</label><input id="tringft" type="number" value="50" min="1" step="5" style="width:58px" title="Cylinder radius in feet"><span style="color:#9fb0bf">ft</span>
     <button id="tlte" style="display:none;background:#2a3642;color:#dbe4ec" title="Colour the flown path by the drone's cell signal during this flight. Downloads the flight's log from AIM (can take a minute).">📶 LTE signal</button>
     <button id="tair" style="background:#2a3642;color:#dbe4ec" title="Show the charted airspace around this site as 3D volumes: Class B / C / D, special-use areas, live TFRs and nearby airports. FAA public data.">✈ Airspace</button>
+    <button id="tcrops" style="display:none;background:#2a3642;color:#dbe4ec" title="Lay the USDA cropland picture over each site (the crops chosen in Fleet Tools → Crops). Flat, see-through, on / off.">🌾 Crops</button>
     <label id="snameswrap" style="display:none" title="Show or hide the site names. The pins stay."><input id="tsnames" type="checkbox" checked style="vertical-align:middle"> Site names</label>
     <label id="bnameswrap" style="display:none" title="Show or hide the base station names. The pins stay."><input id="tbnames" type="checkbox" checked style="vertical-align:middle"> Base names</label>
     <label id="distwrap" style="display:none" title="Show the straight-line distance from each drone position (N) to what it was aimed at (S), on the sightlines."><input id="tdist" type="checkbox" style="vertical-align:middle"> N→S distances</label>
@@ -177,7 +182,7 @@
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
-<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="air"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
+<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="air"></div><div id="crops"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
 window.__aimStart = function() {
     if (window.__aimStarted) return;
@@ -1152,6 +1157,7 @@ window.__aimStart = function() {
     // How far the floor is above this site's ground, in feet (0 = reaches the ground, null = cannot tell).
     function airFloorAbove(v) {
         if (!v.lo || v.lo.ref === 'SFC') return 0;
+        if (airData && airData.fleet && v.surface) return 0; // worked out per site by Fleet Tools
         if (v.lo.ref === 'AGL') return v.lo.ft;
         return airData && typeof airData.siteGroundFt === 'number' ? Math.max(0, v.lo.ft - airData.siteGroundFt) : null;
     }
@@ -1228,6 +1234,11 @@ window.__aimStart = function() {
         airLegend();
     }
     function airRelation(v) {
+        if (airData && airData.fleet) {
+            if (!v.siteCount) return 'no site under it' + (v.distNm > 0 ? ', nearest ' + v.distNm.toLocaleString() + ' NM' : '');
+            const names = (v.sites || []).slice(0, 6).join(', ') + (v.siteCount > 6 ? ' and ' + (v.siteCount - 6) + ' more' : '');
+            return (v.surface ? 'REACHES THE GROUND at ' : 'over ') + v.siteCount + ' site' + (v.siteCount === 1 ? '' : 's') + ': ' + names;
+        }
         if (!v.inside) return v.distNm > 0 ? v.distNm.toLocaleString() + ' NM from the site' : 'right at the edge of the site';
         const up = airFloorAbove(v);
         if (up === 0) return 'OVER THE SITE, down to the ground';
@@ -1245,13 +1256,19 @@ window.__aimStart = function() {
         box.textContent = '';
         const d = airData;
         const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.style.cssText = 'float:right;cursor:pointer;color:#9fb0bf'; x.addEventListener('click', () => setAir(false));
-        const h = document.createElement('b'); h.textContent = '✈ Airspace within ' + d.radiusMi + ' miles';
+        const h = document.createElement('b'); h.textContent = d.fleet ? '✈ Airspace around the fleet' : '✈ Airspace within ' + d.radiusMi + ' miles';
         box.appendChild(x); box.appendChild(h);
         // One plain line: what does this mean for flying here?
         const over = d.volumes.filter((v) => v.inside);
         const ground = over.filter((v) => airFloorAbove(v) === 0);
         const verdict = document.createElement('div'); verdict.className = 'verdict';
-        if (ground.length) {
+        if (d.fleet) {
+            const hit = new Set(), under = new Set();
+            d.volumes.forEach((v) => (v.sites || []).forEach((nm) => { under.add(nm); if (v.surface) hit.add(nm); }));
+            if (hit.size) { verdict.classList.add('bad'); verdict.textContent = hit.size + ' of ' + d.siteCount + ' sites sit inside airspace that reaches the ground: ' + Array.from(hit).slice(0, 12).join(', ') + (hit.size > 12 ? ' and ' + (hit.size - 12) + ' more' : '') + '. ' + (under.size - hit.size) + ' more sit under a shelf that does not.'; }
+            else if (under.size) { verdict.classList.add('warn'); verdict.textContent = 'No site is inside airspace that reaches the ground. ' + under.size + ' of ' + d.siteCount + ' sit under a shelf.'; }
+            else verdict.textContent = 'None of the ' + d.siteCount + ' sites sits under charted airspace.';
+        } else if (ground.length) {
             verdict.classList.add('bad');
             verdict.textContent = 'Airspace that reaches the ground is over this site: ' + ground.map((v) => airTitle(v.name) + ' (' + airKind(v) + ')').join('; ') + '. Flying here needs it cleared first.';
         } else if (over.length) {
@@ -1281,7 +1298,7 @@ window.__aimStart = function() {
         const foot = document.createElement('div'); foot.className = 'foot';
         const aps = d.airports || [];
         const nearAp = aps[0];
-        let t = aps.length ? aps.length + ' airport' + (aps.length === 1 ? '' : 's') + ' / helipad' + (aps.length === 1 ? '' : 's') + ' within 10 miles (white dots, each with its ' + (d.stripNm || 3) + ' NM ring). Nearest: ' + (nearAp.ident ? nearAp.ident + ' ' : '') + airTitle(nearAp.name) + ', ' + nearAp.distNm + ' NM. ' : 'No airports or helipads within 10 miles. ';
+        let t = d.fleet ? 'Airports are not shown in the fleet view (open a site for those). A site counts as under a volume when its centre or a corner of its extent is inside. ' : aps.length ? aps.length + ' airport' + (aps.length === 1 ? '' : 's') + ' / helipad' + (aps.length === 1 ? '' : 's') + ' within 10 miles (white dots, each with its ' + (d.stripNm || 3) + ' NM ring). Nearest: ' + (nearAp.ident ? nearAp.ident + ' ' : '') + airTitle(nearAp.name) + ', ' + nearAp.distNm + ' NM. ' : 'No airports or helipads within 10 miles. ';
         t += 'FAA public data. "Above ground" floors are drawn from this site\'s ground level. Volumes are drawn no taller than ' + AIR_CAP_FT.toLocaleString() + ' ft above the site. Class A and the wide Class E floors that cover the whole region are left out. Click an outline for its details.';
         (d.notes || []).forEach((n) => { t += ' ⚠ ' + n; });
         foot.textContent = t;
@@ -1726,7 +1743,7 @@ window.__aimStart = function() {
         kmlText = String(p.kml).split('http://maps.google.com/').join('https://maps.google.com/'); // pin icons: ask for https directly
         kmlName = p.name || 'Site';
         fleetMode = !!p.fleet; // many sites at once (Fleet Tools): no buffer check, no airspace, names visible from far out
-        $('tair').style.display = fleetMode ? 'none' : '';
+        $('tcrops').style.display = fleetMode ? '' : 'none';
         if (fleetMode) $('check').style.display = 'none';
         $('snameswrap').style.display = fleetMode ? '' : 'none';
         $('bnameswrap').style.display = fleetMode ? '' : 'none';
@@ -1780,11 +1797,22 @@ window.__aimStart = function() {
             catch (err) { say('LTE signal could not be drawn: ' + (err && err.message ? err.message : err), true); }
             return;
         }
+        if (d.type === 'AIM_3D_CROPS_PROGRESS') { $('tcrops').textContent = '🌾 ' + String(d.text || '').slice(0, 40); return; }
+        if (d.type === 'AIM_3D_CROPS_RESULT') {
+            $('tcrops').disabled = false;
+            const ok = d.ok && d.data && Array.isArray(d.data.tiles) && d.data.tiles.every((t) => t && typeof t.url === 'string' && t.url.indexOf('data:image/png;base64,') === 0 && [t.west, t.south, t.east, t.north, t.groundM].every(Number.isFinite));
+            if (!ok) { $('tcrops').textContent = '🌾 Crops'; say('Crops could not be loaded: ' + String(d.text || 'no pictures came back').slice(0, 200), true); return; }
+            cropData = d.data;
+            try { drawCrops(); setCrops(true); say('Crops loaded: ' + cropData.tiles.length + ' site picture(s), USDA ' + cropData.year + '.'); }
+            catch (err) { say('Crops could not be drawn: ' + (err && err.message ? err.message : err), true); }
+            return;
+        }
         if (d.type === 'AIM_3D_AIRSPACE_RESULT') {
             $('tair').disabled = false;
             if (!d.ok || !d.data || !Array.isArray(d.data.volumes)) { $('tair').textContent = '✈ Airspace'; say('Airspace could not be loaded: ' + String(d.text || 'no data came back').slice(0, 200), true); return; }
             airData = d.data; airOff.clear();
-            try { drawAir(); setAir(true); say('Airspace loaded: ' + airData.volumes.length + ' volume(s) within ' + airData.radiusMi + ' miles. Use "Zoom out to see it all" in the airspace box.'); }
+            if (airData.fleet) airShade = false; // many wide volumes at once: outlines only unless asked
+            try { drawAir(); setAir(true); say('Airspace loaded: ' + airData.volumes.length + ' volume(s) ' + (airData.fleet ? 'around the fleet.' : 'within ' + airData.radiusMi + ' miles.') + ' Use "Zoom out to see it all" in the airspace box.'); }
             catch (err) { say('Airspace could not be drawn: ' + (err && err.message ? err.message : err), true); }
             return;
         }
@@ -1849,6 +1877,50 @@ window.__aimStart = function() {
         const r = ringMeters();
         ringEnts.forEach((e) => { e.cylinder.length = r * 2; e.cylinder.topRadius = r; e.cylinder.bottomRadius = r; });
     });
+    // ── 🌾 Crops (fleet view): one flat, see-through USDA cropland picture per site ──
+    // AIM sends { tiles:[{west,south,east,north,groundM,url}], legend:[{name,col}], year, failed }.
+    let cropLayer = null, cropData = null, cropOn = false, cropAlpha = 0.7;
+    function drawCrops() {
+        if (!cropData || !viewer) return;
+        if (!cropLayer) { cropLayer = new Cesium.CustomDataSource('aim-crops'); viewer.dataSources.add(cropLayer); }
+        cropLayer.entities.removeAll();
+        const off = parseFloat($('off').value) || 0;
+        const far = new Cesium.DistanceDisplayCondition(0, 250000);
+        cropData.tiles.forEach((t) => {
+            cropLayer.entities.add({ rectangle: {
+                coordinates: Cesium.Rectangle.fromDegrees(t.west, t.south, t.east, t.north), height: t.groundM + off + 25,
+                material: new Cesium.ImageMaterialProperty({ image: t.url, transparent: true, color: Cesium.Color.WHITE.withAlpha(cropAlpha) }),
+                distanceDisplayCondition: far,
+            } });
+        });
+        const box = $('crops');
+        box.textContent = '';
+        const x = document.createElement('span'); x.textContent = '✕'; x.style.cssText = 'float:right;cursor:pointer;color:#9fb0bf'; x.addEventListener('click', () => setCrops(false));
+        const h = document.createElement('b'); h.textContent = '🌾 Crops, USDA ' + cropData.year;
+        box.appendChild(x); box.appendChild(h);
+        (cropData.legend || []).forEach((c) => { const row = document.createElement('div'); const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = c.col; row.appendChild(sw); row.appendChild(document.createTextNode(c.name)); box.appendChild(row); });
+        const look = document.createElement('div'); look.className = 'look';
+        const l = document.createElement('span'); l.textContent = 'Opacity';
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = 20; sl.max = 100; sl.step = 5; sl.value = Math.round(cropAlpha * 100);
+        sl.addEventListener('input', () => { cropAlpha = Number(sl.value) / 100; cropLayer.entities.values.forEach((e) => { e.rectangle.material.color = Cesium.Color.WHITE.withAlpha(cropAlpha); }); });
+        look.appendChild(l); look.appendChild(sl); box.appendChild(look);
+        const foot = document.createElement('div'); foot.style.cssText = 'color:#9fb0bf;margin-top:6px;font-size:11px';
+        foot.textContent = 'One picture per site (its extent plus about a mile), 30 m squares. Which crops show is set in Fleet Tools → Crops.' + (cropData.failed ? ' ⚠ ' + cropData.failed + ' site picture(s) could not be read.' : '');
+        box.appendChild(foot);
+    }
+    function setCrops(on) {
+        cropOn = on;
+        if (cropLayer) cropLayer.show = on;
+        $('crops').style.display = on && cropData ? 'block' : 'none';
+        $('tcrops').textContent = on ? '🌾 Hide crops' : '🌾 Crops';
+    }
+    $('tcrops').addEventListener('click', () => {
+        if (cropData) { setCrops(!cropOn); return; }
+        if (window.parent === window) return say('Crops need the view opened from AIM.', true);
+        $('tcrops').disabled = true; $('tcrops').textContent = '🌾 Starting…';
+        window.parent.postMessage({ type: 'AIM_3D_CROPS' }, parentOrigin || '*');
+    });
+
     // Fleet view: site names and base station names on / off (labels only, the pins stay). Remembered in this browser.
     const FLEET_NAMES_KEY = 'aim-3d-fleet-names-v1';
     try { const d = JSON.parse(localStorage.getItem(FLEET_NAMES_KEY) || 'null'); if (d) { $('tsnames').checked = d.site !== false; $('tbnames').checked = d.base !== false; } }
