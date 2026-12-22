@@ -1,5 +1,6 @@
 ## 2026-12-22 — 🌍 Fleet Tools latest v1.42 — the fleet on the 3D globe (#374) · Site Setup Tools latest v4.541
 
+- v1.43: the 3D fleet view is much lighter. FFZs and extents are drawn as plain lines instead of filled shapes, flight-path pieces are joined into long lines, and a site that has its setup drawn no longer also gets an extent box. Setups are drawn for up to 60 picked sites (was 25).
 - Fleet Tools → 📡 Coverage → **🌍 3D view**: every site in scope on the 3D ground as its extent box and name (Production in cyan, anything else in orange), plus your coverage circles. Sites ticked in 📦 Fleet Data (first 25) also get their real FFZ and flight-path outlines and base stations. Click a site → **Open this site ↗** opens it in a new tab. Layers, search, colours and fly-to work as in the site view. Shapes are flat outlines just above the ground; open a site for its true 3D.
 - Site Setup Tools v4.541: reloading or leaving AIM with the 3D view open now shuts the view down first (and stops a running lidar scan). Reloading with it open sometimes left AIM half-loaded.
 - Latest only; tested with a made-up fleet in a test render, not yet in AIM.
