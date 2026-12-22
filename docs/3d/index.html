@@ -1132,6 +1132,8 @@ window.__aimStart = function() {
     const AIR_CAP_FT = 10000;          // tallest a volume is drawn above the site's ground
     let airLayer = null, airData = null, airOn = false;
     const airOff = new Set();          // volumes switched off in the list (by index)
+    let airShade = true;               // see-through fill on volumes the site is NOT inside
+    let airFills = [];
     function airColour(v) { return v.kind === 'tfr' ? AIR_COL.TFR : (AIR_COL[v.cls] || AIR_COL.other); }
     function airTitle(name) { return String(name || '').toLowerCase().replace(/(^|[\s\-/(])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Moa|Tfr|Tca|Afb|Nas|Class [a-e]\d?)\b/gi, (m) => m.toUpperCase().replace('CLASS', 'Class')); }
     function airKind(v) {
@@ -1167,6 +1169,7 @@ window.__aimStart = function() {
         if (!airLayer) { airLayer = new Cesium.CustomDataSource('aim-airspace'); viewer.dataSources.add(airLayer); }
         airLayer.entities.removeAll();
         airLayer.show = true;
+        airFills = [];
         airData.volumes.forEach((v, vi) => {
             const h = airHeights(v);
             if (!(h.top > h.bottom + 1)) return; // floor is above what we draw: listed, not drawn
@@ -1179,7 +1182,9 @@ window.__aimStart = function() {
                 ring.forEach((q) => { flat.push(q[1], q[0]); });
                 const closed = ring.concat([ring[0]]);
                 const lineAt = (z) => Cesium.Cartesian3.fromDegreesArrayHeights(closed.reduce((a, q) => { a.push(q[1], q[0], z); return a; }, []));
-                v.ents.push(airLayer.entities.add({ show, polygon: { hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(flat)), height: h.bottom, extrudedHeight: h.top, material: col.withAlpha(v.kind === 'tfr' ? 0.16 : 0.09), outline: false } }));
+                // A volume the site sits INSIDE is drawn as outlines only: its fill would cover the whole screen
+                // with a see-through layer, which shows nothing and is very slow to draw.
+                if (!v.inside) { const fe = airLayer.entities.add({ show, polygon: { hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(flat)), height: h.bottom, extrudedHeight: h.top, material: col.withAlpha(v.kind === 'tfr' ? 0.16 : 0.09), outline: false } }); fe.polygon.show = airShade; airFills.push(fe); v.ents.push(fe); }
                 [h.lineBottom, h.top].forEach((z) => {
                     const e = airLayer.entities.add({ show, polyline: { positions: lineAt(z), width: 2.5, material: col.withAlpha(0.95), depthFailMaterial: col.withAlpha(0.3) } });
                     e.aimAir = v;
@@ -1274,6 +1279,11 @@ window.__aimStart = function() {
         (d.notes || []).forEach((n) => { t += ' ⚠ ' + n; });
         foot.textContent = t;
         box.appendChild(foot);
+        const shLab = document.createElement('label'); shLab.style.cssText = 'display:block;margin:4px 0;color:#9fb0bf;font-size:11px';
+        const sh = document.createElement('input'); sh.type = 'checkbox'; sh.checked = airShade; sh.style.verticalAlign = 'middle';
+        sh.addEventListener('change', () => { airShade = sh.checked; airFills.forEach((e) => { e.polygon.show = airShade; }); });
+        shLab.appendChild(sh); shLab.appendChild(document.createTextNode(' Shade the volumes (untick if the view gets slow). Volumes the site is inside are outlines only.'));
+        box.appendChild(shLab);
         const all = document.createElement('a'); all.textContent = 'Zoom out to see it all';
         all.addEventListener('click', () => {
             const pts = siteSphere ? [siteSphere.center] : [];
