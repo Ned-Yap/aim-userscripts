@@ -146,10 +146,13 @@
     #places { position: absolute; right: 10px; top: 10px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 290px; max-height: 60%; overflow-y: auto; white-space: normal; font-size: 12px; box-sizing: border-box; }
     #places b { color: #7adfe6; }
     #places .prow { display: flex; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid #222c36; cursor: pointer; }
-    #places .sw { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #000; }
+    #places .sw { flex: none; width: 16px; height: 16px; padding: 0; border: 1px solid #000; border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+    #places .sw::-webkit-color-swatch-wrapper { padding: 0; }
+    #places .sw::-webkit-color-swatch { border: 0; border-radius: 50%; }
     #places .ct { color: #9fb0bf; }
     #places .psub { color: #9fb0bf; font-size: 11px; padding: 0 0 4px 24px; }
     #places .psub input { width: 58px; background: #11161c; color: #dbe4ec; border: 1px solid #2a3642; border-radius: 3px; }
+    #places .plinks a.reset { float: right; margin-right: 0; }
     #places .plinks a { color: #7adfe6; cursor: pointer; text-decoration: underline; margin-right: 12px; }
     #places .foot { color: #9fb0bf; margin-top: 6px; font-size: 11px; }
     #air .verdict { margin: 5px 0 6px; padding: 5px 7px; border-radius: 4px; background: #11161c; border-left: 3px solid #7ee08a; }
@@ -1947,23 +1950,28 @@ window.__aimStart = function() {
     const PL_LABEL_MAX = 400;     // most names drawn per kind
     const PL_KEY = 'aim-3d-places-v1';
     const PL_CATS = [
-        { id: 'pubap', name: 'Public airports', col: '#ffffff', size: 11, far: 800000, labelFar: 200000, icon: '✈ ' },
-        { id: 'privap', name: 'Private airports and strips', col: '#b8c4d0', size: 9, far: 500000, labelFar: 80000, icon: '✈ ' },
-        { id: 'heli', name: 'Heliports and helipads', col: '#ff80ff', size: 9, far: 500000, labelFar: 60000, icon: 'H ' },
-        { id: 'wind', name: 'Windmills', col: '#7adfe6', size: 5, far: 200000, stem: true },
+        { id: 'pubap', name: 'Public airports', col: '#ff2d2d', size: 11, far: 800000, labelFar: 200000, icon: '✈ ' },
+        { id: 'privap', name: 'Private airports and strips', col: '#ff7a7a', size: 9, far: 500000, labelFar: 80000, icon: '✈ ' },
+        { id: 'heli', name: 'Heliports and helipads', col: '#ff2d8a', size: 9, far: 500000, labelFar: 60000, icon: 'H ' },
+        { id: 'wind', name: 'Windmills', col: '#ffe93b', size: 5, far: 200000, stem: true },
         { id: 'obst', name: 'Tall obstacles', col: '#ff8a3d', size: 6, far: 200000, stem: true },
-        { id: 'school', name: 'Schools', col: '#ffe93b', size: 8, far: 300000, labelFar: 25000, icon: '' },
-        { id: 'prison', name: 'Prisons', col: '#ff5252', size: 10, far: 500000, labelFar: 60000, icon: '' },
+        { id: 'school', name: 'Schools', col: '#7adfe6', size: 8, far: 300000, labelFar: 25000, icon: '' },
+        { id: 'prison', name: 'Prisons', col: '#b36bff', size: 10, far: 500000, labelFar: 60000, icon: '' },
         { id: 'hosp', name: 'Hospitals', col: '#7ee08a', size: 9, far: 400000, labelFar: 40000, icon: '' },
     ];
     const PL_AP_KIND = { AD: 'Airport', HP: 'Heliport', SP: 'Seaplane base', UL: 'Ultralight field', GL: 'Gliderport', BP: 'Balloonport' };
     let plData = null, plOn = false, plBusy = false, plPrims = [], plArea0 = null;
     const plOff = new Set();
     let plMinFt = 200;
-    try { const d = JSON.parse(localStorage.getItem(PL_KEY) || 'null'); if (d) { (Array.isArray(d.off) ? d.off : []).forEach((id) => plOff.add(String(id))); if (Number.isFinite(d.minFt) && d.minFt >= 50) plMinFt = Math.round(d.minFt); } }
+    let plApMi = 3;      // ring around airports, strips and heliports, miles (0 = none)
+    let plWindFt = 500;  // ring around windmills, feet (0 = none)
+    const plCols = {};   // colours the user changed, by kind
+    const plCol = (cat) => plCols[cat.id] || cat.col;
+    const PL_AP_IDS = ['pubap', 'privap', 'heli'];
+    try { const d = JSON.parse(localStorage.getItem(PL_KEY) || 'null'); if (d) { (Array.isArray(d.off) ? d.off : []).forEach((id) => plOff.add(String(id))); if (Number.isFinite(d.minFt) && d.minFt >= 50) plMinFt = Math.round(d.minFt); if (Number.isFinite(d.apMi) && d.apMi >= 0 && d.apMi <= 30) plApMi = d.apMi; if (Number.isFinite(d.windFt) && d.windFt >= 0 && d.windFt <= 10000) plWindFt = d.windFt; if (d.cols && typeof d.cols === 'object') PL_CATS.forEach((c) => { if (/^#[0-9a-f]{6}$/i.test(d.cols[c.id] || '')) plCols[c.id] = d.cols[c.id]; }); } }
     catch (err) { console.warn(TAG, 'could not read the saved Places choices', err); }
     function plSave() {
-        try { localStorage.setItem(PL_KEY, JSON.stringify({ off: Array.from(plOff), minFt: plMinFt })); }
+        try { localStorage.setItem(PL_KEY, JSON.stringify({ off: Array.from(plOff), minFt: plMinFt, apMi: plApMi, windFt: plWindFt, cols: plCols })); }
         catch (err) { console.warn(TAG, 'could not save the Places choices', err); }
     }
     // Which part of the world is "near what is drawn": a set of grid cells, and the 2-degree tiles they fall in.
@@ -2137,7 +2145,11 @@ window.__aimStart = function() {
             if (recs.length > PL_CAT_MAX) { plData.cut[cat.id] = recs.length - PL_CAT_MAX; recs = recs.slice(0, PL_CAT_MAX); }
             if (!recs.length) return;
             const show = !plOff.has(cat.id);
-            const col = Cesium.Color.fromCssColorString(cat.col);
+            const col = Cesium.Color.fromCssColorString(plCol(cat));
+            // Stand-off ring on the ground around each one: airports / strips / heliports, and windmills.
+            const ringM = PL_AP_IDS.includes(cat.id) ? plApMi * 1609.344 : (cat.id === 'wind' ? plWindFt / FT : 0);
+            const ringN = cat.id === 'wind' ? 24 : 96;
+            const rings = [];
             const pts = new Cesium.PointPrimitiveCollection();
             const labels = cat.labelFar ? new Cesium.LabelCollection() : null;
             const stems = [];
@@ -2153,9 +2165,18 @@ window.__aimStart = function() {
                 if (tall) stems.push(new Cesium.GeometryInstance({ id,
                     geometry: new Cesium.PolylineGeometry({ positions: Cesium.Cartesian3.fromDegreesArrayHeights([r.lng, r.lat, base, r.lng, r.lat, top]), width: 2, arcType: Cesium.ArcType.NONE, vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT }),
                     attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(col.withAlpha(0.9)) } }));
+                if (ringM > 0) {
+                    const pos = [], cosLat = Math.max(0.05, Math.cos(r.lat * Math.PI / 180));
+                    for (let k = 0; k <= ringN; k++) { const th = k / ringN * 2 * Math.PI; pos.push(r.lng + ringM * Math.sin(th) / (111320 * cosLat), r.lat + ringM * Math.cos(th) / 110540, base + 4); }
+                    rings.push(new Cesium.GeometryInstance({ id,
+                        geometry: new Cesium.PolylineGeometry({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(pos), width: 2, arcType: Cesium.ArcType.NONE, vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT }),
+                        attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(col.withAlpha(0.9)), depthFailColor: Cesium.ColorGeometryInstanceAttribute.fromColor(col.withAlpha(0.35)) } }));
+                }
                 if (labels && i < PL_LABEL_MAX && r.name) labels.add({ position: Cesium.Cartesian3.fromDegrees(r.lng, r.lat, top), text: (cat.icon || '') + (r.ident ? r.ident + ' ' : '') + airTitle(r.name), font: '600 22px system-ui, sans-serif', scale: 0.5, fillColor: col, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: lddc, id });
             });
             const add = (prim) => { prim.show = show && plOn; viewer.scene.primitives.add(prim); plPrims.push({ cat: cat.id, prim }); };
+            // Rings that dip under a hill still show, fainter (they are drawn from one ground height each).
+            if (rings.length) add(new Cesium.Primitive({ geometryInstances: rings, appearance: new Cesium.PolylineColorAppearance({ translucent: true }), depthFailAppearance: new Cesium.PolylineColorAppearance({ translucent: true }), asynchronous: true }));
             if (stems.length) add(new Cesium.Primitive({ geometryInstances: stems, appearance: new Cesium.PolylineColorAppearance({ translucent: true }), asynchronous: true }));
             add(pts);
             if (labels) add(labels);
@@ -2176,12 +2197,27 @@ window.__aimStart = function() {
             const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !plOff.has(cat.id); cb.dataset.cat = cat.id;
             cb.addEventListener('change', () => { if (cb.checked) plOff.delete(cat.id); else plOff.add(cat.id); plSave(); plShowLayers(); });
             boxes.push(cb);
-            const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = cat.col;
+            const sw = document.createElement('input'); sw.type = 'color'; sw.className = 'sw'; sw.value = plCol(cat); sw.title = 'Click to change this colour';
+            sw.addEventListener('click', (ev) => ev.stopPropagation());
+            sw.addEventListener('change', () => { if (sw.value.toLowerCase() === cat.col.toLowerCase()) delete plCols[cat.id]; else plCols[cat.id] = sw.value; plSave(); drawPlaces(); setPlaces(plOn); });
             const nm = document.createElement('span'); nm.textContent = cat.name; nm.style.flex = '1';
             const ct = document.createElement('span'); ct.className = 'ct'; ct.textContent = n.toLocaleString() + (plData.cut[cat.id] ? ' (first ' + PL_CAT_MAX.toLocaleString() + ' drawn)' : '');
             if (!n) row.style.opacity = '0.55';
             row.appendChild(cb); row.appendChild(sw); row.appendChild(nm); row.appendChild(ct);
             box.appendChild(row);
+            const rangeRow = (text, value, max, step, unit, tip, set) => {
+                const sub = document.createElement('div'); sub.className = 'psub';
+                const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = max; inp.step = step; inp.value = value; inp.title = tip;
+                inp.addEventListener('change', () => {
+                    const v = parseFloat(inp.value);
+                    if (!Number.isFinite(v) || v < 0 || v > max) { inp.value = value; return; }
+                    set(v); plSave(); drawPlaces(); setPlaces(plOn);
+                });
+                sub.appendChild(document.createTextNode(text)); sub.appendChild(inp); sub.appendChild(document.createTextNode(' ' + unit + ' (0 = none)'));
+                box.appendChild(sub);
+            };
+            if (cat.id === 'heli') rangeRow('Range ring around airports, strips and heliports: ', plApMi, 30, 0.5, 'mi', 'Radius of the ring drawn around every airport, strip and heliport, in miles.', (v) => { plApMi = v; });
+            if (cat.id === 'wind') rangeRow('Range ring around each windmill: ', plWindFt, 10000, 50, 'ft', 'Radius of the ring drawn around every windmill, in feet.', (v) => { plWindFt = v; });
             if (cat.id === 'obst') {
                 const sub = document.createElement('div'); sub.className = 'psub';
                 const inp = document.createElement('input'); inp.type = 'number'; inp.min = 50; inp.max = 2000; inp.step = 50; inp.value = plMinFt; inp.title = 'Shortest obstacle to show, in feet above ground. Lower means many more points.';
@@ -2202,9 +2238,12 @@ window.__aimStart = function() {
             a.addEventListener('click', () => { PL_CATS.forEach((c) => { if (pair[1]) plOff.delete(c.id); else plOff.add(c.id); }); boxes.forEach((cb) => { cb.checked = pair[1]; }); plSave(); plShowLayers(); });
             links.appendChild(a);
         });
+        const rs = document.createElement('a'); rs.className = 'reset'; rs.textContent = 'Reset colours';
+        rs.addEventListener('click', () => { Object.keys(plCols).forEach((k) => delete plCols[k]); plSave(); drawPlaces(); setPlaces(plOn); });
+        links.appendChild(rs);
         box.appendChild(links);
         const foot = document.createElement('div'); foot.className = 'foot';
-        let t = 'Click a dot for its details. Windmills and obstacles stand at their listed height. Sources: FAA (airports, obstacles), federal school lists, USGS (prisons, hospitals). Public lists miss things: a strip or tower that is not registered is not here.';
+        let t = 'Click a colour to change it. Click a dot for its details. Windmills and obstacles stand at their listed height. Sources: FAA (airports, obstacles), federal school lists, USGS (prisons, hospitals). Public lists miss things: a strip or tower that is not registered is not here.';
         (plData.notes || []).forEach((n) => { t += ' ⚠ ' + n + '.'; });
         foot.textContent = t;
         box.appendChild(foot);
@@ -2221,7 +2260,7 @@ window.__aimStart = function() {
         box.textContent = '';
         const cat = PL_CATS.find((c) => c.id === r.cat) || PL_CATS[0];
         const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => showInfo(null));
-        const t = document.createElement('span'); t.className = 'ty'; t.textContent = cat.name; t.style.background = cat.col; t.style.color = '#11161c';
+        const t = document.createElement('span'); t.className = 'ty'; t.textContent = cat.name; t.style.background = plCol(cat); t.style.color = '#11161c';
         const b = document.createElement('b'); b.textContent = (r.ident ? r.ident + ' ' : '') + airTitle(r.name);
         const lines = ['', r.sub];
         if (typeof r.aglFt === 'number') lines.push('Height: ' + Math.round(r.aglFt).toLocaleString() + ' ft above ground');

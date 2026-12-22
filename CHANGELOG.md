@@ -1,5 +1,6 @@
 ## 2026-12-22 — 📍 3D view: Places (airports, heliports, windmills, obstacles, schools, prisons, hospitals)
 
+- Places colours and range rings: airports, strips and heliports are red, tall obstacles orange, windmills yellow, prisons purple. Click any colour dot in the Places box to change it (remembered; **Reset colours** puts them back). Airports, strips and heliports get a range ring (3 miles by default) and windmills get one too (500 ft by default). Both distances are editable in the box; 0 turns the ring off.
 - 3D viewer (no script update needed), single site and fleet view: new **📍 Places** button. It reads public lists for everything within 10 miles of what is drawn and shows each kind as its own tick box: public airports, private airports and strips, heliports and helipads, windmills, tall obstacles (200 ft and up by default, editable), schools, prisons and hospitals. Windmills and obstacles stand at their listed height. Click a dot for its details. Choices are remembered in the browser.
 - Sources: FAA (airports, obstacle file), federal school lists, USGS (prisons, hospitals). Schools, prisons and hospitals have no listed elevation, so they are drawn at an estimated ground height.
 - Tested in a test render against the live services, not yet in AIM.
