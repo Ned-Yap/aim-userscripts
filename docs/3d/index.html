@@ -137,6 +137,18 @@
     #cnote { color: #6f8293; font-size: 11px; margin-top: 6px; white-space: normal; }
     #lte { position: absolute; right: 10px; bottom: 34px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; max-width: 300px; white-space: normal; }
     #lte b { color: #7adfe6; }
+    #air { position: absolute; left: 300px; bottom: 34px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 380px; max-width: calc(100% - 660px); min-width: 260px; max-height: 40%; overflow-y: auto; white-space: normal; box-sizing: border-box; }
+    #air b { color: #7adfe6; }
+    #air .verdict { margin: 5px 0 6px; padding: 5px 7px; border-radius: 4px; background: #11161c; border-left: 3px solid #7ee08a; }
+    #air .verdict.warn { border-left-color: #ffb347; }
+    #air .verdict.bad { border-left-color: #ff5252; }
+    #air .arow { display: flex; gap: 6px; align-items: flex-start; padding: 3px 0; border-top: 1px solid #222c36; }
+    #air .arow .sw { flex: none; width: 12px; height: 12px; border-radius: 2px; margin-top: 3px; }
+    #air .arow .nm { cursor: pointer; color: #dbe4ec; }
+    #air .arow .nm:hover { text-decoration: underline; }
+    #air .arow small { display: block; color: #9fb0bf; }
+    #air .foot { color: #9fb0bf; margin-top: 6px; font-size: 11px; }
+    #air a { color: #7adfe6; cursor: pointer; text-decoration: underline; }
     #lte .sw { display: inline-block; width: 26px; height: 14px; padding: 0; border: 1px solid #2a3642; border-radius: 3px; background: none; margin-right: 6px; vertical-align: middle; cursor: pointer; }
     #lte .sw::-webkit-color-swatch-wrapper { padding: 0; }
     #lte .sw::-webkit-color-swatch { border: 0; border-radius: 2px; }
@@ -156,13 +168,14 @@
     <label title="When on, every right-click drops a point and the last two are joined by a line with the distance. Off by default."><input id="tmeasure" type="checkbox" style="vertical-align:middle"> Measure A→B</label>
     <label title="When on, a see-through cylinder of this radius is drawn around the point you right-click, so you can see what falls inside it."><input id="tring" type="checkbox" style="vertical-align:middle"> Cylinder</label><input id="tringft" type="number" value="50" min="1" step="5" style="width:58px" title="Cylinder radius in feet"><span style="color:#9fb0bf">ft</span>
     <button id="tlte" style="display:none;background:#2a3642;color:#dbe4ec" title="Colour the flown path by the drone's cell signal during this flight. Downloads the flight's log from AIM (can take a minute).">📶 LTE signal</button>
+    <button id="tair" style="background:#2a3642;color:#dbe4ec" title="Show the charted airspace around this site as 3D volumes: Class B / C / D, special-use areas, live TFRs and nearby airports. FAA public data.">✈ Airspace</button>
     <label id="distwrap" style="display:none" title="Show the straight-line distance from each drone position (N) to what it was aimed at (S), on the sightlines."><input id="tdist" type="checkbox" style="vertical-align:middle"> N→S distances</label>
     <label id="followwrap" style="display:none" title="Keep the drone marker centred while the video plays. Your heading, tilt and zoom are kept."><input id="tfollow" type="checkbox" style="vertical-align:middle"> Follow drone</label>
     <button id="tclear" title="Remove the points, lines and cylinders you placed" style="background:#2a3642;color:#dbe4ec">Clear marks</button>
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
-<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
+<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="air"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
 window.__aimStart = function() {
     if (window.__aimStarted) return;
@@ -222,6 +235,8 @@ window.__aimStart = function() {
                     const r = pts.length > 1 ? Cesium.BoundingSphere.fromPoints(pts).radius : 0;
                     if (r < bestR) { bestR = r; best = it; }
                 });
+                const air = best ? null : picks.map((hit) => hit && hit.id && hit.id.aimAir).find(Boolean);
+                if (air) { showAir(air, { x: click.position.x, y: click.position.y }); return; }
                 showInfo(best, { x: click.position.x, y: click.position.y });
             } catch (err) { console.warn(TAG, 'pick failed', err); }
         }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
@@ -1108,6 +1123,188 @@ window.__aimStart = function() {
         placeCard(box, at);
     }
 
+    // ── ✈ Airspace as 3D volumes ──────────────────────────────────────────
+    // AIM sends FAA public data for the area: { volumes:[{kind,name,cls,lo,hi,inside,distNm,rings,times}],
+    // airports:[...], stripNm, siteGroundFt, notes }. A limit is { ft, ref } with ref SFC / AGL / MSL, or null.
+    // "Above ground" floors are drawn from THIS SITE's ground level, which is what matters here.
+    const AIR_COL = { B: '#3b82f6', C: '#d946ef', D: '#22d3ee', E: '#a78bfa', TFR: '#ff3b3b', P: '#ff8a3d', R: '#ff8a3d', other: '#f5c542' };
+    const AIR_SUA = { MOA: 'Military operations area', R: 'Restricted area', P: 'Prohibited area', A: 'Alert area', W: 'Warning area', NSA: 'National security area' };
+    const AIR_CAP_FT = 10000;          // tallest a volume is drawn above the site's ground
+    let airLayer = null, airData = null, airOn = false;
+    const airOff = new Set();          // volumes switched off in the list (by index)
+    function airColour(v) { return v.kind === 'tfr' ? AIR_COL.TFR : (AIR_COL[v.cls] || AIR_COL.other); }
+    function airTitle(name) { return String(name || '').toLowerCase().replace(/(^|[\s\-/(])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Moa|Tfr|Tca|Afb|Nas|Class [a-e]\d?)\b/gi, (m) => m.toUpperCase().replace('CLASS', 'Class')); }
+    function airKind(v) {
+        if (v.kind === 'tfr') return 'Temporary flight restriction';
+        if (v.kind === 'class') return 'Class ' + v.cls + (v.sub && v.sub !== v.cls ? ' (' + v.sub + ')' : '');
+        return AIR_SUA[v.cls] || 'Special use (' + v.cls + ')';
+    }
+    function airLimitText(l, none) {
+        if (!l) return none;
+        if (l.ref === 'SFC') return 'the ground';
+        return Math.round(l.ft).toLocaleString() + ' ft ' + (l.ref === 'AGL' ? 'above ground' : 'MSL');
+    }
+    // How far the floor is above this site's ground, in feet (0 = reaches the ground, null = cannot tell).
+    function airFloorAbove(v) {
+        if (!v.lo || v.lo.ref === 'SFC') return 0;
+        if (v.lo.ref === 'AGL') return v.lo.ft;
+        return airData && typeof airData.siteGroundFt === 'number' ? Math.max(0, v.lo.ft - airData.siteGroundFt) : null;
+    }
+    function airHeights(v) {
+        const off = parseFloat($('off').value) || 0;
+        const G = groundTypical !== null ? groundTypical : (airData && typeof airData.siteGroundFt === 'number' ? airData.siteGroundFt / FT + off : 0);
+        const at = (l) => (l.ref === 'AGL' ? G + l.ft / FT : l.ref === 'SFC' ? G : l.ft / FT + off);
+        const surface = !v.lo || v.lo.ref === 'SFC';
+        const bottom = surface ? G - 30 : at(v.lo);
+        let top = v.hi ? at(v.hi) : bottom + 1500 / FT;
+        const cap = G + AIR_CAP_FT / FT;
+        const capped = top > cap;
+        if (capped) top = cap;
+        return { G, bottom, top, surface, capped, lineBottom: surface ? G + 2 : bottom };
+    }
+    function drawAir() {
+        if (!airData || !viewer) return;
+        if (!airLayer) { airLayer = new Cesium.CustomDataSource('aim-airspace'); viewer.dataSources.add(airLayer); }
+        airLayer.entities.removeAll();
+        airLayer.show = true;
+        airData.volumes.forEach((v, vi) => {
+            const h = airHeights(v);
+            if (!(h.top > h.bottom + 1)) return; // floor is above what we draw: listed, not drawn
+            const col = Cesium.Color.fromCssColorString(airColour(v));
+            const show = !airOff.has(vi);
+            v.ents = [];
+            (v.rings || []).forEach((ring, ri) => {
+                if (!Array.isArray(ring) || ring.length < 3) return;
+                const flat = [];
+                ring.forEach((q) => { flat.push(q[1], q[0]); });
+                const closed = ring.concat([ring[0]]);
+                const lineAt = (z) => Cesium.Cartesian3.fromDegreesArrayHeights(closed.reduce((a, q) => { a.push(q[1], q[0], z); return a; }, []));
+                v.ents.push(airLayer.entities.add({ show, polygon: { hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(flat)), height: h.bottom, extrudedHeight: h.top, material: col.withAlpha(v.kind === 'tfr' ? 0.16 : 0.09), outline: false } }));
+                [h.lineBottom, h.top].forEach((z) => {
+                    const e = airLayer.entities.add({ show, polyline: { positions: lineAt(z), width: 2.5, material: col.withAlpha(0.95), depthFailMaterial: col.withAlpha(0.3) } });
+                    e.aimAir = v;
+                    v.ents.push(e);
+                });
+                if (ri === 0) {
+                    // Label on the outline point nearest the site, at the floor, so it is in view from the site.
+                    let best = ring[0], bd = Infinity;
+                    const c0 = siteSphere ? Cesium.Cartographic.fromCartesian(siteSphere.center) : null;
+                    if (c0) ring.forEach((q) => { const d = Math.hypot(q[0] - Cesium.Math.toDegrees(c0.latitude), (q[1] - Cesium.Math.toDegrees(c0.longitude)) * Math.cos(c0.latitude)); if (d < bd) { bd = d; best = q; } });
+                    const e = airLayer.entities.add({
+                        show, position: Cesium.Cartesian3.fromDegrees(best[1], best[0], h.lineBottom + 4),
+                        label: { text: airTitle(v.name) + '\nfloor: ' + airLimitText(v.lo, 'the ground'), font: '700 24px system-ui, sans-serif', scale: 0.5, fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: col.withAlpha(0.8), backgroundPadding: new Cesium.Cartesian2(10, 6), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 250000), verticalOrigin: Cesium.VerticalOrigin.BOTTOM },
+                    });
+                    e.aimAir = v;
+                    v.ents.push(e);
+                }
+            });
+        });
+        // Airports: a dot, a name, and the stand-off ring the Airspace Validator uses.
+        const G = airHeights({ lo: null, hi: null }).G;
+        const white = Cesium.Color.WHITE;
+        (airData.airports || []).forEach((ap, i) => {
+            const ring = [];
+            const rM = (airData.stripNm || 3) * 1852;
+            for (let k = 0; k <= 96; k++) { const th = k / 96 * 2 * Math.PI; ring.push(ap.lng + rM * Math.sin(th) / (111320 * Math.cos(ap.lat * Math.PI / 180)), ap.lat + rM * Math.cos(th) / 110540, G + 3); }
+            airLayer.entities.add({ polyline: { positions: Cesium.Cartesian3.fromDegreesArrayHeights(ring), width: 1.5, material: white.withAlpha(ap.priv ? 0.45 : 0.85), depthFailMaterial: white.withAlpha(0.2) } });
+            airLayer.entities.add({
+                position: Cesium.Cartesian3.fromDegrees(ap.lng, ap.lat, G + 5),
+                point: { pixelSize: 9, color: white, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+                label: i < 15 ? { text: '✈ ' + (ap.ident ? ap.ident + ' ' : '') + airTitle(ap.name), font: '600 22px system-ui, sans-serif', scale: 0.5, fillColor: white, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 120000) } : undefined,
+            });
+        });
+        airLegend();
+    }
+    function airRelation(v) {
+        if (!v.inside) return v.distNm > 0 ? v.distNm.toLocaleString() + ' NM from the site' : 'right at the edge of the site';
+        const up = airFloorAbove(v);
+        if (up === 0) return 'OVER THE SITE, down to the ground';
+        return 'over the site' + (up !== null ? ', floor about ' + Math.round(up).toLocaleString() + ' ft above the site\'s ground' : '');
+    }
+    function airFly(v) {
+        const h = airHeights(v);
+        const pts = [];
+        (v.rings || []).forEach((r) => r.forEach((q) => { pts.push(Cesium.Cartesian3.fromDegrees(q[1], q[0], h.lineBottom), Cesium.Cartesian3.fromDegrees(q[1], q[0], h.top)); }));
+        if (siteSphere) pts.push(siteSphere.center);
+        if (pts.length) viewer.camera.flyToBoundingSphere(Cesium.BoundingSphere.fromPoints(pts), { duration: 1.5, offset: new Cesium.HeadingPitchRange(viewer.camera.heading, Cesium.Math.toRadians(-35), 0) });
+    }
+    function airLegend() {
+        const box = $('air');
+        box.textContent = '';
+        const d = airData;
+        const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.style.cssText = 'float:right;cursor:pointer;color:#9fb0bf'; x.addEventListener('click', () => setAir(false));
+        const h = document.createElement('b'); h.textContent = '✈ Airspace within ' + d.radiusMi + ' miles';
+        box.appendChild(x); box.appendChild(h);
+        // One plain line: what does this mean for flying here?
+        const over = d.volumes.filter((v) => v.inside);
+        const ground = over.filter((v) => airFloorAbove(v) === 0);
+        const verdict = document.createElement('div'); verdict.className = 'verdict';
+        if (ground.length) {
+            verdict.classList.add('bad');
+            verdict.textContent = 'Airspace that reaches the ground is over this site: ' + ground.map((v) => airTitle(v.name) + ' (' + airKind(v) + ')').join('; ') + '. Flying here needs it cleared first.';
+        } else if (over.length) {
+            const low = over.slice().sort((a, b) => (airFloorAbove(a) === null ? 1e9 : airFloorAbove(a)) - (airFloorAbove(b) === null ? 1e9 : airFloorAbove(b)))[0];
+            const up = airFloorAbove(low);
+            verdict.classList.add('warn');
+            verdict.textContent = 'Airspace sits over this site but does not reach the ground. Lowest: ' + airTitle(low.name) + ', floor ' + airLimitText(low.lo, '?') + (up !== null ? ', about ' + Math.round(up).toLocaleString() + ' ft above the site\'s ground.' : '.');
+        } else {
+            const near = d.volumes[0];
+            verdict.textContent = 'No charted airspace sits over this site.' + (near ? ' Nearest: ' + airTitle(near.name) + ', ' + near.distNm + ' NM away.' : ' None within ' + d.radiusMi + ' miles either.');
+        }
+        box.appendChild(verdict);
+        d.volumes.forEach((v, vi) => {
+            const row = document.createElement('div'); row.className = 'arow';
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !airOff.has(vi);
+            cb.addEventListener('change', () => { if (cb.checked) airOff.delete(vi); else airOff.add(vi); (v.ents || []).forEach((e) => { e.show = cb.checked; }); });
+            const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = airColour(v);
+            const txt = document.createElement('div');
+            const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = airTitle(v.name); nm.title = 'Click to fly out to it';
+            nm.addEventListener('click', () => airFly(v));
+            const sm = document.createElement('small');
+            sm.textContent = airKind(v) + ' · ' + airLimitText(v.lo, 'the ground') + ' up to ' + airLimitText(v.hi, 'no top listed') + ' · ' + airRelation(v);
+            txt.appendChild(nm); txt.appendChild(sm);
+            row.appendChild(cb); row.appendChild(sw); row.appendChild(txt);
+            box.appendChild(row);
+        });
+        const foot = document.createElement('div'); foot.className = 'foot';
+        const aps = d.airports || [];
+        const nearAp = aps[0];
+        let t = aps.length ? aps.length + ' airport' + (aps.length === 1 ? '' : 's') + ' / helipad' + (aps.length === 1 ? '' : 's') + ' within 10 miles (white dots, each with its ' + (d.stripNm || 3) + ' NM ring). Nearest: ' + (nearAp.ident ? nearAp.ident + ' ' : '') + airTitle(nearAp.name) + ', ' + nearAp.distNm + ' NM. ' : 'No airports or helipads within 10 miles. ';
+        t += 'FAA public data. "Above ground" floors are drawn from this site\'s ground level. Volumes are drawn no taller than ' + AIR_CAP_FT.toLocaleString() + ' ft above the site. Class A and the wide Class E floors that cover the whole region are left out. Click an outline for its details.';
+        (d.notes || []).forEach((n) => { t += ' ⚠ ' + n; });
+        foot.textContent = t;
+        box.appendChild(foot);
+        const all = document.createElement('a'); all.textContent = 'Zoom out to see it all';
+        all.addEventListener('click', () => {
+            const pts = siteSphere ? [siteSphere.center] : [];
+            d.volumes.forEach((v, vi) => { if (airOff.has(vi)) return; const hh = airHeights(v); (v.rings || []).forEach((r) => r.forEach((q) => pts.push(Cesium.Cartesian3.fromDegrees(q[1], q[0], hh.top)))); });
+            (d.airports || []).forEach((ap) => pts.push(Cesium.Cartesian3.fromDegrees(ap.lng, ap.lat, 0)));
+            if (pts.length > 1) viewer.camera.flyToBoundingSphere(Cesium.BoundingSphere.fromPoints(pts), { duration: 1.5, offset: new Cesium.HeadingPitchRange(viewer.camera.heading, Cesium.Math.toRadians(-40), 0) });
+        });
+        box.appendChild(all);
+        box.style.display = 'block';
+    }
+    function setAir(on) {
+        airOn = on;
+        if (airLayer) airLayer.show = on;
+        $('air').style.display = on && airData ? 'block' : 'none';
+        $('tair').textContent = on ? '✈ Hide airspace' : '✈ Airspace';
+    }
+    function showAir(v, at) {
+        const box = $('info');
+        unfocus();
+        box.textContent = '';
+        const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => showInfo(null));
+        const t = document.createElement('span'); t.className = 'ty'; t.textContent = v.kind === 'tfr' ? 'TFR' : (v.kind === 'class' ? 'Class ' + v.cls : v.cls); t.style.background = airColour(v);
+        const b = document.createElement('b'); b.textContent = airTitle(v.name);
+        const h = airHeights(v);
+        const lines = ['', airKind(v), 'Floor: ' + airLimitText(v.lo, 'the ground'), 'Top: ' + airLimitText(v.hi, 'not listed') + (h.capped ? ' (drawn only to ' + AIR_CAP_FT.toLocaleString() + ' ft above the site)' : ''), airRelation(v).replace(/^./, (c) => c.toUpperCase())];
+        if (v.times) lines.push(v.times);
+        box.appendChild(x); box.appendChild(t); box.appendChild(b); box.appendChild(document.createTextNode(lines.join('\n')));
+        box.style.display = 'block';
+        placeCard(box, at);
+    }
+
     function placeCard(box, at) {
         const wrap = $('wrap').getBoundingClientRect();
         let left = 300, top = 12;
@@ -1540,6 +1737,14 @@ window.__aimStart = function() {
             catch (err) { say('LTE signal could not be drawn: ' + (err && err.message ? err.message : err), true); }
             return;
         }
+        if (d.type === 'AIM_3D_AIRSPACE_RESULT') {
+            $('tair').disabled = false;
+            if (!d.ok || !d.data || !Array.isArray(d.data.volumes)) { $('tair').textContent = '✈ Airspace'; say('Airspace could not be loaded: ' + String(d.text || 'no data came back').slice(0, 200), true); return; }
+            airData = d.data; airOff.clear();
+            try { drawAir(); setAir(true); say('Airspace loaded: ' + airData.volumes.length + ' volume(s) within ' + airData.radiusMi + ' miles. Use "Zoom out to see it all" in the airspace box.'); }
+            catch (err) { say('Airspace could not be drawn: ' + (err && err.message ? err.message : err), true); }
+            return;
+        }
         if (d.type === 'AIM_3D_TIME') {
             if (mission && Number.isFinite(d.sec)) { try { setDroneTime(d.sec); } catch (err) { console.warn(TAG, 'drone marker update failed', err); } }
             return;
@@ -1581,7 +1786,13 @@ window.__aimStart = function() {
         start(d).catch((err) => { busy = false; say('3D view failed: ' + (err && err.message ? err.message : err), true); });
     });
 
-    $('off').addEventListener('change', () => applyKml(false));
+    $('off').addEventListener('change', () => { applyKml(false); if (airData && airOn) { try { drawAir(); } catch (err) { console.warn(TAG, 'airspace redraw failed', err); } } });
+    $('tair').addEventListener('click', () => {
+        if (airData) { setAir(!airOn); return; }
+        if (window.parent === window) return say('Airspace needs the view opened from AIM.', true);
+        $('tair').disabled = true; $('tair').textContent = '✈ Loading FAA data…';
+        window.parent.postMessage({ type: 'AIM_3D_AIRSPACE' }, parentOrigin || '*');
+    });
     $('recenter').addEventListener('click', recenter);
     $('tclear').addEventListener('click', () => { clearMarks(); showInfo(null); });
     $('tlte').addEventListener('click', () => {

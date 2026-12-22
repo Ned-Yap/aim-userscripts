@@ -1,3 +1,9 @@
+## 2026-12-22 — ✈ Site Setup Tools latest v4.540 — airspace in the 3D view (#373)
+
+- New **✈ Airspace** button in the 🌍 3D view. One click pulls the FAA's public data for 25 miles around the site and draws it as real volumes at their real floors and tops: Class B / C / D and surface Class E, special-use and prohibited areas, live TFRs (red), and nearby airports and helipads with their stand-off ring.
+- A box lists every volume with its floor, top and whether it is over the site, and opens with one plain line: airspace reaches the ground here, sits over the site at some height, or none over the site. Click a name to fly out to it, untick to hide it, click an outline for details.
+- Read-only, FAA data only. Latest only; the data side is tested against the live FAA services, the drawing with a test render, not yet in AIM.
+
 ## 2026-12-21 — ✈ Site Setup Tools latest v4.539 — past mission in the 3D view (#372)
 
 - 3D viewer (no script update needed): camera footprints now follow the ground. Each corner and points along each edge read the 3D surface at their own spot, so footprints no longer dip under sloped ground. Every layer's 🎨 editor gains **Line opacity** (and thicker lines, up to 14). The LTE legend gains its own look controls: click a colour swatch to change that band, plus **Thickness** and **Opacity** sliders, remembered in this browser.

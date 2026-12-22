@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.539
+// @version      4.540
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -94,7 +94,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.539';
+    const SCRIPT_VERSION = '4.540';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -3006,6 +3006,10 @@
             const s1 = (re) => { const m = g.match(re); return m ? m[1] : null; };
             const lowVal = Number(s1(/<valDistVerLower>([^<]*)</)); // NaN if absent
             const lowCode = (s1(/<codeDistVerLower>([^<]*)</) || '').trim();
+            const lowUom = (s1(/<uomDistVerLower>([^<]*)</) || '').trim();          // v4.540: for the 3D airspace view
+            const upVal = Number(s1(/<valDistVerUpper>([^<]*)</));
+            const upCode = (s1(/<codeDistVerUpper>([^<]*)</) || '').trim();
+            const upUom = (s1(/<uomDistVerUpper>([^<]*)</) || '').trim();
             const dateEff = s1(/<dateEffective>([^<]*)</);
             const dateExp = s1(/<dateExpire>([^<]*)</);
             const ring = [];
@@ -3040,7 +3044,7 @@
                 // Lower bound of 0 / SFC / missing ⇒ reaches the ground where
                 // WE fly. A high-only TFR (e.g. lower 5000 ft) is info-level.
                 const surface = !isFinite(lowVal) || lowVal <= 0 || lowCode === 'SFC';
-                groups.push({ ring, surface, lowVal: isFinite(lowVal) ? lowVal : 0, dateEff, dateExp });
+                groups.push({ ring, surface, lowVal: isFinite(lowVal) ? lowVal : 0, lowCode, lowUom, upVal: isFinite(upVal) ? upVal : null, upCode, upUom, dateEff, dateExp });
             }
         }
         return groups;
@@ -35433,7 +35437,7 @@
         frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
         frame.setAttribute('allow', 'fullscreen');
         let sent = false;
-        let lidarBusy = false, heightBusy = false, lteBusy = false;
+        let lidarBusy = false, heightBusy = false, lteBusy = false, airBusy = false;
         let booted = false, viewerErr = '', stage = '';   // v4.526: how far the viewer page got, for a useful message if it never answers
         view3dMsgHandler = (ev) => {
             if (ev.origin !== VIEW3D_ORIGIN || ev.source !== frame.contentWindow) return;
@@ -35447,6 +35451,14 @@
                 console.log(`${TAG} 3D view: site handed to the viewer (${(payload.kml.length / 1024).toFixed(0)} KB)`);
             } else if (d.type === 'AIM_3D_CLOSE') {
                 closeView3D();
+            } else if (d.type === 'AIM_3D_AIRSPACE') {
+                const post = (msg) => { try { frame.contentWindow.postMessage(msg, VIEW3D_ORIGIN); } catch (e) { console.warn(`${TAG} 3D airspace: could not reach the viewer:`, e); } };
+                if (airBusy) return;
+                airBusy = true;
+                view3dAirspaceData(siteID, payload.ref ? payload.ref.groundM : null)
+                    .then((data) => post({ type: 'AIM_3D_AIRSPACE_RESULT', ok: true, data }))
+                    .catch((e) => { console.error(`${TAG} 3D airspace failed:`, e); post({ type: 'AIM_3D_AIRSPACE_RESULT', ok: false, text: e && e.message ? e.message : String(e) }); })
+                    .finally(() => { airBusy = false; });
             } else if (d.type === 'AIM_3D_LTE') {
                 const post = (msg) => { try { frame.contentWindow.postMessage(msg, VIEW3D_ORIGIN); } catch (e) { console.warn(`${TAG} LTE: could not reach the viewer:`, e); } };
                 const m = payload.mission;
@@ -36222,6 +36234,145 @@
 
     // Build the site in 3D and open the viewer. Used by the Analyzer button and the toolbar shortcut.
     let view3dBusy = false;
+    // ---- v4.540: ✈ airspace in the 3D view (#373) ----
+    // Charted airspace around the site as real volumes: Class B / C / D and surface Class E, special-use and
+    // prohibited areas, live TFRs, and nearby airports. All FAA public data, fetched on demand when the user
+    // clicks ✈ Airspace in the viewer. Read-only: nothing is written anywhere.
+    const VIEW3D_AIR_MI = 25;          // how far out to look
+    const VIEW3D_AIR_RING_MAX = 300;   // points kept per outline
+    // One altitude limit → { ft, ref } with ref 'SFC' (the ground), 'AGL' (above ground) or 'MSL'; null = not given.
+    function view3dAirLimit(val, uom, code) {
+        if (val === null || val === undefined || val === '') return null;
+        const v = Number(val);
+        if (!isFinite(v) || v <= -9000) return null;
+        const u = String(uom || '').trim().toUpperCase(), c = String(code || '').trim().toUpperCase();
+        if (u === 'FL' || c === 'STD') return { ft: v * 100, ref: 'MSL' };
+        if (c === 'SFC') return v <= 0 ? { ft: 0, ref: 'SFC' } : { ft: v, ref: 'AGL' };
+        if (c === 'AGL' || c === 'HEI') return v <= 0 ? { ft: 0, ref: 'SFC' } : { ft: v, ref: 'AGL' };
+        return { ft: v, ref: 'MSL' };
+    }
+    function view3dAirThin(ring) {
+        const step = Math.max(1, Math.ceil(ring.length / VIEW3D_AIR_RING_MAX));
+        const out = ring.filter((_, i) => i % step === 0);
+        return out.length >= 3 ? out : ring;
+    }
+    async function view3dAirspaceData(siteID, groundM) {
+        const bucket = mapObjectsBySite[siteID];
+        const ents = (bucket && bucket.entities) || [];
+        const sitePts = airCollectSitePoints(ents);
+        if (!sitePts.length) throw new Error('No site geometry is loaded for this site.');
+        let clat = 0, clng = 0;
+        sitePts.forEach(p => { clat += p.lat; clng += p.lng; });
+        clat /= sitePts.length; clng /= sitePts.length;
+        let siteRadM = 0;
+        sitePts.forEach(p => { const d = approxMeters(clat, clng, p.lat, p.lng); if (d > siteRadM) siteRadM = d; });
+        const step = Math.max(1, Math.ceil(sitePts.length / 300));
+        const samples = sitePts.filter((_, i) => i % step === 0);
+        const reachM = VIEW3D_AIR_MI * MI_TO_M + siteRadM;
+        const siteSegs = airCollectSiteSegs(ents);
+        const notes = [];
+        const volumes = [];
+        const q = (service, outFields, extra) => airQueryFAA(service, Object.assign({
+            geometry: `${clng},${clat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
+            distance: String(Math.round(reachM)), units: 'esriSRUnit_Meter', spatialRel: 'esriSpatialRelIntersects',
+            outFields, returnGeometry: 'true', outSR: '4326', geometryPrecision: '5', maxAllowableOffset: '0.0003',
+        }, extra || {}));
+        const addFeature = (f, kind, name, cls, lo, hi, extra) => {
+            const rings = ((f.geometry && f.geometry.rings) || []).filter(r => Array.isArray(r) && r.length >= 4);
+            if (!rings.length || !name) return;
+            let inside = false, distM = Infinity;
+            rings.forEach(r => {
+                const ll = r.map(xy => ({ lat: xy[1], lng: xy[0] }));
+                if (!inside && samples.some(p => pointInPolygon(p.lat, p.lng, ll))) inside = true;
+                const d = pointToPolygonMeters(clat, clng, ll);
+                if (d < distM) distM = d;
+            });
+            volumes.push(Object.assign({
+                kind, name, cls, lo, hi, inside,
+                distNm: inside ? 0 : +(Math.max(0, distM - siteRadM) / NM_TO_M).toFixed(1),
+                rings: rings.map(r => view3dAirThin(r).map(xy => [+xy[1].toFixed(5), +xy[0].toFixed(5)])),
+            }, extra || {}));
+        };
+        const limitFields = 'LOWER_VAL,LOWER_CODE,LOWER_UOM,UPPER_VAL,UPPER_CODE,UPPER_UOM';
+        const jobs = await Promise.allSettled([
+            // Class A (18,000 ft up) and the state-wide Class E floors are left out: they sit over everything.
+            q('Class_Airspace', `NAME,CLASS,LOCAL_TYPE,${limitFields}`, { where: "CLASS IN ('B','C','D') OR LOCAL_TYPE IN ('CLASS_E2','CLASS_E3','CLASS_E4')" }),
+            q('Special_Use_Airspace', `NAME,TYPE_CODE,TIMESOFUSE,${limitFields}`),
+            q('Prohibited_Areas', `NAME,TYPE_CODE,${limitFields}`),
+            airPointQuery('US_Airport', clat, clng, 10 * MI_TO_M + siteRadM, 'IDENT,NAME,TYPE_CODE,PRIVATEUSE,ELEVATION', true),
+        ]);
+        const got = (i, label) => {
+            if (jobs[i].status === 'fulfilled') return (jobs[i].value && jobs[i].value.features) || [];
+            console.error(`${TAG} 3D airspace: ${label} could not be read:`, jobs[i].reason);
+            notes.push(`${label} could not be read (${(jobs[i].reason && jobs[i].reason.message) || jobs[i].reason}), so it is missing from this view.`);
+            return [];
+        };
+        got(0, 'Controlled airspace').forEach(f => {
+            const a = f.attributes || {};
+            const sub = String(a.LOCAL_TYPE || '').replace(/^CLASS_/, '');
+            addFeature(f, 'class', a.NAME, a.CLASS || '?', view3dAirLimit(a.LOWER_VAL, a.LOWER_UOM, a.LOWER_CODE), view3dAirLimit(a.UPPER_VAL, a.UPPER_UOM, a.UPPER_CODE), { sub });
+        });
+        got(1, 'Special-use airspace').concat(got(2, 'Prohibited areas')).forEach(f => {
+            const a = f.attributes || {};
+            addFeature(f, 'sua', a.NAME, String(a.TYPE_CODE || '?').trim(), view3dAirLimit(a.LOWER_VAL, a.LOWER_UOM, a.LOWER_CODE), view3dAirLimit(a.UPPER_VAL, a.UPPER_UOM, a.UPPER_CODE), { times: a.TIMESOFUSE ? String(a.TIMESOFUSE).slice(0, 160) : '' });
+        });
+        const airports = got(3, 'Airports').map(f => {
+            const a = f.attributes || {}, g = f.geometry || {};
+            if (typeof g.y !== 'number' || typeof g.x !== 'number') return null;
+            return {
+                name: a.NAME || a.IDENT || 'Airport', ident: a.IDENT || '', type: a.TYPE_CODE || '', priv: a.PRIVATEUSE === 1,
+                lat: +g.y.toFixed(5), lng: +g.x.toFixed(5),
+                distNm: +(Math.max(0, airMinToSiteGeom(g.y, g.x, siteSegs, sitePts).d) / NM_TO_M).toFixed(1),   // to segments, not vertices
+            };
+        }).filter(Boolean).sort((a, b) => a.distNm - b.distNm).slice(0, 40);
+        // Live TFRs (same source as the Airspace Validator's sweep).
+        let tfrCount = 0;
+        try {
+            const state = await airGetSiteState(siteID, clat, clng);
+            if (!state) notes.push('TFRs were not checked: the site\'s state could not be worked out.');
+            else {
+                const list = await airGetTfrList();
+                const cands = list.filter(t => (t.state || '').trim().toUpperCase() === state.toUpperCase()).slice(0, AIR_TFR_MAX_DETAILS);
+                const now = Date.now();
+                for (const t of cands) {
+                    const id = t.notam_id;
+                    if (!airTfrDetailCache[id]) {
+                        try {
+                            const r = await elevGmRequest({ method: 'GET', url: AIR_TFR_DETAIL_URL(id), timeout: 20000 });
+                            airTfrDetailCache[id] = r.ok ? airParseTfrXml(r.responseText) : [];
+                        } catch (e) { console.warn(`${TAG} 3D airspace: TFR ${id} detail failed:`, e); airTfrDetailCache[id] = []; }
+                    }
+                    airTfrDetailCache[id].forEach(g2 => {
+                        const expMs = g2.dateExp ? Date.parse(g2.dateExp + 'Z') : NaN;
+                        const effMs = g2.dateEff ? Date.parse(g2.dateEff + 'Z') : NaN;
+                        if (isFinite(expMs) && expMs < now) return;
+                        const ll = g2.ring.map(([la, lo]) => ({ lat: la, lng: lo }));
+                        const inside = samples.some(p => pointInPolygon(p.lat, p.lng, ll));
+                        const distNm = inside ? 0 : Math.max(0, pointToPolygonMeters(clat, clng, ll) - siteRadM) / NM_TO_M;
+                        if (!inside && distNm > VIEW3D_AIR_MI * MI_TO_M / NM_TO_M) return;
+                        tfrCount++;
+                        volumes.push({
+                            kind: 'tfr', name: `TFR ${id}`, cls: 'TFR', inside, distNm: +distNm.toFixed(1),
+                            lo: g2.surface ? { ft: 0, ref: 'SFC' } : view3dAirLimit(g2.lowVal, g2.lowUom, g2.lowCode),
+                            hi: view3dAirLimit(g2.upVal, g2.upUom, g2.upCode),
+                            times: `${isFinite(effMs) && effMs > now ? 'Upcoming' : 'Active'}: ${g2.dateEff || '?'} to ${g2.dateExp || '?'} UTC. ${String(t.type || '')} ${String(t.description || '')}`.slice(0, 220),
+                            rings: [view3dAirThin(g2.ring).map(([la, lo]) => [+la.toFixed(5), +lo.toFixed(5)])],
+                        });
+                    });
+                }
+            }
+        } catch (e) {
+            console.error(`${TAG} 3D airspace: TFRs could not be read:`, e);
+            notes.push(`Live TFRs could not be read (${(e && e.message) || e}), so they are missing from this view.`);
+        }
+        volumes.sort((a, b) => (b.inside - a.inside) || (a.distNm - b.distNm));
+        console.log(`${TAG} 3D airspace: ${volumes.length} volume(s) (${tfrCount} TFR), ${airports.length} airport(s) within ${VIEW3D_AIR_MI} mi`);
+        return {
+            volumes, airports, notes, radiusMi: VIEW3D_AIR_MI,
+            stripNm: typeof airThresholds.stripNm === 'number' ? airThresholds.stripNm : 3,
+            siteGroundFt: typeof groundM === 'number' && isFinite(groundM) ? Math.round(groundM * M_TO_FT) : null,
+        };
+    }
     async function launchView3D(siteID, baseOpts) {
         if (view3dBusy) return;
         view3dBusy = true;
