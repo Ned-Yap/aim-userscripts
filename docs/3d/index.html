@@ -137,7 +137,12 @@
     #cnote { color: #6f8293; font-size: 11px; margin-top: 6px; white-space: normal; }
     #lte { position: absolute; right: 10px; bottom: 34px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; max-width: 300px; white-space: normal; }
     #lte b { color: #7adfe6; }
-    #lte .sw { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+    #lte .sw { display: inline-block; width: 26px; height: 14px; padding: 0; border: 1px solid #2a3642; border-radius: 3px; background: none; margin-right: 6px; vertical-align: middle; cursor: pointer; }
+    #lte .sw::-webkit-color-swatch-wrapper { padding: 0; }
+    #lte .sw::-webkit-color-swatch { border: 0; border-radius: 2px; }
+    #lte .look { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; margin-top: 6px; font-size: 11px; color: #9fb0bf; }
+    #lte .look input[type=range] { width: 100%; }
+    #lte .look a { cursor: pointer; text-decoration: underline; }
     #veil button { margin-top: 12px; background: #7adfe6; color: #11161c; border: 0; border-radius: 4px; padding: 6px 16px; font-weight: 700; cursor: pointer; }
     #veil { flex-direction: column; text-align: center; padding: 0 40px; white-space: pre-wrap; }
 </style>
@@ -312,26 +317,61 @@ window.__aimStart = function() {
         const doc = new DOMParser().parseFromString(kmlText, 'text/xml');
         if (doc.querySelector('parsererror')) throw new Error('KML could not be parsed');
         const geoms = Array.from(doc.getElementsByTagName('*')).filter((g) => g.localName === 'Point' || g.localName === 'LineString' || g.localName === 'Polygon');
-        let items, need, sumLng, sumLat, n;
+        let items, need, sumLng, sumLat, n, exactN;
         const wantSample = (lng, lat) => { const k = gridKey(lng, lat); if (!need.has(k)) need.set(k, Cesium.Cartographic.fromDegrees(snap(lng), snap(lat))); return k; };
+        // Shapes that must hug the ground (camera footprints, sightline ends, snapshot pins) read the surface at
+        // their OWN spot, not at the nearest grid point: on a slope the grid point can be several feet off, which
+        // put footprints partly under the ground.
+        const wantExact = (lng, lat) => { const k = 'x' + lng.toFixed(7) + ',' + lat.toFixed(7); if (!need.has(k)) { need.set(k, Cesium.Cartographic.fromDegrees(lng, lat)); exactN++; } return k; };
+        const HUG = /^(Camera view|Snapshot targets)/i;
+        const hugs = (g) => { for (let p = g.parentNode; p && p.localName; p = p.parentNode) { if (p.localName === 'Folder') { const nm = Array.from(p.children).find((ch) => ch.localName === 'name'); if (nm && HUG.test(nm.textContent.trim())) return true; } } return false; };
+        const hugSet = new Set(geoms.filter(hugs));
+        // Extra points along a ground edge, so a long edge follows the ground instead of cutting straight through it.
+        const mBetween = (a, b) => { const kx = Math.cos(a[1] * Math.PI / 180) * 111320; return Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * 110540); };
+        const densify = (list, isGround, stepM) => {
+            const out = [];
+            list.forEach((c, i) => {
+                if (i > 0 && isGround(list[i - 1]) && isGround(c)) {
+                    const k = Math.min(Math.floor(mBetween(list[i - 1], c) / stepM), 40);
+                    for (let j = 1; j <= k; j++) { const f = j / (k + 1); out.push([list[i - 1][0] + (c[0] - list[i - 1][0]) * f, list[i - 1][1] + (c[1] - list[i - 1][1]) * f, c[2]]); }
+                }
+                out.push(c);
+            });
+            return out;
+        };
+        const MAX_EXACT = 2500;
+        let exStep = 12;
+        // Coarser edge points (12 m, 25 m, 60 m, corners only) until the exact reads fit the budget.
+        for (const stp of [12, 25, 60, Infinity]) {
+            exStep = stp; gridDeg = 0.0005;
+            items = []; need = new Map(); sumLng = 0; sumLat = 0; n = 0; exactN = 0;
+            collect();
+            if (exactN <= MAX_EXACT) break;
+        }
         // Coarsen the sampling grid (55 m, 110 m, 220 m...) until the site needs at most MAX_SAMPLES reads.
         for (gridDeg = 0.0005; ; gridDeg *= 2) {
-            items = []; need = new Map(); sumLng = 0; sumLat = 0; n = 0;
+            items = []; need = new Map(); sumLng = 0; sumLat = 0; n = 0; exactN = 0;
             collect();
-            if (need.size <= MAX_SAMPLES || gridDeg > 0.02) break;
+            if (need.size - exactN <= MAX_SAMPLES || gridDeg > 0.02) break;
         }
         function collect() {
         geoms.forEach((g) => {
             const mode = altModeOf(g);
             const coordEls = Array.from(g.getElementsByTagName('*')).filter((c) => c.localName === 'coordinates');
-            const lists = coordEls.map((c) => parseCoords(c.textContent));
+            let lists = coordEls.map((c) => parseCoords(c.textContent));
             if (!lists.length || !lists[0].length) return;
+            const hug = hugSet.has(g);
+            if (hug && Number.isFinite(exStep) && g.localName !== 'Point') lists = lists.map((l) => densify(l, mode === 'absolute' ? (c) => c[2] <= -9000 : () => true, exStep));
             lists[0].forEach((c) => { sumLng += c[0]; sumLat += c[1]; n++; });
             const it = { g, mode, coordEls, lists, kind: g.localName };
             // A height of -9999 on an absolute line means "this end is on the ground": resolve it on the 3D surface.
-            if (mode === 'absolute') it.gkeys = lists.map((l) => l.map((c) => (c[2] <= -9000 ? wantSample(c[0], c[1]) : null)));
+            if (mode === 'absolute') it.gkeys = lists.map((l) => l.map((c) => (c[2] <= -9000 ? wantExact(c[0], c[1]) : null)));
             if (mode !== 'absolute') {
-                if (it.kind === 'LineString') {
+                if (hug && it.kind === 'Polygon' && mode === 'clampToGround') {
+                    it.keys = lists.map((l) => l.map((c) => wantExact(c[0], c[1])));
+                } else if (hug && it.kind === 'Point') {
+                    it.key = wantExact(lists[0][0][0], lists[0][0][1]);
+                } else if (it.kind === 'LineString') {
                     it.keys = lists.map((l) => l.map((c) => wantSample(c[0], c[1])));
                 } else {
                     const cx = lists[0].reduce((a, c) => a + c[0], 0) / lists[0].length;
@@ -375,14 +415,14 @@ window.__aimStart = function() {
                     let z;
                     if (it.mode === 'absolute' && it.gkeys[li][ci]) {
                         const gz = st.sampled ? ground(it.gkeys[li][ci]) : null;
-                        z = Number.isFinite(gz) ? gz + 0.5 : (list.find((o) => o[2] > -9000) || [0, 0, 0])[2] + dh; // no surface yet: collapse onto the other end
+                        z = Number.isFinite(gz) ? gz + 0.8 : (list.find((o) => o[2] > -9000) || [0, 0, 0])[2] + dh; // no surface yet: collapse onto the other end
                     } else if (it.mode === 'absolute') {
                         z = c[2] + dh;
                         st.absMinM = st.absMinM === null ? z : Math.min(st.absMinM, z);
                         st.absMaxM = st.absMaxM === null ? z : Math.max(st.absMaxM, z);
                     } else {
-                        const gnd = it.kind === 'LineString' ? ground(it.keys[li][ci]) : ground(it.key);
-                        z = it.mode === 'clampToGround' ? gnd + (it.kind === 'Point' ? 2 : 0.5) : gnd + c[2];
+                        const gnd = it.keys ? ground(it.keys[li][ci]) : ground(it.key);
+                        z = it.mode === 'clampToGround' ? gnd + (it.kind === 'Point' ? 2 : (it.kind === 'Polygon' && it.keys ? 0.6 : 0.5)) : gnd + c[2];
                         if (it.kind === 'Polygon' && li === 0 && ci === 0) extrudeGround.set(vertKey(c[0], c[1], z), gnd);
                     }
                     if (pts.length < 20000) pts.push(Cesium.Cartesian3.fromDegrees(c[0], c[1], z));
@@ -477,7 +517,11 @@ window.__aimStart = function() {
                 if (st.fill) { e.polygon.material = Cesium.Color.fromCssColorString(st.fill).withAlpha(Math.max(st.alpha, PICK_ALPHA)); e.polygon.fill = true; }
             }
             if (e.polyline) {
-                if (st.line) e.polyline.material = Cesium.Color.fromCssColorString(st.line);
+                if (st.line) {
+                    const col = Cesium.Color.fromCssColorString(st.line).withAlpha(typeof st.lineAlpha === 'number' ? Math.max(st.lineAlpha, 0.05) : 1);
+                    e.polyline.material = col;
+                    if (e.polyline.depthFailMaterial) e.polyline.depthFailMaterial = col.withAlpha(col.alpha * 0.6);
+                }
                 if (st.width) e.polyline.width = st.width;
             }
             if (e.billboard && typeof st.icon === 'number') e.billboard.scale = st.icon;
@@ -487,7 +531,7 @@ window.__aimStart = function() {
     // Read a layer's current look from its first shapes, to seed the editor.
     function readStyle(ent) {
         const now = Cesium.JulianDate.now();
-        const st = { line: '#ffffff', width: 2, fill: '#ffffff', alpha: 0, icon: 0.6, names: true };
+        const st = { line: '#ffffff', lineAlpha: 1, width: 2, fill: '#ffffff', alpha: 0, icon: 0.6, names: true };
         const all = descendants(ent, []);
         const hex = (c) => c.toCssHexString().slice(0, 7);
         const ln = all.find((e) => e.polyline);
@@ -495,7 +539,7 @@ window.__aimStart = function() {
         try {
             if (ln) {
                 const m = ln.polyline.material && ln.polyline.material.getValue(now);
-                if (m && m.color) st.line = hex(m.color);
+                if (m && m.color) { st.line = hex(m.color); st.lineAlpha = m.color.alpha; }
                 const w = ln.polyline.width && ln.polyline.width.getValue(now);
                 if (w) st.width = w;
             }
@@ -890,6 +934,16 @@ window.__aimStart = function() {
     function labelSightlines() {
         sightEnts = [];
         const now = Cesium.JulianDate.now();
+        // Camera footprints lie on the ground: where a bush or bump would hide a stretch of the line, draw it faint
+        // instead of dropping it, so an outline never looks broken.
+        folderEnt.forEach((node) => {
+            if (!/^Camera view/i.test(node.name)) return;
+            descendants(node.ent, []).forEach((e) => {
+                if (!e.polyline) return;
+                const m = e.polyline.material && e.polyline.material.getValue(now);
+                if (m && m.color) e.polyline.depthFailMaterial = m.color.withAlpha(m.color.alpha * 0.6);
+            });
+        });
         folderEnt.forEach((node) => {
             if (!/^Sightlines/i.test(node.name)) return;
             (kidsOf.get(node.ent.id) || []).forEach((e) => {
@@ -920,6 +974,34 @@ window.__aimStart = function() {
         { min: -999, col: '#ff5252', name: 'Poor', range: 'worse than −115' },
     ];
     const LTE_NONE = { col: '#8a96a3', name: 'No reading', range: 'no reading within 20 s' };
+    // Look of the LTE path (band colours, thickness, opacity): this browser only.
+    const LTE_STYLE_KEY = 'aim-3d-lte-style-v1';
+    const LTE_ORIG = LTE_BANDS.concat([LTE_NONE]).map((b) => b.col);
+    const lteLook = { width: 9, alpha: 1 };
+    try {
+        const d = JSON.parse(localStorage.getItem(LTE_STYLE_KEY) || 'null');
+        if (d) {
+            if (d.width >= 1 && d.width <= 20) lteLook.width = d.width;
+            if (d.alpha >= 0.1 && d.alpha <= 1) lteLook.alpha = d.alpha;
+            LTE_BANDS.concat([LTE_NONE]).forEach((b) => { const c = d.cols && d.cols[b.name]; if (/^#[0-9a-f]{6}$/i.test(c || '')) b.col = c; });
+        }
+    } catch (err) { console.warn(TAG, 'could not read the saved LTE look', err); }
+    function saveLteLook() {
+        const cols = {};
+        LTE_BANDS.concat([LTE_NONE]).forEach((b) => { cols[b.name] = b.col; });
+        try { localStorage.setItem(LTE_STYLE_KEY, JSON.stringify({ width: lteLook.width, alpha: lteLook.alpha, cols })); }
+        catch (err) { console.warn(TAG, 'could not save the LTE look', err); }
+    }
+    function restyleLte() {
+        if (!lteLayer) return;
+        lteLayer.entities.values.forEach((e) => {
+            if (!e.aimLte || !e.polyline) return;
+            const c = Cesium.Color.fromCssColorString(e.aimLte.band.col);
+            e.polyline.material = c.withAlpha(lteLook.alpha);
+            e.polyline.depthFailMaterial = c.withAlpha(lteLook.alpha * 0.35);
+            e.polyline.width = lteLook.width;
+        });
+    }
     let lteLayer = null;
     function lteBand(rsrp) { return rsrp === null ? LTE_NONE : LTE_BANDS.find((b) => rsrp >= b.min) || LTE_BANDS[LTE_BANDS.length - 1]; }
     function drawLte(readings) {
@@ -945,7 +1027,7 @@ window.__aimStart = function() {
         let run = null;
         const flush = () => {
             if (!run || run.pts.length < 2) return;
-            const e = lteLayer.entities.add({ polyline: { positions: run.pts, width: 9, material: Cesium.Color.fromCssColorString(run.band.col), depthFailMaterial: Cesium.Color.fromCssColorString(run.band.col).withAlpha(0.35) } });
+            const e = lteLayer.entities.add({ polyline: { positions: run.pts, width: lteLook.width, material: Cesium.Color.fromCssColorString(run.band.col).withAlpha(lteLook.alpha), depthFailMaterial: Cesium.Color.fromCssColorString(run.band.col).withAlpha(lteLook.alpha * 0.35) } });
             e.aimLte = { band: run.band, lo: run.lo, hi: run.hi, t0: run.t0, t1: run.t1 };
         };
         for (let i = 0; i < tr.length; i++) {
@@ -970,11 +1052,14 @@ window.__aimStart = function() {
         box.textContent = '';
         const h = document.createElement('b'); h.textContent = '📶 LTE signal during this flight';
         box.appendChild(h);
+        const lteSwatches = [];
         LTE_BANDS.concat([LTE_NONE]).forEach((b) => {
             const s2 = secs.get(b.name) || 0;
             if (b === LTE_NONE && !s2) return;
             const row = document.createElement('div');
-            const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = b.col;
+            const sw = document.createElement('input'); sw.type = 'color'; sw.className = 'sw'; sw.value = b.col; sw.title = 'Change this colour';
+            sw.addEventListener('input', () => { b.col = sw.value; restyleLte(); saveLteLook(); });
+            lteSwatches.push([sw, b]);
             row.appendChild(sw);
             row.appendChild(document.createTextNode(b.name + ' (' + b.range + '): ' + Math.round(s2 / total * 100) + '% of the flight'));
             box.appendChild(row);
@@ -983,6 +1068,25 @@ window.__aimStart = function() {
         const foot = document.createElement('div'); foot.style.cssText = 'color:#9fb0bf;margin-top:6px';
         foot.textContent = 'Weakest: ' + worst[1] + ' dBm at ' + mmss(worst[0]) + ' into the video. ' + inFlight.length + ' readings, ' + cells.size + ' cell tower' + (cells.size === 1 ? '' : 's') + '. Signal strength is RSRP, the modem\'s own measurement. Click a coloured stretch for its numbers.';
         box.appendChild(foot);
+        const look = document.createElement('div'); look.className = 'look';
+        const slider = (label, val, min, max, step, fn) => {
+            const l = document.createElement('span'); l.textContent = label;
+            const el = document.createElement('input'); el.type = 'range'; el.min = min; el.max = max; el.step = step; el.value = val;
+            el.addEventListener('input', () => { fn(Number(el.value)); restyleLte(); saveLteLook(); });
+            look.appendChild(l); look.appendChild(el);
+            return el;
+        };
+        const wEl = slider('Thickness', lteLook.width, 1, 20, 1, (v) => { lteLook.width = v; });
+        const aEl = slider('Opacity', Math.round(lteLook.alpha * 100), 10, 100, 5, (v) => { lteLook.alpha = v / 100; });
+        const rs = document.createElement('a'); rs.textContent = 'Reset look';
+        rs.addEventListener('click', () => {
+            lteLook.width = 9; lteLook.alpha = 1; wEl.value = 9; aEl.value = 100;
+            LTE_BANDS.concat([LTE_NONE]).forEach((b, i) => { b.col = LTE_ORIG[i]; });
+            lteSwatches.forEach(([sw, b]) => { sw.value = b.col; });
+            restyleLte(); saveLteLook();
+        });
+        look.appendChild(document.createElement('span')); look.appendChild(rs);
+        box.appendChild(look);
         box.style.display = 'block';
         // The plain orange path would sit under the coloured one: switch it off (it stays in Layers).
         folderEnt.forEach((node) => { if (/^Flown path/i.test(node.name)) { node.ent.show = false; layerOff.add(node.path); } });
@@ -1171,20 +1275,21 @@ window.__aimStart = function() {
                         const field = (label, input) => { const l = document.createElement('span'); l.textContent = label; ed.appendChild(l); ed.appendChild(input); return input; };
                         const inp = (type, val, attrs) => { const el = document.createElement('input'); el.type = type; Object.assign(el, attrs || {}); el.value = val; return el; };
                         const line = field('Line colour', inp('color', st.line));
-                        const width = field('Line width', inp('range', st.width, { min: 1, max: 10, step: 1 }));
+                        const lalpha = field('Line opacity', inp('range', Math.round((typeof st.lineAlpha === 'number' ? st.lineAlpha : 1) * 100), { min: 5, max: 100, step: 5 }));
+                        const width = field('Line width', inp('range', st.width, { min: 1, max: 14, step: 1 }));
                         const fill = field('Fill colour', inp('color', st.fill));
                         const alpha = field('Fill opacity', inp('range', Math.round(st.alpha * 100), { min: 0, max: 100, step: 5 }));
                         const icon = field('Icon size', inp('range', Math.round(st.icon * 100), { min: 20, max: 200, step: 10 }));
                         const names = field('Names', inp('checkbox', ''));
                         names.checked = st.names !== false;
                         const push = () => {
-                            const cur = { line: line.value, width: Number(width.value), fill: fill.value, alpha: Number(alpha.value) / 100, icon: Number(icon.value) / 100, names: names.checked };
+                            const cur = { line: line.value, lineAlpha: Number(lalpha.value) / 100, width: Number(width.value), fill: fill.value, alpha: Number(alpha.value) / 100, icon: Number(icon.value) / 100, names: names.checked };
                             layerStyle.set(node.path, cur);
                             applyStyle(node.ent, cur);
                         };
-                        [line, width, fill, alpha, icon, names].forEach((el) => el.addEventListener('input', push));
+                        [line, lalpha, width, fill, alpha, icon, names].forEach((el) => el.addEventListener('input', push));
                         const reset = document.createElement('a'); reset.textContent = 'Reset';
-                        reset.addEventListener('click', () => { layerStyle.delete(node.path); line.value = orig.line; width.value = orig.width; fill.value = orig.fill; alpha.value = Math.round(orig.alpha * 100); icon.value = Math.round(orig.icon * 100); names.checked = true; applyStyle(node.ent, orig); });
+                        reset.addEventListener('click', () => { layerStyle.delete(node.path); line.value = orig.line; lalpha.value = Math.round(orig.lineAlpha * 100); width.value = orig.width; fill.value = orig.fill; alpha.value = Math.round(orig.alpha * 100); icon.value = Math.round(orig.icon * 100); names.checked = true; applyStyle(node.ent, orig); });
                         ed.appendChild(document.createElement('span')); ed.appendChild(reset);
                     }
                 });
