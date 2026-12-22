@@ -164,7 +164,7 @@
     <label>AIM 3D site view</label>
     <button id="recenter" title="Fly back to the whole site, looking straight down">Recenter</button>
     <label title="Site heights are above sea level; the 3D ground uses a slightly different zero. Set automatically from a known ground point; change it if shapes float or sink.">Height offset (m)</label><input id="off" type="number" value="-25" step="0.5" style="width:70px">
-    <span style="color:#9fb0bf">Drag = move · Ctrl+drag = tilt · wheel = zoom · right-click = point</span>
+    <span style="color:#9fb0bf">Drag or WASD = move · Q / E = zoom out / in · Alt = fast · Space = whole site · Ctrl+drag = tilt · right-click = point</span>
     <label title="When on, every right-click drops a point and the last two are joined by a line with the distance. Off by default."><input id="tmeasure" type="checkbox" style="vertical-align:middle"> Measure A→B</label>
     <label title="When on, a see-through cylinder of this radius is drawn around the point you right-click, so you can see what falls inside it."><input id="tring" type="checkbox" style="vertical-align:middle"> Cylinder</label><input id="tringft" type="number" value="50" min="1" step="5" style="width:58px" title="Cylinder radius in feet"><span style="color:#9fb0bf">ft</span>
     <button id="tlte" style="display:none;background:#2a3642;color:#dbe4ec" title="Colour the flown path by the drone's cell signal during this flight. Downloads the flight's log from AIM (can take a minute).">📶 LTE signal</button>
@@ -1844,6 +1844,60 @@ window.__aimStart = function() {
         const r = ringMeters();
         ringEnts.forEach((e) => { e.cylinder.length = r * 2; e.cylinder.topRadius = r; e.cylinder.bottomRadius = r; });
     });
+    // ── Keyboard: the same keys as AIM Map Nav ────────────────────────────
+    // W A S D (or arrows) slide over the ground the way you are facing, E / Q move in / out along the line of
+    // sight, Alt = 3x, Space = whole site. Speed follows your height, so it feels the same near and far.
+    const navKeys = new Set();
+    const NAV_MAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyE: 'in', KeyQ: 'out' };
+    let navFast = false, navLast = 0, navHooked = false;
+    const typing = (t) => !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+    function navStep() {
+        if (!navKeys.size || !viewer) { navLast = 0; return; }
+        const now = performance.now();
+        const dt = navLast ? Math.min((now - navLast) / 1000, 0.1) : 0.016;
+        navLast = now;
+        const cam = viewer.camera;
+        const carto = cam.positionCartographic;
+        const G = groundTypical !== null ? groundTypical : 0;
+        const near = surfCache.get(gridKey(Cesium.Math.toDegrees(carto.longitude), Cesium.Math.toDegrees(carto.latitude)));
+        const above = Math.max(carto.height - (Number.isFinite(near) ? near : G), 15);
+        const step = above * 1.1 * dt * (navFast ? 3 : 1);
+        // Forward along the GROUND: the view direction with its up/down part removed (looking straight down, use "up on screen").
+        const n = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(cam.positionWC, new Cesium.Cartesian3());
+        const flat = (v) => { const d = Cesium.Cartesian3.dot(v, n); return Cesium.Cartesian3.subtract(v, Cesium.Cartesian3.multiplyByScalar(n, d, new Cesium.Cartesian3()), new Cesium.Cartesian3()); };
+        let fwd = flat(cam.directionWC);
+        if (Cesium.Cartesian3.magnitude(fwd) < 0.15) fwd = flat(cam.upWC);
+        if (Cesium.Cartesian3.magnitude(fwd) < 1e-6) return;
+        Cesium.Cartesian3.normalize(fwd, fwd);
+        const right = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(fwd, n, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+        if (navKeys.has('f')) cam.move(fwd, step);
+        if (navKeys.has('b')) cam.move(fwd, -step);
+        if (navKeys.has('r')) cam.move(right, step);
+        if (navKeys.has('l')) cam.move(right, -step);
+        if (navKeys.has('in') && above > 16) cam.move(cam.directionWC, Math.min(step, above - 15));
+        if (navKeys.has('out')) cam.move(cam.directionWC, -step);
+    }
+    window.addEventListener('keydown', (e) => {
+        if (typing(e.target) || e.ctrlKey || e.metaKey) return;
+        if (e.key === 'Alt') { navFast = true; e.preventDefault(); return; } // preventDefault: Alt must not jump to the browser menu
+        if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) recenter(); return; }
+        const k = NAV_MAP[e.code];
+        if (!k || !viewer) return;
+        e.preventDefault();
+        navKeys.add(k);
+        if ($('tfollow').checked) { $('tfollow').checked = false; } // moving by hand lets go of the drone
+        if (!navHooked) { navHooked = true; viewer.scene.preUpdate.addEventListener(navStep); }
+    }, true);
+    window.addEventListener('keyup', (e) => {
+        if (e.key === 'Alt') { navFast = false; e.preventDefault(); return; }
+        const k = NAV_MAP[e.code];
+        if (k) navKeys.delete(k);
+    }, true);
+    window.addEventListener('blur', () => { navKeys.clear(); navFast = false; });
+    // Keys only reach this page while it has the keyboard: take it when the view opens and on any click in the map.
+    $('wrap').addEventListener('mousedown', (e) => { if (!typing(e.target)) { try { window.focus(); if (document.activeElement && typing(document.activeElement)) document.activeElement.blur(); } catch (err) { console.warn(TAG, 'focus failed', err); } } });
+    try { window.focus(); } catch (err) { console.warn(TAG, 'focus failed', err); }
+
     // Reloading or leaving AIM: let go of the 3D graphics memory straight away.
     window.addEventListener('pagehide', () => { try { if (viewer && !viewer.isDestroyed()) viewer.destroy(); } catch (err) { console.warn(TAG, 'viewer teardown failed', err); } });
     $('close').addEventListener('click', () => {
