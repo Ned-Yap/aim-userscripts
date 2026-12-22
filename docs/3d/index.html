@@ -267,6 +267,7 @@ window.__aimStart = function() {
 
     const FT = 3.28084;
     let kmlText = null;
+    let fleetMode = false;
     let kmlName = '';
     let siteSphere = null;
 
@@ -1385,6 +1386,13 @@ window.__aimStart = function() {
         const b = document.createElement('b'); b.textContent = ent.name || 'Item';
         box.appendChild(b);
         box.appendChild(document.createTextNode('\n' + (text || 'No details in the export for this item.') + (typeof ent.aimDistFt === 'number' ? '\nDrone to target, straight line: ' + ent.aimDistFt.toLocaleString() + ' ft' : '')));
+        // Fleet view: a site (or anything inside one) can be opened in AIM in a new tab.
+        const sid = fleetMode ? (/Site ID:\s*(\d+)/.exec(text) || [])[1] : null;
+        if (sid && window.parent !== window) {
+            const op = document.createElement('span'); op.className = 'foc'; op.textContent = 'Open this site ↗';
+            op.addEventListener('click', () => window.parent.postMessage({ type: 'AIM_3D_OPEN_SITE', id: sid }, parentOrigin || '*'));
+            box.appendChild(op);
+        }
         const grp = focusGroup(ent);
         focusOn(grp);
         const foc = document.createElement('span'); foc.className = 'foc';
@@ -1622,7 +1630,7 @@ window.__aimStart = function() {
                     e.label.scale = 0.5;
                     e.label.pixelOffset = new Cesium.Cartesian2(14, 0);
                     e.label.horizontalOrigin = Cesium.HorizontalOrigin.LEFT;
-                    e.label.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, 6000); // names only when zoomed in
+                    e.label.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, fleetMode ? 600000 : 6000); // names only when zoomed in (fleet: from far out)
                 }
             });
             await v.dataSources.add(src);
@@ -1631,7 +1639,7 @@ window.__aimStart = function() {
             try { labelSightlines(); } catch (err) { console.warn(TAG, 'sightline distances could not be added', err); }
             // In a narrow pane (Mission Playback shows the map in half the screen) start with both panels folded.
             if (!foldedOnce && $('wrap').getBoundingClientRect().width < 1000) { foldedOnce = true; $('layers').classList.add('shut'); $('check').classList.add('shut'); const lh = $('layers').querySelector('h4'); if (lh) lh.textContent = 'Layers ▸'; }
-            try { drawCheck(); } catch (err) { console.error(TAG, 'buffer check could not be drawn', err); }
+            if (!fleetMode) { try { drawCheck(); } catch (err) { console.error(TAG, 'buffer check could not be drawn', err); } }
             if (fly) recenter();
             setTimeout(() => veil(null), 500); // let the first tiles settle before showing
             const st = r.st;
@@ -1706,6 +1714,9 @@ window.__aimStart = function() {
         }
         kmlText = String(p.kml).split('http://maps.google.com/').join('https://maps.google.com/'); // pin icons: ask for https directly
         kmlName = p.name || 'Site';
+        fleetMode = !!p.fleet; // many sites at once (Fleet Tools): no buffer check, no airspace, names visible from far out
+        $('tair').style.display = fleetMode ? 'none' : '';
+        if (fleetMode) $('check').style.display = 'none';
         mission = p.mission && Array.isArray(p.mission.track) && p.mission.track.length >= 2 ? p.mission : null;
         if (mission) mission.lowAsl = Math.min.apply(null, mission.track.map((q) => q[3]));
         $('followwrap').style.display = mission ? '' : 'none';
@@ -1820,6 +1831,8 @@ window.__aimStart = function() {
         const r = ringMeters();
         ringEnts.forEach((e) => { e.cylinder.length = r * 2; e.cylinder.topRadius = r; e.cylinder.bottomRadius = r; });
     });
+    // Reloading or leaving AIM: let go of the 3D graphics memory straight away.
+    window.addEventListener('pagehide', () => { try { if (viewer && !viewer.isDestroyed()) viewer.destroy(); } catch (err) { console.warn(TAG, 'viewer teardown failed', err); } });
     $('close').addEventListener('click', () => {
         if (window.parent !== window) window.parent.postMessage({ type: 'AIM_3D_CLOSE' }, parentOrigin || '*');
     });

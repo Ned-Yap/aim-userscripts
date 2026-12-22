@@ -2,7 +2,7 @@
 // @name         Latest - AIM Copy Asset Name
 // @name:en      Latest - AIM Site Setup Tools
 // @namespace    http://tampermonkey.net/
-// @version      4.540
+// @version      4.541
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Copy_Asset_Name.user.js
 // @description  v4.498 (#329): SOP check 'FP ⨯ FP crossing' — two flight-path segments that intersect / T / overlap WITHOUT a shared vertex (same or different FPs; the drone's safe-zone recalc thrashes at the crossing); Control Panel ☑ All / ☐ None / ◎ solo on the SOP checks; ?aim-goto=lat,lng,z URL param pans + pulses the Site Setup map on load (Fleet Tools SOP Sweep links). Site Setup toolkit: right-click any entity to inspect it, the Site Setup Summary (SUM) panel for the whole site, bulk altitude/validation edits, KML analyzer, and SOP validators. Replaces the old Shift+Ctrl+Q "Copy Asset Name" hotkey. Display name: "AIM Site Setup Tools".
@@ -94,7 +94,7 @@
     }
 
     const SCRIPT_ID = 'aim-copy-asset'; // preserved for prefs continuity
-    const SCRIPT_VERSION = '4.540';
+    const SCRIPT_VERSION = '4.541';
 
     // Server model (v4.210): prod and QA are separate databases — the same
     // numeric site ID is two different sites. Per-site keys in GM storage
@@ -35404,6 +35404,9 @@
         lidarScanRun++; // stop any lidar scan still running for this view
         if (view3dTicker) { clearInterval(view3dTicker); view3dTicker = null; }
     }
+    // v4.541: leaving / reloading the page takes the 3D view down first (and stops a running lidar scan), so the
+    // reload is not held up by it. Reloading with the view open sometimes left AIM half-loaded.
+    window.addEventListener('pagehide', () => { try { closeView3D(); } catch (e) { console.warn(`${TAG} 3D view: close on page leave failed:`, e); } });
     function openView3D(payload, siteID) {
         closeView3D();
         const wrap = document.createElement('div');

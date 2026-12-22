@@ -1,3 +1,9 @@
+## 2026-12-22 — 🌍 Fleet Tools latest v1.42 — the fleet on the 3D globe (#374) · Site Setup Tools latest v4.541
+
+- Fleet Tools → 📡 Coverage → **🌍 3D view**: every site in scope on the 3D ground as its extent box and name (Production in cyan, anything else in orange), plus your coverage circles. Sites ticked in 📦 Fleet Data (first 25) also get their real FFZ and flight-path outlines and base stations. Click a site → **Open this site ↗** opens it in a new tab. Layers, search, colours and fly-to work as in the site view. Shapes are flat outlines just above the ground; open a site for its true 3D.
+- Site Setup Tools v4.541: reloading or leaving AIM with the 3D view open now shuts the view down first (and stops a running lidar scan). Reloading with it open sometimes left AIM half-loaded.
+- Latest only; tested with a made-up fleet in a test render, not yet in AIM.
+
 ## 2026-12-22 — ✈ Site Setup Tools latest v4.540 — airspace in the 3D view (#373)
 
 - New **✈ Airspace** button in the 🌍 3D view. One click pulls the FAA's public data for 25 miles around the site and draws it as real volumes at their real floors and tops: Class B / C / D and surface Class E, special-use and prohibited areas, live TFRs (red), and nearby airports and helipads with their stand-off ring.
