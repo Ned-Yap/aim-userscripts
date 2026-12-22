@@ -143,6 +143,15 @@
     #crops b { color: #7adfe6; }
     #crops .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
     #crops .look { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; margin-top: 6px; color: #9fb0bf; }
+    #places { position: absolute; right: 10px; top: 10px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 290px; max-height: 60%; overflow-y: auto; white-space: normal; font-size: 12px; box-sizing: border-box; }
+    #places b { color: #7adfe6; }
+    #places .prow { display: flex; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid #222c36; cursor: pointer; }
+    #places .sw { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #000; }
+    #places .ct { color: #9fb0bf; }
+    #places .psub { color: #9fb0bf; font-size: 11px; padding: 0 0 4px 24px; }
+    #places .psub input { width: 58px; background: #11161c; color: #dbe4ec; border: 1px solid #2a3642; border-radius: 3px; }
+    #places .plinks a { color: #7adfe6; cursor: pointer; text-decoration: underline; margin-right: 12px; }
+    #places .foot { color: #9fb0bf; margin-top: 6px; font-size: 11px; }
     #air .verdict { margin: 5px 0 6px; padding: 5px 7px; border-radius: 4px; background: #11161c; border-left: 3px solid #7ee08a; }
     #air .verdict.warn { border-left-color: #ffb347; }
     #air .verdict.bad { border-left-color: #ff5252; }
@@ -174,6 +183,7 @@
     <button id="tlte" style="display:none;background:#2a3642;color:#dbe4ec" title="Colour the flown path by the drone's cell signal during this flight. Downloads the flight's log from AIM (can take a minute).">📶 LTE signal</button>
     <button id="tair" style="background:#2a3642;color:#dbe4ec" title="Show the charted airspace around this site as 3D volumes: Class B / C / D, special-use areas, live TFRs and nearby airports. FAA public data.">✈ Airspace</button>
     <button id="tcrops" style="display:none;background:#2a3642;color:#dbe4ec" title="Lay the USDA cropland picture over each site (the crops chosen in Fleet Tools → Crops). Flat, see-through, on / off.">🌾 Crops</button>
+    <button id="tplaces" style="background:#2a3642;color:#dbe4ec" title="Show what is around: public and private airports, heliports, windmills, tall obstacles, schools, prisons and hospitals within 10 miles of what is drawn. Each kind has its own tick box. Public data.">📍 Places</button>
     <label id="snameswrap" style="display:none" title="Show or hide the site names. The pins stay."><input id="tsnames" type="checkbox" checked style="vertical-align:middle"> Site names</label>
     <label id="bnameswrap" style="display:none" title="Show or hide the base station names. The pins stay."><input id="tbnames" type="checkbox" checked style="vertical-align:middle"> Base names</label>
     <label id="distwrap" style="display:none" title="Show the straight-line distance from each drone position (N) to what it was aimed at (S), on the sightlines."><input id="tdist" type="checkbox" style="vertical-align:middle"> N→S distances</label>
@@ -182,7 +192,7 @@
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
-<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="air"></div><div id="crops"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
+<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="air"></div><div id="crops"></div><div id="places"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
 window.__aimStart = function() {
     if (window.__aimStarted) return;
@@ -242,6 +252,8 @@ window.__aimStart = function() {
                     const r = pts.length > 1 ? Cesium.BoundingSphere.fromPoints(pts).radius : 0;
                     if (r < bestR) { bestR = r; best = it; }
                 });
+                const place = picks.map((hit) => hit && hit.id && hit.id.aimPlace).find(Boolean);
+                if (place) { showPlace(place, { x: click.position.x, y: click.position.y }); return; }
                 const air = best ? null : picks.map((hit) => hit && hit.id && hit.id.aimAir).find(Boolean);
                 if (air) { showAir(air, { x: click.position.x, y: click.position.y }); return; }
                 showInfo(best, { x: click.position.x, y: click.position.y });
@@ -1298,7 +1310,7 @@ window.__aimStart = function() {
         const foot = document.createElement('div'); foot.className = 'foot';
         const aps = d.airports || [];
         const nearAp = aps[0];
-        let t = d.fleet ? 'Airports are not shown in the fleet view (open a site for those). A site counts as under a volume when its centre or a corner of its extent is inside. ' : aps.length ? aps.length + ' airport' + (aps.length === 1 ? '' : 's') + ' / helipad' + (aps.length === 1 ? '' : 's') + ' within 10 miles (white dots, each with its ' + (d.stripNm || 3) + ' NM ring). Nearest: ' + (nearAp.ident ? nearAp.ident + ' ' : '') + airTitle(nearAp.name) + ', ' + nearAp.distNm + ' NM. ' : 'No airports or helipads within 10 miles. ';
+        let t = d.fleet ? 'Airports are under 📍 Places in the fleet view. A site counts as under a volume when its centre or a corner of its extent is inside. ' : aps.length ? aps.length + ' airport' + (aps.length === 1 ? '' : 's') + ' / helipad' + (aps.length === 1 ? '' : 's') + ' within 10 miles (white dots, each with its ' + (d.stripNm || 3) + ' NM ring). Nearest: ' + (nearAp.ident ? nearAp.ident + ' ' : '') + airTitle(nearAp.name) + ', ' + nearAp.distNm + ' NM. ' : 'No airports or helipads within 10 miles. ';
         t += 'FAA public data. "Above ground" floors are drawn from this site\'s ground level. Volumes are drawn no taller than ' + AIR_CAP_FT.toLocaleString() + ' ft above the site. Class A and the wide Class E floors that cover the whole region are left out. Click an outline for its details.';
         (d.notes || []).forEach((n) => { t += ' ⚠ ' + n; });
         foot.textContent = t;
@@ -1857,7 +1869,7 @@ window.__aimStart = function() {
         start(d).catch((err) => { busy = false; say('3D view failed: ' + (err && err.message ? err.message : err), true); });
     });
 
-    $('off').addEventListener('change', () => { applyKml(false); if (airData && airOn) { try { drawAir(); } catch (err) { console.warn(TAG, 'airspace redraw failed', err); } } });
+    $('off').addEventListener('change', () => { applyKml(false); if (airData && airOn) { try { drawAir(); } catch (err) { console.warn(TAG, 'airspace redraw failed', err); } } if (plData) { try { drawPlaces(); } catch (err) { console.warn(TAG, 'places redraw failed', err); } } });
     $('tair').addEventListener('click', () => {
         if (airData) { setAir(!airOn); return; }
         if (window.parent === window) return say('Airspace needs the view opened from AIM.', true);
@@ -1919,6 +1931,329 @@ window.__aimStart = function() {
         if (window.parent === window) return say('Crops need the view opened from AIM.', true);
         $('tcrops').disabled = true; $('tcrops').textContent = '🌾 Starting…';
         window.parent.postMessage({ type: 'AIM_3D_CROPS' }, parentOrigin || '*');
+    });
+
+    // ── 📍 Places: airports, heliports, windmills, tall obstacles, schools, prisons, hospitals ──
+    // Public data read straight from the FAA, the federal school lists and the USGS, for the area within
+    // PL_NEAR_MI of what is drawn. Every kind is its own tick box. Windmills and obstacles stand at their real height.
+    const PL_FAA = 'https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services';
+    const PL_NCES = 'https://services1.arcgis.com/Ua5sjt3LWTPigjyD/arcgis/rest/services';
+    const PL_USGS = 'https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer';
+    const PL_NEAR_MI = 10;        // keep what is within this distance of anything drawn
+    const PL_CELL = 0.05;         // degrees; the grid used for "is this near a site"
+    const PL_TILE = 2;            // degrees; one set of requests per tile that holds a site
+    const PL_PAGES = 8;           // pages of 2,000 per request before giving up on a tile
+    const PL_CAT_MAX = 15000;     // most points drawn per kind
+    const PL_LABEL_MAX = 400;     // most names drawn per kind
+    const PL_KEY = 'aim-3d-places-v1';
+    const PL_CATS = [
+        { id: 'pubap', name: 'Public airports', col: '#ffffff', size: 11, far: 800000, labelFar: 200000, icon: '✈ ' },
+        { id: 'privap', name: 'Private airports and strips', col: '#b8c4d0', size: 9, far: 500000, labelFar: 80000, icon: '✈ ' },
+        { id: 'heli', name: 'Heliports and helipads', col: '#ff80ff', size: 9, far: 500000, labelFar: 60000, icon: 'H ' },
+        { id: 'wind', name: 'Windmills', col: '#7adfe6', size: 5, far: 200000, stem: true },
+        { id: 'obst', name: 'Tall obstacles', col: '#ff8a3d', size: 6, far: 200000, stem: true },
+        { id: 'school', name: 'Schools', col: '#ffe93b', size: 8, far: 300000, labelFar: 25000, icon: '' },
+        { id: 'prison', name: 'Prisons', col: '#ff5252', size: 10, far: 500000, labelFar: 60000, icon: '' },
+        { id: 'hosp', name: 'Hospitals', col: '#7ee08a', size: 9, far: 400000, labelFar: 40000, icon: '' },
+    ];
+    const PL_AP_KIND = { AD: 'Airport', HP: 'Heliport', SP: 'Seaplane base', UL: 'Ultralight field', GL: 'Gliderport', BP: 'Balloonport' };
+    let plData = null, plOn = false, plBusy = false, plPrims = [], plArea0 = null;
+    const plOff = new Set();
+    let plMinFt = 200;
+    try { const d = JSON.parse(localStorage.getItem(PL_KEY) || 'null'); if (d) { (Array.isArray(d.off) ? d.off : []).forEach((id) => plOff.add(String(id))); if (Number.isFinite(d.minFt) && d.minFt >= 50) plMinFt = Math.round(d.minFt); } }
+    catch (err) { console.warn(TAG, 'could not read the saved Places choices', err); }
+    function plSave() {
+        try { localStorage.setItem(PL_KEY, JSON.stringify({ off: Array.from(plOff), minFt: plMinFt })); }
+        catch (err) { console.warn(TAG, 'could not save the Places choices', err); }
+    }
+    // Which part of the world is "near what is drawn": a set of grid cells, and the 2-degree tiles they fall in.
+    function plArea() {
+        if (!currentSrc) return null;
+        const now = Cesium.JulianDate.now();
+        const own = new Map(); // cell -> latitude
+        const take = (p) => {
+            if (!p) return;
+            const c = Cesium.Cartographic.fromCartesian(p);
+            if (!c) return;
+            const la = Cesium.Math.toDegrees(c.latitude), lo = Cesium.Math.toDegrees(c.longitude);
+            if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
+            own.set(Math.floor(la / PL_CELL) + ',' + Math.floor(lo / PL_CELL), la);
+        };
+        const some = (arr) => { const step = Math.max(1, Math.floor(arr.length / 40)); for (let i = 0; i < arr.length; i += step) take(arr[i]); };
+        currentSrc.entities.values.forEach((e) => {
+            try {
+                if (e.polygon && e.polygon.hierarchy) some(e.polygon.hierarchy.getValue(now).positions);
+                if (e.polyline && e.polyline.positions) some(e.polyline.positions.getValue(now));
+                if (e.position) take(e.position.getValue(now));
+            } catch (err) { console.warn(TAG, 'Places: could not read where', e.name, 'is', err); }
+        });
+        if (!own.size) return null;
+        const near = new Set(), tiles = new Map();
+        const cellKm = PL_CELL * 110.54, reachKm = PL_NEAR_MI * 1.609 + cellKm;
+        own.forEach((la, key) => {
+            const ij = key.split(',').map(Number);
+            const cosLat = Math.max(0.2, Math.cos(la * Math.PI / 180));
+            const ri = Math.ceil(reachKm / cellKm), rj = Math.ceil(reachKm / (cellKm * cosLat));
+            for (let di = -ri; di <= ri; di++) for (let dj = -rj; dj <= rj; dj++) {
+                if (Math.hypot(di * cellKm, dj * cellKm * cosLat) > reachKm) continue;
+                const i = ij[0] + di, j = ij[1] + dj;
+                near.add(i + ',' + j);
+                const ti = Math.floor(i * PL_CELL / PL_TILE), tj = Math.floor(j * PL_CELL / PL_TILE);
+                const tk = ti + ',' + tj;
+                const lat = i * PL_CELL, lng = j * PL_CELL;
+                const t = tiles.get(tk);
+                // Each tile asks only for the box its near-cells cover, not the whole 2 degrees.
+                if (!t) tiles.set(tk, { w: lng, e: lng + PL_CELL, s: lat, n: lat + PL_CELL });
+                else { t.w = Math.min(t.w, lng); t.e = Math.max(t.e, lng + PL_CELL); t.s = Math.min(t.s, lat); t.n = Math.max(t.n, lat + PL_CELL); }
+            }
+        });
+        return { near, tiles: Array.from(tiles.values()), isNear: (lat, lng) => near.has(Math.floor(lat / PL_CELL) + ',' + Math.floor(lng / PL_CELL)) };
+    }
+    async function plQuery(url, where, outFields, box) {
+        const out = [];
+        let capped = false;
+        for (let page = 0; ; page++) {
+            const q = new URLSearchParams({ f: 'json', where, outFields, returnGeometry: 'true', outSR: '4326', inSR: '4326', geometryType: 'esriGeometryEnvelope', spatialRel: 'esriSpatialRelIntersects',
+                geometry: [box.w, box.s, box.e, box.n].map((v) => v.toFixed(4)).join(','), geometryPrecision: '5', resultOffset: String(page * 2000), resultRecordCount: '2000' });
+            const ctl = new AbortController();
+            const timer = setTimeout(() => ctl.abort(), 30000);
+            let d;
+            try {
+                const r = await fetch(url + '/query?' + q.toString(), { signal: ctl.signal });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                d = await r.json();
+            } finally { clearTimeout(timer); }
+            if (d.error) throw new Error(d.error.message || 'the service refused the request');
+            const fs = Array.isArray(d.features) ? d.features : [];
+            fs.forEach((f) => { if (f && f.geometry && Number.isFinite(f.geometry.x) && Number.isFinite(f.geometry.y)) out.push(f); });
+            if (!d.exceededTransferLimit || !fs.length) break;
+            if (page + 1 >= PL_PAGES) { capped = true; break; }
+        }
+        return { features: out, capped };
+    }
+    const plStr = (v) => (v === null || v === undefined ? '' : String(v).trim());
+    const plNum = (v) => { const n = typeof v === 'number' ? v : parseFloat(v); return Number.isFinite(n) ? n : null; };
+    // One entry per data source. `only` limits a re-read to some of them (the obstacle height box).
+    const PL_SOURCES = [
+        { key: 'airports', label: 'airports', url: PL_FAA + '/US_Airport/FeatureServer/0', where: () => '1=1', fields: 'IDENT,NAME,TYPE_CODE,PRIVATEUSE,ELEVATION',
+            map: (a) => ({ cat: a.TYPE_CODE === 'HP' ? 'heli' : (a.PRIVATEUSE ? 'privap' : 'pubap'), name: plStr(a.NAME), ident: plStr(a.IDENT), sub: (PL_AP_KIND[a.TYPE_CODE] || 'Landing area') + (a.PRIVATEUSE ? ', private use' : ', public use'), elevFt: plNum(a.ELEVATION) }) },
+        { key: 'wind', label: 'windmills', url: PL_FAA + '/Digital_Obstacle_File/FeatureServer/0', where: () => "Type_Code LIKE 'WINDMILL%'", fields: 'OAS_Number,Type_Code,AGL,AMSL,Lighting',
+            map: (a) => ({ cat: 'wind', name: 'Windmill', sub: 'FAA obstacle ' + plStr(a.OAS_Number), aglFt: plNum(a.AGL), topFt: plNum(a.AMSL), lit: plStr(a.Lighting) }) },
+        { key: 'obst', label: 'obstacles', url: PL_FAA + '/Digital_Obstacle_File/FeatureServer/0', where: () => 'AGL >= ' + plMinFt + " AND Type_Code NOT LIKE 'WINDMILL%'", fields: 'OAS_Number,Type_Code,AGL,AMSL,Lighting',
+            map: (a) => ({ cat: 'obst', name: plStr(a.Type_Code) || 'Obstacle', sub: 'FAA obstacle ' + plStr(a.OAS_Number), aglFt: plNum(a.AGL), topFt: plNum(a.AMSL), lit: plStr(a.Lighting) }) },
+        { key: 'pubsch', label: 'public schools', url: PL_NCES + '/Public_School_Locations_Current/FeatureServer/0', where: () => '1=1', fields: 'NAME,CITY',
+            map: (a) => ({ cat: 'school', name: plStr(a.NAME), sub: 'Public school' + (plStr(a.CITY) ? ', ' + plStr(a.CITY) : '') }) },
+        { key: 'privsch', label: 'private schools', url: PL_NCES + '/Private_School_Locations_Current/FeatureServer/0', where: () => '1=1', fields: 'NAME,CITY',
+            map: (a) => ({ cat: 'school', name: plStr(a.NAME), sub: 'Private school' + (plStr(a.CITY) ? ', ' + plStr(a.CITY) : '') }) },
+        { key: 'prison', label: 'prisons', url: PL_USGS + '/19', where: () => '1=1', fields: 'name,city',
+            map: (a) => ({ cat: 'prison', name: plStr(a.name), sub: 'Prison / correctional facility' + (plStr(a.city) ? ', ' + plStr(a.city) : '') }) },
+        { key: 'hosp', label: 'hospitals', url: PL_USGS + '/14', where: () => '1=1', fields: 'name,city',
+            map: (a) => ({ cat: 'hosp', name: plStr(a.name), sub: 'Hospital / medical centre' + (plStr(a.city) ? ', ' + plStr(a.city) : '') }) },
+    ];
+    async function plLoad(only) {
+        const area = plArea0 || (plArea0 = plArea());
+        if (!area) throw new Error('nothing is drawn yet, so there is no area to look around');
+        const sources = PL_SOURCES.filter((s) => !only || only.includes(s.key));
+        const jobs = [];
+        sources.forEach((s) => area.tiles.forEach((box) => jobs.push({ s, box })));
+        const got = new Map(sources.map((s) => [s.key, []]));
+        const failed = new Map(), cappedAt = new Set();
+        let done = 0;
+        const worker = async () => {
+            while (jobs.length) {
+                const job = jobs.shift();
+                try {
+                    const res = await plQuery(job.s.url, job.s.where(), job.s.fields, job.box);
+                    if (res.capped) cappedAt.add(job.s.label);
+                    res.features.forEach((f) => {
+                        const lat = f.geometry.y, lng = f.geometry.x;
+                        if (!area.isNear(lat, lng)) return;
+                        const rec = job.s.map(f.attributes || {});
+                        rec.lat = lat; rec.lng = lng; rec.src = job.s.key;
+                        got.get(job.s.key).push(rec);
+                    });
+                } catch (err) {
+                    console.warn(TAG, 'Places:', job.s.label, 'could not be read for one area', err);
+                    failed.set(job.s.label, (failed.get(job.s.label) || 0) + 1);
+                }
+                done++;
+                $('tplaces').textContent = '📍 Reading ' + done + ' / ' + (done + jobs.length) + '…';
+            }
+        };
+        await Promise.all([0, 1, 2, 3, 4, 5].map(() => worker()));
+        const prev = plData && only ? plData.recs.filter((r) => !only.includes(r.src)) : [];
+        const seen = new Set();
+        const recs = prev.slice();
+        got.forEach((list) => list.forEach((r) => {
+            const k = r.src + '|' + r.lat.toFixed(5) + '|' + r.lng.toFixed(5) + '|' + r.name; // a point on a tile edge can come back twice
+            if (seen.has(k)) return;
+            seen.add(k); recs.push(r);
+        }));
+        const notes = (plData && only ? plData.notes.filter((n) => !only.some((k) => n.indexOf(PL_SOURCES.find((s) => s.key === k).label) === 0)) : []);
+        failed.forEach((n, label) => notes.push(label + ': ' + n + ' of ' + area.tiles.length + ' area request(s) failed, so some are missing'));
+        cappedAt.forEach((label) => notes.push(label + ': more than ' + (PL_PAGES * 2000).toLocaleString() + ' in one area, the rest were not read'));
+        if (failed.size === sources.length && !recs.length) throw new Error('none of the data services answered');
+        plData = { recs, notes };
+    }
+    function plClearPrims() {
+        plPrims.forEach((p) => { try { viewer.scene.primitives.remove(p.prim); } catch (err) { console.warn(TAG, 'Places: could not remove an old layer', err); } });
+        plPrims = [];
+    }
+    function drawPlaces() {
+        if (!plData || !viewer) return;
+        plClearPrims();
+        const off = parseFloat($('off').value) || 0;
+        // Schools, prisons and hospitals come with no elevation. Their ground is taken from the nearest airport or
+        // obstacle that does (the FAA lists both), then from the site's typical ground.
+        const known = new Map();
+        const kKey = (lat, lng) => Math.round(lat / PL_CELL) + ',' + Math.round(lng / PL_CELL);
+        plData.recs.forEach((r) => {
+            const g = r.elevFt !== null && r.elevFt !== undefined ? r.elevFt : (r.topFt !== null && r.aglFt !== null && r.topFt !== undefined && r.aglFt !== undefined ? r.topFt - r.aglFt : null);
+            r.groundFt = g;
+            if (g === null) return;
+            const k = kKey(r.lat, r.lng), c = known.get(k);
+            if (c) { c.sum += g; c.n++; } else known.set(k, { sum: g, n: 1 });
+        });
+        const fallbackM = groundTypical !== null ? groundTypical : 0;
+        const groundM = (r) => {
+            if (r.groundFt !== null) return r.groundFt / FT + off;
+            const i0 = Math.round(r.lat / PL_CELL), j0 = Math.round(r.lng / PL_CELL);
+            for (let ring = 0; ring <= 4; ring++) {
+                let sum = 0, n = 0;
+                for (let di = -ring; di <= ring; di++) for (let dj = -ring; dj <= ring; dj++) {
+                    if (Math.max(Math.abs(di), Math.abs(dj)) !== ring) continue;
+                    const c = known.get((i0 + di) + ',' + (j0 + dj));
+                    if (c) { sum += c.sum; n += c.n; }
+                }
+                if (n) { r.groundGuess = true; return sum / n / FT + off; }
+            }
+            r.groundGuess = true;
+            return fallbackM;
+        };
+        plData.counts = {}; plData.cut = {};
+        PL_CATS.forEach((cat) => {
+            let recs = plData.recs.filter((r) => r.cat === cat.id);
+            plData.counts[cat.id] = recs.length;
+            if (recs.length > PL_CAT_MAX) { plData.cut[cat.id] = recs.length - PL_CAT_MAX; recs = recs.slice(0, PL_CAT_MAX); }
+            if (!recs.length) return;
+            const show = !plOff.has(cat.id);
+            const col = Cesium.Color.fromCssColorString(cat.col);
+            const pts = new Cesium.PointPrimitiveCollection();
+            const labels = cat.labelFar ? new Cesium.LabelCollection() : null;
+            const stems = [];
+            const ddc = new Cesium.DistanceDisplayCondition(0, cat.far);
+            const lddc = cat.labelFar ? new Cesium.DistanceDisplayCondition(0, cat.labelFar) : null;
+            recs.forEach((r, i) => {
+                const base = groundM(r);
+                const tall = cat.stem && r.aglFt ? r.aglFt / FT : 0;
+                const top = base + (tall || 12);
+                const id = { aimPlace: r };
+                r.topM = top;
+                pts.add({ position: Cesium.Cartesian3.fromDegrees(r.lng, r.lat, top), pixelSize: cat.size, color: col, outlineColor: Cesium.Color.BLACK, outlineWidth: 1.5, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: ddc, id });
+                if (tall) stems.push(new Cesium.GeometryInstance({ id,
+                    geometry: new Cesium.PolylineGeometry({ positions: Cesium.Cartesian3.fromDegreesArrayHeights([r.lng, r.lat, base, r.lng, r.lat, top]), width: 2, arcType: Cesium.ArcType.NONE, vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT }),
+                    attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(col.withAlpha(0.9)) } }));
+                if (labels && i < PL_LABEL_MAX && r.name) labels.add({ position: Cesium.Cartesian3.fromDegrees(r.lng, r.lat, top), text: (cat.icon || '') + (r.ident ? r.ident + ' ' : '') + airTitle(r.name), font: '600 22px system-ui, sans-serif', scale: 0.5, fillColor: col, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: lddc, id });
+            });
+            const add = (prim) => { prim.show = show && plOn; viewer.scene.primitives.add(prim); plPrims.push({ cat: cat.id, prim }); };
+            if (stems.length) add(new Cesium.Primitive({ geometryInstances: stems, appearance: new Cesium.PolylineColorAppearance({ translucent: true }), asynchronous: true }));
+            add(pts);
+            if (labels) add(labels);
+        });
+        placesLegend();
+    }
+    function plShowLayers() { plPrims.forEach((p) => { p.prim.show = plOn && !plOff.has(p.cat); }); if (viewer) viewer.scene.requestRender(); }
+    function placesLegend() {
+        const box = $('places');
+        box.textContent = '';
+        const x = document.createElement('span'); x.textContent = '✕'; x.style.cssText = 'float:right;cursor:pointer;color:#9fb0bf'; x.addEventListener('click', () => setPlaces(false));
+        const h = document.createElement('b'); h.textContent = '📍 Places within ' + PL_NEAR_MI + ' miles';
+        box.appendChild(x); box.appendChild(h);
+        const boxes = [];
+        PL_CATS.forEach((cat) => {
+            const n = plData.counts[cat.id] || 0;
+            const row = document.createElement('label'); row.className = 'prow';
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !plOff.has(cat.id); cb.dataset.cat = cat.id;
+            cb.addEventListener('change', () => { if (cb.checked) plOff.delete(cat.id); else plOff.add(cat.id); plSave(); plShowLayers(); });
+            boxes.push(cb);
+            const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = cat.col;
+            const nm = document.createElement('span'); nm.textContent = cat.name; nm.style.flex = '1';
+            const ct = document.createElement('span'); ct.className = 'ct'; ct.textContent = n.toLocaleString() + (plData.cut[cat.id] ? ' (first ' + PL_CAT_MAX.toLocaleString() + ' drawn)' : '');
+            if (!n) row.style.opacity = '0.55';
+            row.appendChild(cb); row.appendChild(sw); row.appendChild(nm); row.appendChild(ct);
+            box.appendChild(row);
+            if (cat.id === 'obst') {
+                const sub = document.createElement('div'); sub.className = 'psub';
+                const inp = document.createElement('input'); inp.type = 'number'; inp.min = 50; inp.max = 2000; inp.step = 50; inp.value = plMinFt; inp.title = 'Shortest obstacle to show, in feet above ground. Lower means many more points.';
+                inp.addEventListener('change', () => {
+                    const v = Math.round(parseFloat(inp.value));
+                    if (!Number.isFinite(v) || v < 50) { inp.value = plMinFt; return; }
+                    if (v === plMinFt || plBusy) { inp.value = plMinFt; return; }
+                    plMinFt = v; plSave();
+                    plFetch(['obst']);
+                });
+                sub.appendChild(document.createTextNode('at least ')); sub.appendChild(inp); sub.appendChild(document.createTextNode(' ft tall (poles, towers, stacks, rigs)'));
+                box.appendChild(sub);
+            }
+        });
+        const links = document.createElement('div'); links.className = 'plinks';
+        [['All', true], ['None', false]].forEach((pair) => {
+            const a = document.createElement('a'); a.textContent = pair[0];
+            a.addEventListener('click', () => { PL_CATS.forEach((c) => { if (pair[1]) plOff.delete(c.id); else plOff.add(c.id); }); boxes.forEach((cb) => { cb.checked = pair[1]; }); plSave(); plShowLayers(); });
+            links.appendChild(a);
+        });
+        box.appendChild(links);
+        const foot = document.createElement('div'); foot.className = 'foot';
+        let t = 'Click a dot for its details. Windmills and obstacles stand at their listed height. Sources: FAA (airports, obstacles), federal school lists, USGS (prisons, hospitals). Public lists miss things: a strip or tower that is not registered is not here.';
+        (plData.notes || []).forEach((n) => { t += ' ⚠ ' + n + '.'; });
+        foot.textContent = t;
+        box.appendChild(foot);
+    }
+    function setPlaces(on) {
+        plOn = on;
+        plShowLayers();
+        $('places').style.display = on && plData ? 'block' : 'none';
+        $('tplaces').textContent = on ? '📍 Hide places' : '📍 Places';
+    }
+    function showPlace(r, at) {
+        const box = $('info');
+        unfocus();
+        box.textContent = '';
+        const cat = PL_CATS.find((c) => c.id === r.cat) || PL_CATS[0];
+        const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => showInfo(null));
+        const t = document.createElement('span'); t.className = 'ty'; t.textContent = cat.name; t.style.background = cat.col; t.style.color = '#11161c';
+        const b = document.createElement('b'); b.textContent = (r.ident ? r.ident + ' ' : '') + airTitle(r.name);
+        const lines = ['', r.sub];
+        if (typeof r.aglFt === 'number') lines.push('Height: ' + Math.round(r.aglFt).toLocaleString() + ' ft above ground');
+        if (typeof r.topFt === 'number') lines.push('Top: ' + Math.round(r.topFt).toLocaleString() + ' ft MSL');
+        if (typeof r.elevFt === 'number') lines.push('Field elevation: ' + Math.round(r.elevFt).toLocaleString() + ' ft MSL');
+        if (r.lit !== undefined) lines.push('Lights: ' + (r.lit === 'N' ? 'none listed' : r.lit === 'U' || !r.lit ? 'not known' : 'yes (code ' + r.lit + ')'));
+        lines.push(r.lat.toFixed(5) + ', ' + r.lng.toFixed(5));
+        if (r.groundGuess) lines.push('Drawn at an estimated ground height (this list gives none).');
+        box.appendChild(x); box.appendChild(t); box.appendChild(b); box.appendChild(document.createTextNode(lines.join('\n')));
+        box.style.display = 'block';
+        placeCard(box, at);
+    }
+    async function plFetch(only) {
+        if (plBusy) return;
+        plBusy = true;
+        $('tplaces').disabled = true; $('tplaces').textContent = '📍 Reading…';
+        try {
+            await plLoad(only);
+            plOn = true;
+            drawPlaces();
+            setPlaces(true);
+            say('Places loaded: ' + plData.recs.length.toLocaleString() + ' within ' + PL_NEAR_MI + ' miles. Tick the kinds you want in the Places box.');
+        } catch (err) {
+            console.error(TAG, 'Places could not be loaded', err);
+            $('tplaces').textContent = plData && plOn ? '📍 Hide places' : '📍 Places';
+            say('Places could not be loaded: ' + (err && err.message ? err.message : err), true);
+        } finally { plBusy = false; $('tplaces').disabled = false; }
+    }
+    $('tplaces').addEventListener('click', () => {
+        if (plData) { setPlaces(!plOn); return; }
+        if (!viewer || !currentSrc) return say('Places need the site drawn first.', true);
+        plFetch(null);
     });
 
     // Fleet view: site names and base station names on / off (labels only, the pins stay). Remembered in this browser.

@@ -1,3 +1,9 @@
+## 2026-12-22 — 📍 3D view: Places (airports, heliports, windmills, obstacles, schools, prisons, hospitals)
+
+- 3D viewer (no script update needed), single site and fleet view: new **📍 Places** button. It reads public lists for everything within 10 miles of what is drawn and shows each kind as its own tick box: public airports, private airports and strips, heliports and helipads, windmills, tall obstacles (200 ft and up by default, editable), schools, prisons and hospitals. Windmills and obstacles stand at their listed height. Click a dot for its details. Choices are remembered in the browser.
+- Sources: FAA (airports, obstacle file), federal school lists, USGS (prisons, hospitals). Schools, prisons and hospitals have no listed elevation, so they are drawn at an estimated ground height.
+- Tested in a test render against the live services, not yet in AIM.
+
 ## 2026-12-22 — 🌍 Fleet Tools latest v1.42 — the fleet on the 3D globe (#374) · Site Setup Tools latest v4.541
 
 - v1.44: the 3D fleet view gains **✈ Airspace** (FAA Class B / C / D, special-use areas and live TFRs as volumes around the whole fleet, with a list of which sites sit under each and which sit inside airspace that reaches the ground) and **🌾 Crops** (the USDA cropland picture laid flat over each site, on / off, with an opacity slider; the crops shown are the ones chosen in the 🌾 Crops section). The 3D view also takes WASD / Q / E / Alt / Space like Map Nav, and has Site names / Base names tick boxes.
