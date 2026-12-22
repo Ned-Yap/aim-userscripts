@@ -169,6 +169,8 @@
     <label title="When on, a see-through cylinder of this radius is drawn around the point you right-click, so you can see what falls inside it."><input id="tring" type="checkbox" style="vertical-align:middle"> Cylinder</label><input id="tringft" type="number" value="50" min="1" step="5" style="width:58px" title="Cylinder radius in feet"><span style="color:#9fb0bf">ft</span>
     <button id="tlte" style="display:none;background:#2a3642;color:#dbe4ec" title="Colour the flown path by the drone's cell signal during this flight. Downloads the flight's log from AIM (can take a minute).">📶 LTE signal</button>
     <button id="tair" style="background:#2a3642;color:#dbe4ec" title="Show the charted airspace around this site as 3D volumes: Class B / C / D, special-use areas, live TFRs and nearby airports. FAA public data.">✈ Airspace</button>
+    <label id="snameswrap" style="display:none" title="Show or hide the site names. The pins stay."><input id="tsnames" type="checkbox" checked style="vertical-align:middle"> Site names</label>
+    <label id="bnameswrap" style="display:none" title="Show or hide the base station names. The pins stay."><input id="tbnames" type="checkbox" checked style="vertical-align:middle"> Base names</label>
     <label id="distwrap" style="display:none" title="Show the straight-line distance from each drone position (N) to what it was aimed at (S), on the sightlines."><input id="tdist" type="checkbox" style="vertical-align:middle"> N→S distances</label>
     <label id="followwrap" style="display:none" title="Keep the drone marker centred while the video plays. Your heading, tilt and zoom are kept."><input id="tfollow" type="checkbox" style="vertical-align:middle"> Follow drone</label>
     <button id="tclear" title="Remove the points, lines and cylinders you placed" style="background:#2a3642;color:#dbe4ec">Clear marks</button>
@@ -1637,6 +1639,7 @@ window.__aimStart = function() {
             kmlSource = src;
             buildLayers(src, r.folders);
             try { labelSightlines(); } catch (err) { console.warn(TAG, 'sightline distances could not be added', err); }
+            if (fleetMode) { try { fleetNames(); } catch (err) { console.warn(TAG, 'fleet name toggles failed', err); } }
             if (fleetMode) {
                 // Site setups are only worth drawing when you are near them: from far out they are smaller than a pixel
                 // but still cost time. Past about 40 miles they switch off; the site name pins stay.
@@ -1725,6 +1728,8 @@ window.__aimStart = function() {
         fleetMode = !!p.fleet; // many sites at once (Fleet Tools): no buffer check, no airspace, names visible from far out
         $('tair').style.display = fleetMode ? 'none' : '';
         if (fleetMode) $('check').style.display = 'none';
+        $('snameswrap').style.display = fleetMode ? '' : 'none';
+        $('bnameswrap').style.display = fleetMode ? '' : 'none';
         if (fleetMode) {
             // Many sites over a huge area: trade some sharpness for speed, and show the frame rate so slowness can be measured.
             try { v.scene.msaaSamples = 1; v.resolutionScale = Math.min(1, 1 / (window.devicePixelRatio || 1)); v.scene.debugShowFramesPerSecond = true; if (tileset) tileset.maximumScreenSpaceError = 40; }
@@ -1844,6 +1849,27 @@ window.__aimStart = function() {
         const r = ringMeters();
         ringEnts.forEach((e) => { e.cylinder.length = r * 2; e.cylinder.topRadius = r; e.cylinder.bottomRadius = r; });
     });
+    // Fleet view: site names and base station names on / off (labels only, the pins stay). Remembered in this browser.
+    const FLEET_NAMES_KEY = 'aim-3d-fleet-names-v1';
+    try { const d = JSON.parse(localStorage.getItem(FLEET_NAMES_KEY) || 'null'); if (d) { $('tsnames').checked = d.site !== false; $('tbnames').checked = d.base !== false; } }
+    catch (err) { console.warn(TAG, 'could not read the saved name toggles', err); }
+    function fleetNames() {
+        if (!currentSrc) return;
+        const now = Cesium.JulianDate.now();
+        const siteOn = $('tsnames').checked, baseOn = $('tbnames').checked;
+        folderEnt.forEach((node) => { if (node.top === node && /^Site names/i.test(node.name)) descendants(node.ent, []).forEach((e) => { if (e.label) e.label.show = siteOn; }); });
+        currentSrc.entities.values.forEach((e) => {
+            if (!e.label || !e.description) return;
+            let d = '';
+            try { d = String(e.description.getValue(now) || ''); } catch (err) { return; }
+            if (/Base station/i.test(d)) e.label.show = baseOn; // the KML loader wraps descriptions in its own HTML, so no ^ anchor
+        });
+    }
+    ['tsnames', 'tbnames'].forEach((id) => $(id).addEventListener('change', () => {
+        try { localStorage.setItem(FLEET_NAMES_KEY, JSON.stringify({ site: $('tsnames').checked, base: $('tbnames').checked })); } catch (err) { console.warn(TAG, 'could not save the name toggles', err); }
+        fleetNames();
+    }));
+
     // ── Keyboard: the same keys as AIM Map Nav ────────────────────────────
     // W A S D (or arrows) slide over the ground the way you are facing, E / Q move in / out along the line of
     // sight, Alt = 3x, Space = whole site. Speed follows your height, so it feels the same near and far.
