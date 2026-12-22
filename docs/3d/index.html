@@ -1637,6 +1637,14 @@ window.__aimStart = function() {
             kmlSource = src;
             buildLayers(src, r.folders);
             try { labelSightlines(); } catch (err) { console.warn(TAG, 'sightline distances could not be added', err); }
+            if (fleetMode) {
+                // Site setups are only worth drawing when you are near them: from far out they are smaller than a pixel
+                // but still cost time. Past about 40 miles they switch off; the site name pins stay.
+                try {
+                    const far = new Cesium.DistanceDisplayCondition(0, 65000);
+                    folderEnt.forEach((node) => { if (node.top === node && /^Site setups/i.test(node.name)) descendants(node.ent, []).forEach((e) => { if (e.polyline) e.polyline.distanceDisplayCondition = far; if (e.billboard) e.billboard.distanceDisplayCondition = far; if (e.label) e.label.distanceDisplayCondition = far; }); });
+                } catch (err) { console.warn(TAG, 'fleet detail range failed', err); }
+            }
             // In a narrow pane (Mission Playback shows the map in half the screen) start with both panels folded.
             if (!foldedOnce && $('wrap').getBoundingClientRect().width < 1000) { foldedOnce = true; $('layers').classList.add('shut'); $('check').classList.add('shut'); const lh = $('layers').querySelector('h4'); if (lh) lh.textContent = 'Layers ▸'; }
             if (!fleetMode) { try { drawCheck(); } catch (err) { console.error(TAG, 'buffer check could not be drawn', err); } }
@@ -1681,7 +1689,7 @@ window.__aimStart = function() {
                         showCreditsOnScreen: true,
                         // Smoother movement: load less detail far from the camera, keep more tiles in memory.
                         dynamicScreenSpaceError: true,
-                        maximumScreenSpaceError: 20,
+                        maximumScreenSpaceError: p.fleet ? 40 : 20, // fleet view: a huge area is on screen, so ask for coarser ground
                         cacheBytes: 1024 * 1024 * 1024,
                         maximumCacheOverflowBytes: 1024 * 1024 * 1024,
                     }
@@ -1717,6 +1725,11 @@ window.__aimStart = function() {
         fleetMode = !!p.fleet; // many sites at once (Fleet Tools): no buffer check, no airspace, names visible from far out
         $('tair').style.display = fleetMode ? 'none' : '';
         if (fleetMode) $('check').style.display = 'none';
+        if (fleetMode) {
+            // Many sites over a huge area: trade some sharpness for speed, and show the frame rate so slowness can be measured.
+            try { v.scene.msaaSamples = 1; v.resolutionScale = Math.min(1, 1 / (window.devicePixelRatio || 1)); v.scene.debugShowFramesPerSecond = true; if (tileset) tileset.maximumScreenSpaceError = 40; }
+            catch (err) { console.warn(TAG, 'fleet speed settings failed', err); }
+        }
         mission = p.mission && Array.isArray(p.mission.track) && p.mission.track.length >= 2 ? p.mission : null;
         if (mission) mission.lowAsl = Math.min.apply(null, mission.track.map((q) => q[3]));
         $('followwrap').style.display = mission ? '' : 'none';
