@@ -143,12 +143,14 @@
     #crops b { color: #7adfe6; }
     #crops .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
     #crops .look { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; margin-top: 6px; color: #9fb0bf; }
-    #live { position: absolute; left: 300px; top: 10px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 270px; max-height: 45%; overflow-y: auto; white-space: normal; font-size: 12px; box-sizing: border-box; }
+    #live { position: absolute; left: 300px; top: 10px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 360px; max-height: 55%; overflow-y: auto; white-space: normal; font-size: 12px; box-sizing: border-box; }
     #live b { color: #7adfe6; }
     #live .lrow { display: flex; gap: 6px; padding: 3px 0; border-top: 1px solid #222c36; cursor: pointer; }
     #live .lrow:hover { background: #222c36; }
     #live .lrow.on { color: #5fff5f; }
-    #live .lrow span:first-child { flex: 1; }
+    #live .lrow span:first-child { flex: 1; min-width: 0; }
+    #live .lrow small { display: block; color: #9fb0bf; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #live .lrow .num { color: #9fb0bf; text-align: right; white-space: nowrap; }
     #live .foot { color: #9fb0bf; margin-top: 6px; font-size: 11px; }
     #live a { color: #7adfe6; cursor: pointer; text-decoration: underline; }
     #places { position: absolute; right: 10px; top: 10px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 290px; max-height: 60%; overflow-y: auto; white-space: normal; font-size: 12px; box-sizing: border-box; }
@@ -198,6 +200,7 @@
     <button id="tplaces" style="background:#2a3642;color:#dbe4ec" title="Show what is around: public and private airports, heliports, windmills, tall obstacles, schools, prisons and hospitals within 10 miles of what is drawn. Each kind has its own tick box. Public data.">📍 Places</button>
     <label id="snameswrap" style="display:none" title="Show or hide the site names. The pins stay."><input id="tsnames" type="checkbox" checked style="vertical-align:middle"> Site names</label>
     <label id="bnameswrap" style="display:none" title="Show or hide the base station names. The pins stay."><input id="tbnames" type="checkbox" checked style="vertical-align:middle"> Base names</label>
+    <label id="fastwrap" style="display:none" title="Tick if the view gets slow (many site setups drawn): coarser ground, rougher edges, and the frame rate is shown. Off = sharp."><input id="tfast" type="checkbox" style="vertical-align:middle"> Fast mode</label>
     <label id="distwrap" style="display:none" title="Show the straight-line distance from each drone position (N) to what it was aimed at (S), on the sightlines."><input id="tdist" type="checkbox" style="vertical-align:middle"> N→S distances</label>
     <label id="followwrap" style="display:none" title="Keep the drone marker centred while the video plays. Your heading, tilt and zoom are kept."><input id="tfollow" type="checkbox" style="vertical-align:middle"> Follow drone</label>
     <button id="tclear" title="Remove the points, lines and cylinders you placed" style="background:#2a3642;color:#dbe4ec">Clear marks</button>
@@ -242,6 +245,14 @@ window.__aimStart = function() {
         // 200% does not quadruple the work).
         viewer.useBrowserRecommendedResolution = false;
         viewer.resolutionScale = Math.min(1, 1.6 / (window.devicePixelRatio || 1));
+        // Marks (pins, dots, names) are drawn through nearby ground so a hill or a coarse patch of the 3D surface cannot
+        // bury them, but only out to seeD metres from the camera. Further away they are hidden by whatever is in
+        // front, so nothing shows through the far side of a ridge or of the world. seeD follows the camera height.
+        viewer.scene.preUpdate.addEventListener(() => {
+            const h = viewer.camera.positionCartographic ? viewer.camera.positionCartographic.height - (groundTypical !== null ? groundTypical : 0) : 1e6;
+            const want = Math.min(3000000, Math.max(15000, h * 4));
+            if (Math.abs(want - seeD) > seeD * 0.15) { seeD = want; if (typeof plSee === 'function') plSee(); }
+        });
         // Click a shape: show its name and the details from the export (altitudes AGL + MSL, notes).
         new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
             try {
@@ -264,6 +275,8 @@ window.__aimStart = function() {
                     const r = pts.length > 1 ? Cesium.BoundingSphere.fromPoints(pts).radius : 0;
                     if (r < bestR) { bestR = r; best = it; }
                 });
+                const lv = picks.map((hit) => hit && hit.id && hit.id.aimLive).find(Boolean);
+                if (lv) { liveFollowToggle(lv); return; }
                 const place = picks.map((hit) => hit && hit.id && hit.id.aimPlace).find(Boolean);
                 if (place) { showPlace(place, { x: click.position.x, y: click.position.y }); return; }
                 const air = best ? null : picks.map((hit) => hit && hit.id && hit.id.aimAir).find(Boolean);
@@ -483,6 +496,17 @@ window.__aimStart = function() {
         });
         if (!pts.length) pts.push(Cesium.Cartesian3.fromDegrees(cLng, cLat, centreGround));
         siteSphere = Cesium.BoundingSphere.fromPoints(pts);
+        if (fleetMode && pts.length > 3) {
+            // A fleet can have a few sites on another continent: centre on where most of it is (everything within
+            // 500 km of the middle point), not on the middle of the planet.
+            try {
+                const cs = pts.map((q) => Cesium.Cartographic.fromCartesian(q)).filter(Boolean);
+                const mid = (arr) => arr.slice().sort((x, y) => x - y)[Math.floor(arr.length / 2)];
+                const mLat = mid(cs.map((c) => c.latitude)), mLng = mid(cs.map((c) => c.longitude));
+                const nearPts = pts.filter((q, i) => cs[i] && Math.hypot((cs[i].latitude - mLat) * 6371000, (cs[i].longitude - mLng) * 6371000 * Math.cos(mLat)) < 500000);
+                if (nearPts.length >= 2 && nearPts.length < pts.length) siteSphere = Cesium.BoundingSphere.fromPoints(nearPts);
+            } catch (err) { console.warn(TAG, 'could not centre on the main group of sites', err); }
+        }
         // Tag every KML folder so the layer list can find its entity afterwards.
         const folders = [];
         Array.from(doc.getElementsByTagName('*')).filter((el) => el.localName === 'Folder').forEach((el, i) => {
@@ -495,6 +519,8 @@ window.__aimStart = function() {
         return { doc, st, folders };
     }
 
+    let seeD = 400000;
+    const seeProp = () => new Cesium.CallbackProperty(() => seeD, false);
     let firstFly = true; // the first move is instant and hidden behind the loading veil
     function veil(text) { const el = $('veil'); if (text) { el.textContent = text; el.style.display = 'flex'; } else { el.style.display = 'none'; } }
 
@@ -1662,9 +1688,9 @@ window.__aimStart = function() {
                         if (!on || col.alpha < PICK_ALPHA) { e.polygon.material = col.withAlpha(PICK_ALPHA); e.polygon.fill = true; }
                     } catch (err) { console.warn(TAG, 'could not make', e.name, 'clickable', err); }
                 }
-                if (e.billboard) { e.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY; e.billboard.scale = 0.6; }
+                if (e.billboard) { e.billboard.disableDepthTestDistance = fleetMode ? seeProp() : Number.POSITIVE_INFINITY; e.billboard.scale = 0.6; }
                 if (e.label) {
-                    e.label.disableDepthTestDistance = Number.POSITIVE_INFINITY;
+                    e.label.disableDepthTestDistance = fleetMode ? seeProp() : Number.POSITIVE_INFINITY;
                     e.label.font = '600 28px system-ui, sans-serif'; // drawn large, shown at half size = crisp
                     e.label.fillColor = Cesium.Color.WHITE;
                     e.label.outlineColor = Cesium.Color.BLACK;
@@ -1733,7 +1759,7 @@ window.__aimStart = function() {
                         showCreditsOnScreen: true,
                         // Smoother movement: load less detail far from the camera, keep more tiles in memory.
                         dynamicScreenSpaceError: true,
-                        maximumScreenSpaceError: p.fleet ? 40 : 20, // fleet view: a huge area is on screen, so ask for coarser ground
+                        maximumScreenSpaceError: p.fleet && fleetFast() ? 40 : (p.fleet ? 24 : 20), // fleet view in Fast mode asks for coarser ground
                         cacheBytes: 1024 * 1024 * 1024,
                         maximumCacheOverflowBytes: 1024 * 1024 * 1024,
                     }
@@ -1773,9 +1799,8 @@ window.__aimStart = function() {
         $('snameswrap').style.display = fleetMode ? '' : 'none';
         $('bnameswrap').style.display = fleetMode ? '' : 'none';
         if (fleetMode) {
-            // Many sites over a huge area: trade some sharpness for speed, and show the frame rate so slowness can be measured.
-            try { v.scene.msaaSamples = 1; v.resolutionScale = Math.min(1, 1 / (window.devicePixelRatio || 1)); v.scene.debugShowFramesPerSecond = true; if (tileset) tileset.maximumScreenSpaceError = 40; }
-            catch (err) { console.warn(TAG, 'fleet speed settings failed', err); }
+            $('fastwrap').style.display = '';
+            fleetQuality();
         }
         mission = p.mission && Array.isArray(p.mission.track) && p.mission.track.length >= 2 ? p.mission : null;
         if (mission) mission.lowAsl = Math.min.apply(null, mission.track.map((q) => q[3]));
@@ -2182,10 +2207,10 @@ window.__aimStart = function() {
             recs.forEach((r, i) => {
                 const base = groundM(r);
                 const tall = cat.stem && r.aglFt ? r.aglFt / FT : 0;
-                const top = base + (tall || 12);
+                const top = base + (tall || (r.groundGuess ? 30 : 12));   // an estimated ground gets more room, so the dot is not buried
                 const id = { aimPlace: r };
                 r.topM = top;
-                pts.add({ position: Cesium.Cartesian3.fromDegrees(r.lng, r.lat, top), pixelSize: cat.size, color: col, outlineColor: Cesium.Color.BLACK, outlineWidth: 1.5, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: ddc, id });
+                pts.add({ position: Cesium.Cartesian3.fromDegrees(r.lng, r.lat, top), pixelSize: cat.size, color: col, outlineColor: Cesium.Color.BLACK, outlineWidth: 1.5, disableDepthTestDistance: seeD, distanceDisplayCondition: ddc, id });
                 if (tall) stems.push(new Cesium.GeometryInstance({ id,
                     geometry: new Cesium.PolylineGeometry({ positions: Cesium.Cartesian3.fromDegreesArrayHeights([r.lng, r.lat, base, r.lng, r.lat, top]), width: 2, arcType: Cesium.ArcType.NONE, vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT }),
                     attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(col.withAlpha(0.9)) } }));
@@ -2196,7 +2221,7 @@ window.__aimStart = function() {
                         geometry: new Cesium.PolylineGeometry({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(pos), width: 2, arcType: Cesium.ArcType.NONE, vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT }),
                         attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(col.withAlpha(0.9)), depthFailColor: Cesium.ColorGeometryInstanceAttribute.fromColor(col.withAlpha(0.35)) } }));
                 }
-                if (labels && i < PL_LABEL_MAX && r.name) labels.add({ position: Cesium.Cartesian3.fromDegrees(r.lng, r.lat, top), text: (cat.icon || '') + (r.ident ? r.ident + ' ' : '') + airTitle(r.name), font: '600 22px system-ui, sans-serif', scale: 0.5, fillColor: col, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: lddc, id });
+                if (labels && i < PL_LABEL_MAX && r.name) labels.add({ position: Cesium.Cartesian3.fromDegrees(r.lng, r.lat, top), text: (cat.icon || '') + (r.ident ? r.ident + ' ' : '') + airTitle(r.name), font: '600 22px system-ui, sans-serif', scale: 0.5, fillColor: col, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: seeD, distanceDisplayCondition: lddc, id });
             });
             const add = (prim) => { prim.show = show && plOn; viewer.scene.primitives.add(prim); plPrims.push({ cat: cat.id, prim }); };
             // Rings that dip under a hill still show, fainter (they are drawn from one ground height each).
@@ -2206,6 +2231,9 @@ window.__aimStart = function() {
             if (labels) add(labels);
         });
         placesLegend();
+    }
+    function plSee() {
+        plPrims.forEach((pp) => { const c = pp.prim; if (!(c instanceof Cesium.PointPrimitiveCollection) && !(c instanceof Cesium.LabelCollection)) return; for (let i = 0; i < c.length; i++) c.get(i).disableDepthTestDistance = seeD; });
     }
     function plShowLayers() { plPrims.forEach((p) => { p.prim.show = plOn && !plOff.has(p.cat); }); if (viewer) viewer.scene.requestRender(); }
     function placesLegend() {
@@ -2323,63 +2351,120 @@ window.__aimStart = function() {
     // AIM sends { drones:[{id,name,lat,lng,asl,hdg,vel,fly}], total, flying } a few times a second, changed drones only.
     const LIVE_TRAIL = 480;            // trail points kept per flying drone (about two minutes)
     const LIVE_STALE_MS = 15000;       // no news for this long: the drone is shown dim
+    const LIVE_VIEW_MAX_M = 500;       // longest the camera-view outline is drawn
     let liveLayer = null, liveOn = false, liveFollow = null, liveListAt = 0, liveCounts = { total: 0, flying: 0 };
-    const liveDrones = new Map();      // id -> { ent, trailEnt, noseEnt, trail:[], rec, seen }
+    const liveDrones = new Map();      // id -> { ent, trailEnt, viewEnts, trail, rec, seen, fly, a, b, t, dt }
+    // A small top-down quadcopter, nose up. Drawn large and shown small, so it stays crisp.
+    function liveIcon(fill) {
+        const rotor = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="13" fill="' + fill + '" fill-opacity="0.35" stroke="' + fill + '" stroke-width="3"/><circle cx="' + x + '" cy="' + y + '" r="3" fill="#0b0f14"/>';
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">'
+            + '<g stroke="#0b0f14" stroke-width="9" stroke-linecap="round"><line x1="22" y1="22" x2="74" y2="74"/><line x1="74" y1="22" x2="22" y2="74"/></g>'
+            + '<g stroke="' + fill + '" stroke-width="5" stroke-linecap="round"><line x1="22" y1="22" x2="74" y2="74"/><line x1="74" y1="22" x2="22" y2="74"/></g>'
+            + rotor(22, 22) + rotor(74, 22) + rotor(22, 74) + rotor(74, 74)
+            + '<path d="M48 26 L60 50 L54 64 L42 64 L36 50 Z" fill="' + fill + '" stroke="#0b0f14" stroke-width="3" stroke-linejoin="round"/>'
+            + '<path d="M48 12 L55 28 L41 28 Z" fill="#ffffff" stroke="#0b0f14" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    const LIVE_ICON = { fly: liveIcon('#5fff5f'), park: liveIcon('#9fb0bf') };
     function liveHeight(r) { const off = parseFloat($('off').value) || 0; return r.asl !== null && r.asl !== undefined ? r.asl + off : (groundTypical !== null ? groundTypical + 30 : 0); }
     function liveText(r) {
-        const bits = [r.name];
         const l2 = [];
         if (typeof r.asl === 'number') l2.push(Math.round(r.asl * FT).toLocaleString() + ' ft MSL');
         if (typeof r.vel === 'number' && r.fly) l2.push(Math.round(r.vel * 2.23694) + ' mph');
-        return l2.length ? bits[0] + '\n' + l2.join(' · ') : bits[0];
+        return l2.length ? r.name + '\n' + l2.join(' · ') : r.name;
+    }
+    // Where the drone is drawn right now: glides from the last shown spot to the newest report, so it moves
+    // smoothly between the 4-a-second reports (and the follow camera does not step).
+    function liveNow(o) {
+        const k = o.dt > 0 ? Math.min(1, Math.max(0, (performance.now() - o.t) / o.dt)) : 1;
+        const a = o.a, b = o.b;
+        let dh = ((b.hdg - a.hdg + 540) % 360) - 180;
+        return { lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k, h: a.h + (b.h - a.h) * k, hdg: (a.hdg + dh * k + 360) % 360 };
+    }
+    // The camera's view as an outline: four rays from the drone out to the ground (or LIVE_VIEW_MAX_M), and the
+    // patch they frame. Heading from the drone, tilt from its gimbal when the feed gives one.
+    function liveView(o) {
+        const fn = viewer.scene.frameState.frameNumber;
+        if (o.viewAt === fn) return o.view;
+        const c = liveNow(o), r = o.rec, off = parseFloat($('off').value) || 0;
+        const tilt = (typeof r.tilt === 'number' ? r.tilt : 30) * Math.PI / 180, th = c.hdg * Math.PI / 180;
+        const hf = (typeof r.hfov === 'number' ? r.hfov : 36) * Math.PI / 360, vf = (typeof r.vfov === 'number' ? r.vfov : 27) * Math.PI / 360;
+        // East / north / up. Forward tilts down from the heading; "right" is level; "up" completes the frame.
+        const f = [Math.sin(th) * Math.cos(tilt), Math.cos(th) * Math.cos(tilt), -Math.sin(tilt)];
+        const rt = [Math.cos(th), -Math.sin(th), 0];
+        const up = [rt[1] * f[2] - rt[2] * f[1], rt[2] * f[0] - rt[0] * f[2], rt[0] * f[1] - rt[1] * f[0]];
+        const ground = typeof r.g === 'number' ? r.g + off : null;
+        const cosLat = Math.max(0.05, Math.cos(c.lat * Math.PI / 180));
+        const apex = Cesium.Cartesian3.fromDegrees(c.lng, c.lat, c.h);
+        const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map((sg) => {
+            const d = [0, 1, 2].map((i) => f[i] + sg[0] * Math.tan(hf) * rt[i] + sg[1] * Math.tan(vf) * up[i]);
+            const len = Math.hypot(d[0], d[1], d[2]);
+            let t = LIVE_VIEW_MAX_M / len;
+            if (ground !== null && d[2] < -0.02 && c.h > ground) t = Math.min(t, (c.h - ground) / -d[2]);
+            return Cesium.Cartesian3.fromDegrees(c.lng + d[0] * t / (111320 * cosLat), c.lat + d[1] * t / 110540, c.h + d[2] * t);
+        });
+        o.viewAt = fn;
+        o.view = { ring: corners.concat([corners[0]]), s1: [corners[0], apex, corners[2]], s2: [corners[1], apex, corners[3]] };
+        return o.view;
     }
     function liveUpdate(d) {
         if (!liveOn || !viewer || !Array.isArray(d.drones)) return;
         if (!liveLayer) { liveLayer = new Cesium.CustomDataSource('aim-live'); viewer.dataSources.add(liveLayer); }
         liveCounts = { total: Number(d.total) || 0, flying: Number(d.flying) || 0 };
-        const lime = Cesium.Color.fromCssColorString('#5fff5f'), grey = Cesium.Color.fromCssColorString('#9fb0bf');
+        const lime = Cesium.Color.fromCssColorString('#5fff5f'), grey = Cesium.Color.fromCssColorString('#9fb0bf'), amber = Cesium.Color.fromCssColorString('#ffd54f');
         d.drones.forEach((r) => {
             if (!r || !Number.isFinite(r.lat) || !Number.isFinite(r.lng) || Math.abs(r.lat) > 90 || Math.abs(r.lng) > 180) return;
             const id = String(r.id);
             r.name = String(r.name || id).slice(0, 40);
-            const pos = Cesium.Cartesian3.fromDegrees(r.lng, r.lat, liveHeight(r));
+            ['site', 'mission'].forEach((k) => { r[k] = typeof r[k] === 'string' ? r[k].slice(0, 80) : ''; });
+            const fix = { lat: r.lat, lng: r.lng, h: liveHeight(r), hdg: typeof r.hdg === 'number' ? r.hdg : 0 };
             let o = liveDrones.get(id);
             if (!o) {
-                o = { trail: [], rec: r, seen: 0, fly: null };
-                o.ent = liveLayer.entities.add({ position: pos, point: { pixelSize: 6, color: grey, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
-                    label: { text: r.name, font: '700 24px system-ui, sans-serif', scale: 0.5, fillColor: grey, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -16), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+                o = { trail: [], rec: r, seen: 0, fly: null, a: fix, b: fix, t: performance.now(), dt: 0, viewAt: -1, view: null };
+                o.ent = liveLayer.entities.add({
+                    position: new Cesium.CallbackProperty(() => { const c = liveNow(o); return Cesium.Cartesian3.fromDegrees(c.lng, c.lat, c.h); }, false),
+                    billboard: { image: LIVE_ICON.park, width: 18, height: 18, alignedAxis: Cesium.Cartesian3.UNIT_Z, rotation: new Cesium.CallbackProperty(() => -liveNow(o).hdg * Math.PI / 180, false), disableDepthTestDistance: seeProp() },
+                    label: { text: r.name, font: '700 30px system-ui, sans-serif', scale: 0.5, fillColor: grey, outlineColor: Cesium.Color.BLACK, outlineWidth: 5, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -26), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: seeProp() } });
                 o.ent.aimLive = id;
-                o.trailEnt = liveLayer.entities.add({ show: false, polyline: { positions: [], width: 3, material: lime.withAlpha(0.85), depthFailMaterial: lime.withAlpha(0.3), arcType: Cesium.ArcType.NONE } });
-                o.noseEnt = liveLayer.entities.add({ show: false, polyline: { positions: [], width: 4, material: Cesium.Color.WHITE, depthFailMaterial: Cesium.Color.WHITE.withAlpha(0.4), arcType: Cesium.ArcType.NONE } });
+                o.trailEnt = liveLayer.entities.add({ show: false, polyline: { positions: [], width: 2.5, material: new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.WHITE.withAlpha(0.95), gapColor: Cesium.Color.TRANSPARENT, dashLength: 14 }), arcType: Cesium.ArcType.NONE } });
+                const near = new Cesium.DistanceDisplayCondition(0, 30000);
+                const line = (key) => liveLayer.entities.add({ show: false, polyline: { positions: new Cesium.CallbackProperty(() => liveView(o)[key], false), width: 2, material: amber.withAlpha(0.95), arcType: Cesium.ArcType.NONE, distanceDisplayCondition: near } });
+                o.viewEnts = [line('ring'), line('s1'), line('s2')];
                 liveDrones.set(id, o);
             }
+            // Glide from where it is drawn now to the new report, over roughly the time between reports.
+            const nowMs = performance.now();
+            o.a = liveNow(o); o.b = fix;
+            o.dt = Math.min(1500, Math.max(150, o.seen ? Date.now() - o.seen : 0));
+            o.t = nowMs;
             o.rec = r; o.seen = Date.now();
-            o.ent.position = pos;
             if (o.fly !== !!r.fly) {
                 o.fly = !!r.fly;
-                o.ent.point.pixelSize = o.fly ? 14 : 6;
-                o.ent.point.color = o.fly ? lime : grey;
+                o.ent.billboard.image = o.fly ? LIVE_ICON.fly : LIVE_ICON.park;
+                o.ent.billboard.width = o.fly ? 38 : 18; o.ent.billboard.height = o.fly ? 38 : 18;
                 o.ent.label.fillColor = o.fly ? lime : grey;
                 // Parked drones only name themselves up close; flying ones from across the fleet.
                 o.ent.label.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, o.fly ? 800000 : 20000);
-                o.ent.point.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, o.fly ? 5000000 : 400000);
-                if (!o.fly) { o.trail = []; o.trailEnt.show = false; o.noseEnt.show = false; }
+                o.ent.billboard.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, o.fly ? 5000000 : 400000);
+                if (!o.fly) { o.trail = []; o.trailEnt.show = false; }
+                o.viewEnts.forEach((e) => { e.show = o.fly; });
                 liveListAt = 0;
             }
             o.ent.label.text = liveText(r);
             if (o.fly) {
-                o.trail.push(pos);
+                o.trail.push(Cesium.Cartesian3.fromDegrees(o.a.lng, o.a.lat, o.a.h));
                 if (o.trail.length > LIVE_TRAIL) o.trail.splice(0, o.trail.length - LIVE_TRAIL);
                 if (o.trail.length > 1) { o.trailEnt.polyline.positions = o.trail.slice(); o.trailEnt.show = true; }
-                if (typeof r.hdg === 'number') {   // a short white line ahead of the drone: where it is pointing
-                    const len = Math.max(25, (r.vel || 0) * 4), th = r.hdg * Math.PI / 180, h = liveHeight(r);
-                    const lat2 = r.lat + len * Math.cos(th) / 110540, lng2 = r.lng + len * Math.sin(th) / (111320 * Math.max(0.05, Math.cos(r.lat * Math.PI / 180)));
-                    o.noseEnt.polyline.positions = [pos, Cesium.Cartesian3.fromDegrees(lng2, lat2, h)];
-                    o.noseEnt.show = true;
-                }
             }
         });
         if (Date.now() - liveListAt > 1000) liveList();
+    }
+    function liveFollowToggle(id) {
+        const o = liveDrones.get(id);
+        if (!o || !viewer) return;
+        if (liveFollow === id) { liveFollow = null; viewer.trackedEntity = undefined; }
+        else { liveFollow = id; o.ent.viewFrom = new Cesium.Cartesian3(-130, -130, 95); viewer.trackedEntity = o.ent; say('Following ' + o.rec.name + '. Drag or A / D to circle, W / S to tilt, wheel or E / Q to zoom. Click it again or press Space to let go.'); }
+        liveList();
     }
     // The setup of a site a drone is flying over, sent by AIM: flat FFZ (green) and flight-path (cyan) outlines + bases.
     // Each piece comes with its real floor and ceiling (lo / hi, metres above sea level) and is drawn as a wire box:
@@ -2423,7 +2508,7 @@ window.__aimStart = function() {
         }
         (Array.isArray(d.bases) ? d.bases : []).slice(0, 20).forEach((b) => {
             if (!b || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
-            liveLayer.entities.add({ position: Cesium.Cartesian3.fromDegrees(b.lng, b.lat, zFlat), point: { pixelSize: 9, color: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 65000) },
+            liveLayer.entities.add({ position: Cesium.Cartesian3.fromDegrees(b.lng, b.lat, zFlat), point: { pixelSize: 9, color: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: seeProp(), distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 65000) },
                 label: { text: '★ ' + String(b.name || 'Base').slice(0, 60), font: '600 22px system-ui, sans-serif', scale: 0.5, fillColor: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 20000) } });
         });
         if (d.mode === 'unknown') say('One site\'s altitude setting could not be read, so its setup is drawn flat.', true);
@@ -2431,31 +2516,34 @@ window.__aimStart = function() {
     function liveList() {
         liveListAt = Date.now();
         const box = $('live');
+        const keep = box.scrollTop;
         box.textContent = '';
         const x = document.createElement('span'); x.textContent = '✕'; x.style.cssText = 'float:right;cursor:pointer;color:#9fb0bf'; x.addEventListener('click', () => setLive(false));
         const h = document.createElement('b'); h.textContent = '🛩 Live: ' + liveCounts.flying + ' flying, ' + liveCounts.total + ' connected';
         box.appendChild(x); box.appendChild(h);
-        const flying = Array.from(liveDrones.entries()).filter((e) => e[1].fly).sort((a, b) => a[1].rec.name.localeCompare(b[1].rec.name));
+        const flying = Array.from(liveDrones.entries()).filter((e) => e[1].fly).sort((a, b) => (a[1].rec.site || '~').localeCompare(b[1].rec.site || '~') || a[1].rec.name.localeCompare(b[1].rec.name));
         const now = Date.now();
         flying.forEach((pair) => {
             const id = pair[0], o = pair[1], r = o.rec;
             const row = document.createElement('div'); row.className = 'lrow' + (liveFollow === id ? ' on' : '');
-            const nm = document.createElement('span'); nm.textContent = (liveFollow === id ? '▶ ' : '') + r.name + (now - o.seen > LIVE_STALE_MS ? ' (no news for ' + Math.round((now - o.seen) / 1000) + ' s)' : '');
-            const st = document.createElement('span'); st.style.color = '#9fb0bf';
+            const left = document.createElement('span');
+            const nm = document.createElement('div'); nm.textContent = (liveFollow === id ? '▶ ' : '') + r.name + (typeof r.batt === 'number' ? '  ·  🔋 ' + Math.round(r.batt) + '%' : '') + (now - o.seen > LIVE_STALE_MS ? '  (no news for ' + Math.round((now - o.seen) / 1000) + ' s)' : '');
+            left.appendChild(nm);
+            const sub = [r.site, r.mission].filter(Boolean).join('  ·  ');
+            if (sub) { const sm = document.createElement('small'); sm.textContent = sub; left.appendChild(sm); }
+            const st = document.createElement('span'); st.className = 'num';
             st.textContent = (typeof r.asl === 'number' ? Math.round(r.asl * FT).toLocaleString() + ' ft' : '') + (typeof r.vel === 'number' ? ' · ' + Math.round(r.vel * 2.23694) + ' mph' : '');
-            row.appendChild(nm); row.appendChild(st);
-            row.title = 'Click to follow this drone. Move with WASD or click it again to let go.';
-            row.addEventListener('click', () => {
-                if (liveFollow === id) { liveFollow = null; viewer.trackedEntity = undefined; }
-                else { liveFollow = id; o.ent.viewFrom = new Cesium.Cartesian3(-250, -250, 180); viewer.trackedEntity = o.ent; }
-                liveList();
-            });
+            if (typeof r.tilt === 'number') { const cm = document.createElement('small'); cm.textContent = 'camera ' + Math.round(r.tilt) + '° down'; st.appendChild(cm); }
+            row.appendChild(left); row.appendChild(st);
+            row.title = 'Click to follow this drone. Click again or press Space to let go.';
+            row.addEventListener('click', () => liveFollowToggle(id));
             box.appendChild(row);
         });
-        if (!flying.length) { const n = document.createElement('div'); n.style.cssText = 'color:#9fb0bf;padding:4px 0'; n.textContent = 'No drone is flying right now. Parked drones are the small grey dots.'; box.appendChild(n); }
+        if (!flying.length) { const n = document.createElement('div'); n.style.cssText = 'color:#9fb0bf;padding:4px 0'; n.textContent = 'No drone is flying right now. Parked drones are the small grey ones.'; box.appendChild(n); }
         const foot = document.createElement('div'); foot.className = 'foot';
-        foot.textContent = 'A site with a drone in the air gets its FFZs (green) and flight paths (cyan) drawn at their real floors and ceilings. Heights are above sea level, straight from the drone. The white line shows where a drone points; the green line is where it has been since you switched this on.';
+        foot.textContent = 'White dashes: where the drone has been since you switched this on. Amber outline: what its camera frames (heading from the drone; tilt from its gimbal when the feed gives one, otherwise 30° down). FFZs are green and flight paths cyan, at their real floors and ceilings. Heights are above sea level.';
         box.appendChild(foot);
+        box.scrollTop = keep;
     }
     function setLive(on) {
         liveOn = on;
@@ -2477,6 +2565,26 @@ window.__aimStart = function() {
         setLive(!liveOn);
         if (liveOn) say('Live drones: connecting to AIM\'s live feed…');
         window.parent.postMessage({ type: 'AIM_3D_LIVE', on: liveOn }, parentOrigin || '*');
+    });
+
+    // Fleet view: sharp by default. "Fast mode" trades sharpness for speed when many site setups are drawn
+    // (coarser ground, no edge smoothing, fewer pixels) and shows the frame rate.
+    const FLEET_FAST_KEY = 'aim-3d-fleet-fast-v1';
+    function fleetFast() { try { return localStorage.getItem(FLEET_FAST_KEY) === '1'; } catch (err) { return false; } }
+    function fleetQuality() {
+        if (!viewer || !fleetMode) return;
+        const fast = fleetFast();
+        $('tfast').checked = fast;
+        try {
+            viewer.scene.msaaSamples = fast ? 1 : 4;
+            viewer.resolutionScale = fast ? Math.min(1, 1 / (window.devicePixelRatio || 1)) : Math.min(1, 1.6 / (window.devicePixelRatio || 1));
+            viewer.scene.debugShowFramesPerSecond = fast;
+            if (tileset) tileset.maximumScreenSpaceError = fast ? 40 : 24;
+        } catch (err) { console.warn(TAG, 'fleet quality settings failed', err); }
+    }
+    $('tfast').addEventListener('change', () => {
+        try { localStorage.setItem(FLEET_FAST_KEY, $('tfast').checked ? '1' : '0'); } catch (err) { console.warn(TAG, 'could not save the Fast mode choice', err); }
+        fleetQuality();
     });
 
     // Fleet view: site names and base station names on / off (labels only, the pins stay). Remembered in this browser.
@@ -2513,6 +2621,18 @@ window.__aimStart = function() {
         const dt = navLast ? Math.min((now - navLast) / 1000, 0.1) : 0.016;
         navLast = now;
         const cam = viewer.camera;
+        if (viewer.trackedEntity) {
+            // Following a drone: the keys circle and zoom round it and never let go. A / D circle, W / S tilt, E / Q in / out.
+            const turn = 1.1 * dt * (navFast ? 3 : 1);
+            const dist = Cesium.Cartesian3.magnitude(cam.position);
+            if (navKeys.has('l')) cam.rotateRight(turn);
+            if (navKeys.has('r')) cam.rotateLeft(turn);
+            if (navKeys.has('f')) cam.rotateDown(turn * 0.6);
+            if (navKeys.has('b')) cam.rotateUp(turn * 0.6);
+            if (navKeys.has('in') && dist > 12) cam.zoomIn(Math.min(dist - 10, dist * 1.4 * dt * (navFast ? 3 : 1)));
+            if (navKeys.has('out') && dist < 20000) cam.zoomOut(dist * 1.4 * dt * (navFast ? 3 : 1));
+            return;
+        }
         const carto = cam.positionCartographic;
         const G = groundTypical !== null ? groundTypical : 0;
         const near = surfCache.get(gridKey(Cesium.Math.toDegrees(carto.longitude), Cesium.Math.toDegrees(carto.latitude)));
@@ -2536,13 +2656,12 @@ window.__aimStart = function() {
     window.addEventListener('keydown', (e) => {
         if (typing(e.target) || e.ctrlKey || e.metaKey) return;
         if (e.key === 'Alt') { navFast = true; e.preventDefault(); return; } // preventDefault: Alt must not jump to the browser menu
-        if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) recenter(); return; }
+        if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (viewer && viewer.trackedEntity) { viewer.trackedEntity = undefined; liveFollow = null; liveListAt = 0; } recenter(); } return; }
         const k = NAV_MAP[e.code];
         if (!k || !viewer) return;
         e.preventDefault();
         navKeys.add(k);
         if ($('tfollow').checked) { $('tfollow').checked = false; } // moving by hand lets go of the drone
-        if (viewer.trackedEntity) { viewer.trackedEntity = undefined; liveFollow = null; }
         if (!navHooked) { navHooked = true; viewer.scene.preUpdate.addEventListener(navStep); }
     }, true);
     window.addEventListener('keyup', (e) => {
