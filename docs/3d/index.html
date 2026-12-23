@@ -248,11 +248,21 @@ window.__aimStart = function() {
         // Marks (pins, dots, names) are drawn through nearby ground so a hill or a coarse patch of the 3D surface cannot
         // bury them, but only out to seeD metres from the camera. Further away they are hidden by whatever is in
         // front, so nothing shows through the far side of a ridge or of the world. seeD follows the camera height.
-        viewer.scene.preUpdate.addEventListener(() => {
-            const h = viewer.camera.positionCartographic ? viewer.camera.positionCartographic.height - (groundTypical !== null ? groundTypical : 0) : 1e6;
-            const want = Math.min(3000000, Math.max(15000, h * 4));
-            if (Math.abs(want - seeD) > seeD * 0.15) { seeD = want; if (typeof plSee === 'function') plSee(); }
-        });
+        // Checked twice a second, not every frame, and only acted on when the camera has moved to a different
+        // height band: the 1.50 version re-evaluated every pin on every frame and asked for fine ground over the
+        // whole fleet, which made the view crawl.
+        setInterval(() => {
+            if (!viewer || viewer.isDestroyed() || !viewer.camera.positionCartographic) return;
+            const h = Math.max(1, viewer.camera.positionCartographic.height - (groundTypical !== null ? groundTypical : 0));
+            const want = Math.min(4000000, Math.max(16000, Math.pow(2, Math.round(Math.log2(h * 4)))));
+            if (want !== seeD) { seeD = want; try { seeApply(); } catch (err) { console.warn(TAG, 'could not update how far marks show through the ground', err); } }
+            // Fleet view: coarse ground when the whole fleet is on screen (thousands of ground tiles otherwise),
+            // fine ground once you are down at a site.
+            if (fleetMode && tileset && typeof tileset.maximumScreenSpaceError === 'number') {
+                const sse = fleetFast() ? 40 : (h < 25000 ? 20 : h < 120000 ? 28 : 40);
+                if (tileset.maximumScreenSpaceError !== sse) tileset.maximumScreenSpaceError = sse;
+            }
+        }, 500);
         // Click a shape: show its name and the details from the export (altitudes AGL + MSL, notes).
         new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
             try {
@@ -520,7 +530,12 @@ window.__aimStart = function() {
     }
 
     let seeD = 400000;
-    const seeProp = () => new Cesium.CallbackProperty(() => seeD, false);
+    // Plain numbers, re-set only when seeD changes: a per-frame property on every pin and name was too slow.
+    function seeApply() {
+        const set = (ds) => { if (!ds) return; ds.entities.values.forEach((e) => { if (e.aimSee) { if (e.billboard) e.billboard.disableDepthTestDistance = seeD; if (e.label) e.label.disableDepthTestDistance = seeD; if (e.point) e.point.disableDepthTestDistance = seeD; } }); };
+        set(currentSrc); set(liveLayer);
+        if (typeof plSee === 'function') plSee();
+    }
     let firstFly = true; // the first move is instant and hidden behind the loading veil
     function veil(text) { const el = $('veil'); if (text) { el.textContent = text; el.style.display = 'flex'; } else { el.style.display = 'none'; } }
 
@@ -1688,9 +1703,9 @@ window.__aimStart = function() {
                         if (!on || col.alpha < PICK_ALPHA) { e.polygon.material = col.withAlpha(PICK_ALPHA); e.polygon.fill = true; }
                     } catch (err) { console.warn(TAG, 'could not make', e.name, 'clickable', err); }
                 }
-                if (e.billboard) { e.billboard.disableDepthTestDistance = fleetMode ? seeProp() : Number.POSITIVE_INFINITY; e.billboard.scale = 0.6; }
+                if (e.billboard) { e.billboard.disableDepthTestDistance = fleetMode ? seeD : Number.POSITIVE_INFINITY; e.aimSee = fleetMode; e.billboard.scale = 0.6; }
                 if (e.label) {
-                    e.label.disableDepthTestDistance = fleetMode ? seeProp() : Number.POSITIVE_INFINITY;
+                    e.label.disableDepthTestDistance = fleetMode ? seeD : Number.POSITIVE_INFINITY; e.aimSee = fleetMode;
                     e.label.font = '600 28px system-ui, sans-serif'; // drawn large, shown at half size = crisp
                     e.label.fillColor = Cesium.Color.WHITE;
                     e.label.outlineColor = Cesium.Color.BLACK;
@@ -1759,7 +1774,7 @@ window.__aimStart = function() {
                         showCreditsOnScreen: true,
                         // Smoother movement: load less detail far from the camera, keep more tiles in memory.
                         dynamicScreenSpaceError: true,
-                        maximumScreenSpaceError: p.fleet && fleetFast() ? 40 : (p.fleet ? 24 : 20), // fleet view in Fast mode asks for coarser ground
+                        maximumScreenSpaceError: p.fleet ? 40 : 20, // fleet view: a huge area is on screen, so start with coarse ground (refined when you zoom in)
                         cacheBytes: 1024 * 1024 * 1024,
                         maximumCacheOverflowBytes: 1024 * 1024 * 1024,
                     }
@@ -2423,9 +2438,9 @@ window.__aimStart = function() {
                 o = { trail: [], rec: r, seen: 0, fly: null, a: fix, b: fix, t: performance.now(), dt: 0, viewAt: -1, view: null };
                 o.ent = liveLayer.entities.add({
                     position: new Cesium.CallbackProperty(() => { const c = liveNow(o); return Cesium.Cartesian3.fromDegrees(c.lng, c.lat, c.h); }, false),
-                    billboard: { image: LIVE_ICON.park, width: 18, height: 18, alignedAxis: Cesium.Cartesian3.UNIT_Z, rotation: new Cesium.CallbackProperty(() => -liveNow(o).hdg * Math.PI / 180, false), disableDepthTestDistance: seeProp() },
-                    label: { text: r.name, font: '700 30px system-ui, sans-serif', scale: 0.5, fillColor: grey, outlineColor: Cesium.Color.BLACK, outlineWidth: 5, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -26), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: seeProp() } });
-                o.ent.aimLive = id;
+                    billboard: { image: LIVE_ICON.park, width: 18, height: 18, alignedAxis: Cesium.Cartesian3.UNIT_Z, rotation: new Cesium.CallbackProperty(() => -liveNow(o).hdg * Math.PI / 180, false), disableDepthTestDistance: seeD },
+                    label: { text: r.name, font: '700 30px system-ui, sans-serif', scale: 0.5, fillColor: grey, outlineColor: Cesium.Color.BLACK, outlineWidth: 5, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -26), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: seeD } });
+                o.ent.aimLive = id; o.ent.aimSee = true;
                 o.trailEnt = liveLayer.entities.add({ show: false, polyline: { positions: [], width: 2.5, material: new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.WHITE.withAlpha(0.95), gapColor: Cesium.Color.TRANSPARENT, dashLength: 14 }), arcType: Cesium.ArcType.NONE } });
                 const near = new Cesium.DistanceDisplayCondition(0, 30000);
                 const line = (key) => liveLayer.entities.add({ show: false, polyline: { positions: new Cesium.CallbackProperty(() => liveView(o)[key], false), width: 2, material: amber.withAlpha(0.95), arcType: Cesium.ArcType.NONE, distanceDisplayCondition: near } });
@@ -2508,8 +2523,9 @@ window.__aimStart = function() {
         }
         (Array.isArray(d.bases) ? d.bases : []).slice(0, 20).forEach((b) => {
             if (!b || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
-            liveLayer.entities.add({ position: Cesium.Cartesian3.fromDegrees(b.lng, b.lat, zFlat), point: { pixelSize: 9, color: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: seeProp(), distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 65000) },
+            const be = liveLayer.entities.add({ position: Cesium.Cartesian3.fromDegrees(b.lng, b.lat, zFlat), point: { pixelSize: 9, color: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: seeD, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 65000) },
                 label: { text: '★ ' + String(b.name || 'Base').slice(0, 60), font: '600 22px system-ui, sans-serif', scale: 0.5, fillColor: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 20000) } });
+            be.aimSee = true;
         });
         if (d.mode === 'unknown') say('One site\'s altitude setting could not be read, so its setup is drawn flat.', true);
     }
@@ -2579,7 +2595,6 @@ window.__aimStart = function() {
             viewer.scene.msaaSamples = fast ? 1 : 4;
             viewer.resolutionScale = fast ? Math.min(1, 1 / (window.devicePixelRatio || 1)) : Math.min(1, 1.6 / (window.devicePixelRatio || 1));
             viewer.scene.debugShowFramesPerSecond = fast;
-            if (tileset) tileset.maximumScreenSpaceError = fast ? 40 : 24;
         } catch (err) { console.warn(TAG, 'fleet quality settings failed', err); }
     }
     $('tfast').addEventListener('change', () => {
