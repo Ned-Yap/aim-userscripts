@@ -1887,6 +1887,14 @@ window.__aimStart = function() {
             catch (err) { say('Airspace could not be drawn: ' + (err && err.message ? err.message : err), true); }
             return;
         }
+        if (d.type === 'AIM_3D_KEY') {
+            // A key the opener caught on its own page (the keyboard focus was not in this view yet): act on it as if typed here.
+            if (typeof d.code === 'string' && d.code.length < 24 && typeof d.key === 'string' && d.key.length < 24) {
+                try { window.dispatchEvent(new KeyboardEvent(d.down ? 'keydown' : 'keyup', { code: d.code, key: d.key, repeat: !!d.repeat, bubbles: true, cancelable: true })); window.focus(); }
+                catch (err) { console.warn(TAG, 'could not act on a key passed in by AIM', err); }
+            }
+            return;
+        }
         if (d.type === 'AIM_3D_SETUP') { try { liveSetup(d); } catch (err) { console.warn(TAG, 'live site setup could not be drawn', err); } return; }
         if (d.type === 'AIM_3D_DRONES') { try { liveUpdate(d); } catch (err) { console.warn(TAG, 'live drones update failed', err); } return; }
         if (d.type === 'AIM_3D_LIVE_STATE') {
