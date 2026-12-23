@@ -1,3 +1,8 @@
+## 2026-12-23 — 🌍 Fleet Tools latest v1.45 — 3D view as its own button, also on Remote Ops (#374)
+
+- The fleet **🌍 3D view** now has its own button: bottom right on the sites landing page (above the Fleet Tools button) and on the Remote Ops screen. The button shows its own progress and errors. Which sites show still follows Fleet Tools → 📡 Coverage (scope) and 📦 Fleet Data (ticked sites get their real setup).
+- Latest only; button logic checked offline, not yet run in AIM.
+
 ## 2026-12-22 — 📍 3D view: Places (airports, heliports, windmills, obstacles, schools, prisons, hospitals)
 
 - Places colours and range rings: airports, strips and heliports are red, tall obstacles orange, windmills yellow, prisons purple. Click any colour dot in the Places box to change it (remembered; **Reset colours** puts them back). Airports, strips and heliports get a range ring (3 miles by default) and windmills get one too (500 ft by default). Both distances are editable in the box; 0 turns the ring off.
