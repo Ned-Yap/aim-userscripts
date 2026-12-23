@@ -200,7 +200,7 @@
     <button id="tplaces" style="background:#2a3642;color:#dbe4ec" title="Show what is around: public and private airports, heliports, windmills, tall obstacles, schools, prisons and hospitals within 10 miles of what is drawn. Each kind has its own tick box. Public data.">📍 Places</button>
     <label id="snameswrap" style="display:none" title="Show or hide the site names. The pins stay."><input id="tsnames" type="checkbox" checked style="vertical-align:middle"> Site names</label>
     <label id="bnameswrap" style="display:none" title="Show or hide the base station names. The pins stay."><input id="tbnames" type="checkbox" checked style="vertical-align:middle"> Base names</label>
-    <label id="fastwrap" style="display:none" title="Tick if the view gets slow (many site setups drawn): coarser ground, rougher edges, and the frame rate is shown. Off = sharp."><input id="tfast" type="checkbox" style="vertical-align:middle"> Fast mode</label>
+    <label id="fastwrap" style="display:none" title="On by default: coarser ground and rougher edges for speed, and the frame rate is shown. Untick for smoother edges and finer ground if your computer copes."><input id="tfast" type="checkbox" style="vertical-align:middle"> Fast mode</label>
     <label id="distwrap" style="display:none" title="Show the straight-line distance from each drone position (N) to what it was aimed at (S), on the sightlines."><input id="tdist" type="checkbox" style="vertical-align:middle"> N→S distances</label>
     <label id="followwrap" style="display:none" title="Keep the drone marker centred while the video plays. Your heading, tilt and zoom are kept."><input id="tfollow" type="checkbox" style="vertical-align:middle"> Follow drone</label>
     <button id="tclear" title="Remove the points, lines and cylinders you placed" style="background:#2a3642;color:#dbe4ec">Clear marks</button>
@@ -2432,6 +2432,7 @@ window.__aimStart = function() {
             const id = String(r.id);
             r.name = String(r.name || id).slice(0, 40);
             ['site', 'mission'].forEach((k) => { r[k] = typeof r[k] === 'string' ? r[k].slice(0, 80) : ''; });
+            if (!Array.isArray(r.raw) || r.raw.length !== 7) r.raw = null;
             const fix = { lat: r.lat, lng: r.lng, h: liveHeight(r), hdg: typeof r.hdg === 'number' ? r.hdg : 0 };
             let o = liveDrones.get(id);
             if (!o) {
@@ -2441,7 +2442,7 @@ window.__aimStart = function() {
                     billboard: { image: LIVE_ICON.park, width: 18, height: 18, alignedAxis: Cesium.Cartesian3.UNIT_Z, rotation: new Cesium.CallbackProperty(() => -liveNow(o).hdg * Math.PI / 180, false), disableDepthTestDistance: seeD },
                     label: { text: r.name, font: '700 30px system-ui, sans-serif', scale: 0.5, fillColor: grey, outlineColor: Cesium.Color.BLACK, outlineWidth: 5, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -26), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: seeD } });
                 o.ent.aimLive = id; o.ent.aimSee = true;
-                o.trailEnt = liveLayer.entities.add({ show: false, polyline: { positions: [], width: 2.5, material: new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.WHITE.withAlpha(0.95), gapColor: Cesium.Color.TRANSPARENT, dashLength: 14 }), arcType: Cesium.ArcType.NONE } });
+                o.trailEnt = liveLayer.entities.add({ show: false, polyline: { positions: new Cesium.CallbackProperty(() => o.trail, false), width: 2.5, material: new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.WHITE.withAlpha(0.95), gapColor: Cesium.Color.TRANSPARENT, dashLength: 14 }), arcType: Cesium.ArcType.NONE } });
                 const near = new Cesium.DistanceDisplayCondition(0, 30000);
                 const line = (key) => liveLayer.entities.add({ show: false, polyline: { positions: new Cesium.CallbackProperty(() => liveView(o)[key], false), width: 2, material: amber.withAlpha(0.95), arcType: Cesium.ArcType.NONE, distanceDisplayCondition: near } });
                 o.viewEnts = [line('ring'), line('s1'), line('s2')];
@@ -2461,15 +2462,21 @@ window.__aimStart = function() {
                 // Parked drones only name themselves up close; flying ones from across the fleet.
                 o.ent.label.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, o.fly ? 800000 : 20000);
                 o.ent.billboard.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, o.fly ? 5000000 : 400000);
-                if (!o.fly) { o.trail = []; o.trailEnt.show = false; }
+                if (!o.fly) { o.trail.length = 0; o.trailEnt.show = false; }
                 o.viewEnts.forEach((e) => { e.show = o.fly; });
+                o.textAt = 0;
                 liveListAt = 0;
             }
-            o.ent.label.text = liveText(r);
+            if (Date.now() - (o.textAt || 0) > 1000) { o.textAt = Date.now(); const tx = liveText(r); if (tx !== o.text) { o.text = tx; o.ent.label.text = tx; } }   // re-laying out a label 4 times a second per drone costs frames
             if (o.fly) {
-                o.trail.push(Cesium.Cartesian3.fromDegrees(o.a.lng, o.a.lat, o.a.h));
-                if (o.trail.length > LIVE_TRAIL) o.trail.splice(0, o.trail.length - LIVE_TRAIL);
-                if (o.trail.length > 1) { o.trailEnt.polyline.positions = o.trail.slice(); o.trailEnt.show = true; }
+                // A new point only after 3 m of travel: a hovering drone adds nothing. The line reads o.trail itself, so
+                // nothing is rebuilt when a point is added (re-setting the positions 4 times a second per drone was slow).
+                const tp = Cesium.Cartesian3.fromDegrees(o.a.lng, o.a.lat, o.a.h), lastP = o.trail[o.trail.length - 1];
+                if (!lastP || Cesium.Cartesian3.distance(lastP, tp) > 3) {
+                    o.trail.push(tp);
+                    if (o.trail.length > LIVE_TRAIL) o.trail.splice(0, o.trail.length - LIVE_TRAIL);
+                }
+                if (o.trail.length > 1) o.trailEnt.show = true;
             }
         });
         if (Date.now() - liveListAt > 1000) liveList();
@@ -2550,6 +2557,12 @@ window.__aimStart = function() {
             const st = document.createElement('span'); st.className = 'num';
             st.textContent = (typeof r.asl === 'number' ? Math.round(r.asl * FT).toLocaleString() + ' ft' : '') + (typeof r.vel === 'number' ? ' · ' + Math.round(r.vel * 2.23694) + ' mph' : '');
             if (typeof r.tilt === 'number') { const cm = document.createElement('small'); cm.textContent = 'camera ' + Math.round(r.tilt) + '° down'; st.appendChild(cm); }
+            if (liveFollow === id && Array.isArray(r.raw)) {
+                const f = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '–');
+                const rw = document.createElement('small'); rw.style.whiteSpace = 'normal'; rw.style.color = '#ffd54f';
+                rw.textContent = 'raw gimbal: imu x ' + f(r.raw[0]) + ' y ' + f(r.raw[1]) + ' z ' + f(r.raw[2]) + ' · target x ' + f(r.raw[3]) + ' y ' + f(r.raw[4]) + ' z ' + f(r.raw[5]) + ' · pitch field ' + f(r.raw[6]) + ' · heading ' + f(r.hdg);
+                left.appendChild(rw);
+            }
             row.appendChild(left); row.appendChild(st);
             row.title = 'Click to follow this drone. Click again or press Space to let go.';
             row.addEventListener('click', () => liveFollowToggle(id));
@@ -2586,7 +2599,7 @@ window.__aimStart = function() {
     // Fleet view: sharp by default. "Fast mode" trades sharpness for speed when many site setups are drawn
     // (coarser ground, no edge smoothing, fewer pixels) and shows the frame rate.
     const FLEET_FAST_KEY = 'aim-3d-fleet-fast-v1';
-    function fleetFast() { try { return localStorage.getItem(FLEET_FAST_KEY) === '1'; } catch (err) { return false; } }
+    function fleetFast() { try { return localStorage.getItem(FLEET_FAST_KEY) !== '0'; } catch (err) { return true; } }   // on unless switched off
     function fleetQuality() {
         if (!viewer || !fleetMode) return;
         const fast = fleetFast();
