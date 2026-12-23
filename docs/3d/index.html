@@ -2382,27 +2382,51 @@ window.__aimStart = function() {
         if (Date.now() - liveListAt > 1000) liveList();
     }
     // The setup of a site a drone is flying over, sent by AIM: flat FFZ (green) and flight-path (cyan) outlines + bases.
+    // Each piece comes with its real floor and ceiling (lo / hi, metres above sea level) and is drawn as a wire box:
+    // floor outline, ceiling outline, uprights at the corners. A piece without lo / hi is drawn flat at d.z.
+    // Lines only, all of one site in one batch: see-through fills are what made this view crawl before.
     const liveSetups = new Set();
+    let liveSetupPrims = [];
     function liveSetup(d) {
         if (!liveOn || !viewer || !Array.isArray(d.lines) || !Number.isFinite(d.z)) return;
         const sid = String(d.siteId);
         if (liveSetups.has(sid)) return;
         liveSetups.add(sid);
         if (!liveLayer) { liveLayer = new Cesium.CustomDataSource('aim-live'); viewer.dataSources.add(liveLayer); }
-        const z = d.z + (parseFloat($('off').value) || 0);
+        const off = parseFloat($('off').value) || 0;
+        const zFlat = d.z + off;
         const cols = { ffz: Cesium.Color.fromCssColorString('#00ff00'), fp: Cesium.Color.fromCssColorString('#00ffff') };
-        const near = new Cesium.DistanceDisplayCondition(0, 65000);
+        const near = new Cesium.DistanceDisplayConditionGeometryInstanceAttribute(0, 65000);
+        const inst = [];
+        const add = (flatArr, col, alpha) => inst.push(new Cesium.GeometryInstance({
+            geometry: new Cesium.PolylineGeometry({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(flatArr), width: 2, arcType: Cesium.ArcType.NONE, vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT }),
+            attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(col.withAlpha(alpha)), distanceDisplayCondition: near } }));
         d.lines.slice(0, 4000).forEach((ln) => {
             if (!ln || !Array.isArray(ln.pts) || ln.pts.length < 2 || !cols[ln.k]) return;
-            const flat = [];
-            for (const q of ln.pts) { if (!Array.isArray(q) || !Number.isFinite(q[0]) || !Number.isFinite(q[1])) return; flat.push(q[1], q[0], z); }
-            liveLayer.entities.add({ polyline: { positions: Cesium.Cartesian3.fromDegreesArrayHeights(flat), width: 2, material: cols[ln.k].withAlpha(0.9), arcType: Cesium.ArcType.NONE, distanceDisplayCondition: near } });
+            if (!ln.pts.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]))) return;
+            const at = (z) => ln.pts.reduce((a, q) => { a.push(q[1], q[0], z); return a; }, []);
+            const has3d = Number.isFinite(ln.lo) && Number.isFinite(ln.hi) && ln.hi >= ln.lo && ln.hi - ln.lo < 2000;
+            if (!has3d) { add(at(zFlat), cols[ln.k], 0.9); return; }
+            const lo = ln.lo + off, hi = ln.hi + off;
+            add(at(lo), cols[ln.k], 0.95);
+            if (hi - lo > 0.5) {
+                add(at(hi), cols[ln.k], 0.95);
+                // Uprights: every corner of a short outline, a spread of about 16 on a long one.
+                const n = ln.k === 'ffz' ? ln.pts.length - 1 : ln.pts.length;
+                const step = Math.max(1, Math.ceil(n / 16));
+                for (let k = 0; k < n; k += step) { const q = ln.pts[k]; add([q[1], q[0], lo, q[1], q[0], hi], cols[ln.k], 0.55); }
+            }
         });
+        if (inst.length) {
+            const prim = viewer.scene.primitives.add(new Cesium.Primitive({ geometryInstances: inst, appearance: new Cesium.PolylineColorAppearance({ translucent: true }), asynchronous: true }));
+            liveSetupPrims.push(prim);
+        }
         (Array.isArray(d.bases) ? d.bases : []).slice(0, 20).forEach((b) => {
             if (!b || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
-            liveLayer.entities.add({ position: Cesium.Cartesian3.fromDegrees(b.lng, b.lat, z), point: { pixelSize: 9, color: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: near },
+            liveLayer.entities.add({ position: Cesium.Cartesian3.fromDegrees(b.lng, b.lat, zFlat), point: { pixelSize: 9, color: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 65000) },
                 label: { text: '★ ' + String(b.name || 'Base').slice(0, 60), font: '600 22px system-ui, sans-serif', scale: 0.5, fillColor: Cesium.Color.YELLOW, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -14), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 20000) } });
         });
+        if (d.mode === 'unknown') say('One site\'s altitude setting could not be read, so its setup is drawn flat.', true);
     }
     function liveList() {
         liveListAt = Date.now();
@@ -2430,7 +2454,7 @@ window.__aimStart = function() {
         });
         if (!flying.length) { const n = document.createElement('div'); n.style.cssText = 'color:#9fb0bf;padding:4px 0'; n.textContent = 'No drone is flying right now. Parked drones are the small grey dots.'; box.appendChild(n); }
         const foot = document.createElement('div'); foot.className = 'foot';
-        foot.textContent = 'A site with a drone in the air gets its FFZs (green) and flight paths (cyan) drawn as flat outlines just above the ground. Heights are above sea level, straight from the drone. The white line shows where a drone points; the green line is where it has been since you switched this on.';
+        foot.textContent = 'A site with a drone in the air gets its FFZs (green) and flight paths (cyan) drawn at their real floors and ceilings. Heights are above sea level, straight from the drone. The white line shows where a drone points; the green line is where it has been since you switched this on.';
         box.appendChild(foot);
     }
     function setLive(on) {
@@ -2441,6 +2465,8 @@ window.__aimStart = function() {
             if (liveLayer) liveLayer.entities.removeAll();
             liveDrones.clear();
             liveSetups.clear();
+            liveSetupPrims.forEach((pr) => { try { viewer.scene.primitives.remove(pr); } catch (err) { console.warn(TAG, 'could not remove a site setup', err); } });
+            liveSetupPrims = [];
         }
         $('live').style.display = on ? 'block' : 'none';
         $('tlive').textContent = on ? '🛩 Hide live drones' : '🛩 Live drones';
