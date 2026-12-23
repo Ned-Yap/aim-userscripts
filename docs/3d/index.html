@@ -2392,7 +2392,7 @@ window.__aimStart = function() {
     function liveHeight(r) { const off = parseFloat($('off').value) || 0; return r.asl !== null && r.asl !== undefined ? r.asl + off : (groundTypical !== null ? groundTypical + 30 : 0); }
     function liveText(r) {
         const l2 = [];
-        if (typeof r.asl === 'number') l2.push(Math.round(r.asl * FT).toLocaleString() + ' ft MSL');
+        if (typeof r.asl === 'number') l2.push(Math.round(r.asl * FT).toLocaleString() + (r.hsrc === 'aim' ? ' ft' : ' ft GPS'));
         if (typeof r.vel === 'number' && r.fly) l2.push(Math.round(r.vel * 2.23694) + ' mph');
         return l2.length ? r.name + '\n' + l2.join(' · ') : r.name;
     }
@@ -2568,6 +2568,11 @@ window.__aimStart = function() {
             if (liveFollow === id && Array.isArray(r.raw)) {
                 const f = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '–');
                 const rw = document.createElement('small'); rw.style.whiteSpace = 'normal'; rw.style.color = '#ffd54f';
+                const al = document.createElement('small'); al.style.whiteSpace = 'normal';
+                al.textContent = r.hsrc === 'aim'
+                    ? 'Height shown is AIM\'s own altitude (what the pilot sees). The drone\'s raw GPS height reads ' + (typeof r.gps === 'number' ? Math.round(r.gps * FT).toLocaleString() + ' ft' : '–') + '.'
+                    : 'Height shown is the drone\'s raw GPS height (AIM\'s own altitude is not usable for this drone yet).';
+                left.appendChild(al);
                 rw.textContent = 'raw gimbal: imu x ' + f(r.raw[0]) + ' y ' + f(r.raw[1]) + ' z ' + f(r.raw[2]) + ' · target x ' + f(r.raw[3]) + ' y ' + f(r.raw[4]) + ' z ' + f(r.raw[5]) + ' · pitch field ' + f(r.raw[6]) + ' · heading ' + f(r.hdg);
                 left.appendChild(rw);
             }
@@ -2578,7 +2583,7 @@ window.__aimStart = function() {
         });
         if (!flying.length) { const n = document.createElement('div'); n.style.cssText = 'color:#9fb0bf;padding:4px 0'; n.textContent = 'No drone is flying right now. Parked drones are the small grey ones.'; box.appendChild(n); }
         const foot = document.createElement('div'); foot.className = 'foot';
-        foot.textContent = 'White dashes: where the drone has been since you switched this on. Amber outline: what its camera frames (heading from the drone; tilt from its gimbal when the feed gives one, otherwise 30° down). FFZs are green and flight paths cyan, at their real floors and ceilings. Heights are above sea level.';
+        foot.textContent = 'White dashes: where the drone has been since you switched this on. Amber outline: what its camera frames (heading from the drone; tilt from its gimbal when the feed gives one, otherwise 30° down). FFZs are green and flight paths cyan, at their real floors and ceilings. A drone\'s height is AIM\'s own altitude, the same number the pilot sees; "GPS" after it means the drone\'s raw GPS height is shown instead.';
         box.appendChild(foot);
         box.scrollTop = keep;
     }

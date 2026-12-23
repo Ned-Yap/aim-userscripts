@@ -7,6 +7,7 @@
 
 ## 2026-12-23 — 🛩 Fleet Tools latest v1.46 — live drones in the 3D view (#376)
 
+- v1.53: live drones are drawn at AIM's own altitude, the number the pilot sees and the one the site setup is saved in. Until now the view used the drone's raw GPS height, which sat about 30 ft above AIM's on the flight that showed it, so the drone floated over its flight path. The followed drone's row shows both numbers. A drone whose site altitude setting is not known yet is labelled "GPS".
 - v1.52: keys pressed while the fleet 3D view is open no longer reach the AIM page underneath. On Remote Ops a key could land on AIM's own page and open the video feed in a new tab. Such keys are now stopped, handed to the 3D view, and the keyboard focus is moved into the view.
 - v1.51: **Fast mode** is on by default in the fleet 3D view. Live drones cost fewer frames: a drone's trail is no longer rebuilt four times a second, a hovering drone adds no trail points, and name labels are refreshed once a second. The followed drone's row shows its raw gimbal numbers, so the camera tilt (currently wrong: it reads near straight-down and does not follow the camera) can be pinned down from one screenshot.
 - 3D viewer fix (no script update): the fleet view had become very slow to open after the polish round. It was asking for fine ground over the whole fleet and re-checking every pin and name on every frame. The ground is coarse again while the whole fleet is on screen and sharpens as you zoom in to a site, and the pins are only re-checked when the camera moves to a different height.
