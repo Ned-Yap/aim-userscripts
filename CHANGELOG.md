@@ -7,6 +7,7 @@
 
 ## 2026-12-23 — 🛩 Fleet Tools latest v1.46 — live drones in the 3D view (#376)
 
+- v1.48: fix — in the fleet 3D view, drones and site setups could be drawn in the ground. The view matched its heights to the first site in the list even when that site's ground height had not been read. It now uses up to five sites whose ground height was really read and takes the middle value. The viewer also gets 2 minutes to start instead of 45 seconds, and the button shows what it is waiting on.
 - v1.47: with Live drones on, every site that has a drone in the air gets its FFZs (green), flight paths (cyan) and bases drawn automatically, as flat outlines just above the ground. The cyan box round each whole site is gone; a site without its setup drawn is just its name pin. (This feature is #377 in the feature list; #376 is a different one.)
 - New **🛩 Live drones** button in the fleet 3D view (from the landing page or Remote Ops). It shows every connected drone where it is right now, from the same live feed Remote Ops uses. Flying drones are bright green with their name, height above sea level and speed, a trail of where they have been, and a short white line showing where they point. Parked drones are small grey dots.
 - A box lists the drones in the air. Click one to follow it; move with WASD or click it again to let go.

@@ -1786,14 +1786,20 @@ window.__aimStart = function() {
         lidarState = { busy: false, text: '', note: '', done: false };
         // Height offset: the opener knows the true ground elevation (above sea level) at one point.
         // Read the 3D ground at that same point; the difference is the offset for this site.
-        const ref = p.ref;
-        if (ref && Number.isFinite(ref.lat) && Number.isFinite(ref.lng) && Number.isFinite(ref.groundM)) {
+        // One point is enough for a single site. The fleet view sends several: the middle value wins, so one
+        // point with a wrong ground height cannot sink or float everything.
+        const refs = (Array.isArray(p.refs) && p.refs.length ? p.refs : [p.ref]).filter((r) => r && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Number.isFinite(r.groundM)).slice(0, 7);
+        if (refs.length) {
             try {
                 say('Matching heights to the 3D ground...');
-                const c = [Cesium.Cartographic.fromDegrees(ref.lng, ref.lat)];
-                await v.scene.sampleHeightMostDetailed(c);
-                if (Number.isFinite(c[0].height)) $('off').value = (c[0].height - ref.groundM).toFixed(1);
-                else console.warn(TAG, 'no 3D ground at the reference point, keeping offset', $('off').value);
+                const cs = refs.map((r) => Cesium.Cartographic.fromDegrees(r.lng, r.lat));
+                await v.scene.sampleHeightMostDetailed(cs);
+                const offs = cs.map((c, i) => (Number.isFinite(c.height) ? c.height - refs[i].groundM : null)).filter((x) => x !== null).sort((a, b) => a - b);
+                if (offs.length) {
+                    $('off').value = offs[Math.floor(offs.length / 2)].toFixed(1);
+                    console.log(TAG, 'height offset ' + $('off').value + ' m from ' + offs.length + ' point(s): ' + offs.map((x) => x.toFixed(1)).join(', '));
+                    if (offs.length > 1 && offs[offs.length - 1] - offs[0] > 15) console.warn(TAG, 'the reference points disagree by ' + (offs[offs.length - 1] - offs[0]).toFixed(0) + ' m; using the middle one');
+                } else console.warn(TAG, 'no 3D ground at any reference point, keeping offset', $('off').value);
             } catch (err) {
                 console.error(TAG, 'height match failed, keeping offset ' + $('off').value, err);
             }
