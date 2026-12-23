@@ -1,3 +1,10 @@
+## 2026-12-23 — 🚩 AIM Issues latest v1.52 — every site's issues drawn on the Remote Ops map (#376)
+
+- The Remote Ops map now shows the open issues of every site: the same shape and icon as inside a site. Hover an icon for the site name and the note; click it to open the issue (comment, approve, reject, **↗ Open in site**).
+- Resolved and ignored issues are left off this map. The map refreshes on its own every 5 minutes.
+- The **🚩 Issues** button's list now runs on the same data as the map, so a change shows on the map at once. In the list, 🎯 zooms the Remote Ops map to that issue.
+- Latest only; logic checked offline, not yet run in AIM.
+
 ## 2026-12-23 — 🛩 Fleet Tools latest v1.46 — live drones in the 3D view (#376)
 
 - v1.47: with Live drones on, every site that has a drone in the air gets its FFZs (green), flight paths (cyan) and bases drawn automatically, as flat outlines just above the ground. The cyan box round each whole site is gone; a site without its setup drawn is just its name pin. (This feature is #377 in the feature list; #376 is a different one.)

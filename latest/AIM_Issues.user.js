@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Issues
 // @namespace    http://tampermonkey.net/
-// @version      1.51
+// @version      1.52
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Issues.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Issues.user.js
 // @description  CSM-collaborative issue flagging w/ approver oversight. 🚩 button in .map-tools. CSMs PROPOSE ignore/fix (purple/yellow); approvers APPROVE (→ resolved/ignored grey) or REJECT (→ open red). Approvers can direct-resolve without going through pending. Per-user activity indicator (green ?) flags unseen comments/transitions. Approvers list lives in aim-userscripts-data/approvers.json.
@@ -69,6 +69,11 @@
 // v1.51 (#376): 🚩 Issues button on the Remote Ops screen (/#/remote-ops,
 // bottom right). Opens the same 🌐 Fleet panel as the landing page; the
 // button shows the open / needs-review counts.
+// v1.52 (#376): every site's open issues are DRAWN on the Remote Ops map
+// (shape + icon, same look as in a site). The map frame owns it: it loads
+// the fleet list, draws it, refreshes every 5 min, and hosts the list and
+// the issue box so an edit shows on the map at once. Click an icon = open
+// the issue. Resolved / ignored issues are not drawn there.
 //
 // Log tag: [AIM ISSUES]
 //
@@ -82,7 +87,7 @@
     'use strict';
 
     const TAG = '[AIM ISSUES]';
-    const SCRIPT_VERSION = '1.51';
+    const SCRIPT_VERSION = '1.52';
 
     // Server model (v1.36): prod and QA are separate databases — the same
     // numeric site ID is two different sites. QA issues live in their own
@@ -679,6 +684,7 @@
     // for the current site; the fleet panel refreshes for every context.
     function rerenderCtx(ctx, issue) {
         if (ctx && ctx.isSite && issue) renderOneIssue(issue, { isHidden: isIssueDimmed(issue) });
+        else if (issue && roMapMode()) roRerenderIssue(issue);   // v1.52: Remote Ops map shows fleet issues
         renderButtonState();
         if (fleetPanelEl) renderFleetPanel();
     }
@@ -725,7 +731,9 @@
     function attachHashListener() {
         const handler = () => {
             setCurrentSite(readSiteIdFromHash());
+            if (IS_TOP && !onRemoteOps()) roFrameSummary = null;   // v1.52: counts from a map frame that is gone
             syncRemoteOpsButton();   // v1.51: landing ⇄ Remote Ops keeps siteID null, so sync here too
+            syncRemoteOpsMap();      // v1.52: map frame draws / stops drawing the fleet's issues
         };
         try {
             if (window.top && window.top !== window) {
@@ -780,6 +788,7 @@
                 // v1.41: landing page (TOP, no site) — warm the fleet list so
                 // the Fleet Tools badge + panel are instant.
                 if (IS_TOP) fleetLoad(false);
+                else if (roMapMode()) fleetLoad(false);   // v1.52: Remote Ops map frame
             }
             if (fleetPanelEl && !fleetLoading) fleetLoad(false);
         });
@@ -4031,8 +4040,8 @@
             return;
         }
         // Drop visual layers (current site only — fleet issues of other
-        // sites have no layers on this map)
-        if (ctx.isSite) {
+        // sites have no layers on this map — except on Remote Ops, v1.52)
+        if (ctx.isSite || roMapMode()) {
             const map = getLeafletMap();
             const layers = issueLayers.get(id);
             if (layers && map) {
@@ -4129,7 +4138,7 @@
         });
         persistCtx(ctx);
         // Redraw map layers (the issue is live again) + refresh panel/badge.
-        if (ctx.isSite) renderAllIssues();
+        if (ctx.isSite || roMapMode()) renderAllIssues();
         rerenderCtx(ctx, null);
         if (panelEl) renderIssuesPanel();
         console.log(`${TAG} reinstated issue ${id} by @${by} → ${restoreStatus}`);
@@ -4185,7 +4194,9 @@
         clearIssueLayers();
         if (!masterEnabled) return;
         // v0.25: skip tombstoned issues entirely
-        const live = liveIssues(currentSiteIssues);
+        // v1.52: on Remote Ops the map shows every site's open issues.
+        const ro = roMapMode();
+        const live = ro ? roMapIssues() : liveIssues(currentSiteIssues);
         if (live.length === 0) return;
         const map = getLeafletMap();
         const L = getL();
@@ -4204,6 +4215,7 @@
         live.forEach((issue) => {
             renderOneIssue(issue, { isHidden: isIssueDimmed(issue) });
         });
+        if (ro) console.log(`${TAG} Remote Ops: drew ${issueLayers.size} issue(s) from ${fleetStore.size} site file(s) on the map`);
         // v1.06: if we arrived via a ?aim_issue=<id> deep-link, focus it now
         // that the issue + map are ready.
         maybeFocusPendingIssue();
@@ -5086,7 +5098,7 @@
             });
             const markerPane = (map.getPane && map.getPane('aim-issues-markers')) ? 'aim-issues-markers' : undefined;
             marker = L.marker(c, { icon: divIcon, interactive: true, bubblingMouseEvents: false, pane: markerPane, draggable: inMoveSession });
-            marker.bindTooltip(buildTooltipHtml(issue, { isHidden }), {
+            marker.bindTooltip(buildTooltipHtml(issue, { isHidden, ro: roMapMode() }), {
                 direction: 'top',
                 offset: L.point(0, -8),
                 className: 'aim-issues-tooltip',
@@ -5126,7 +5138,9 @@
             } else {
                 marker.on('click', (ev) => {
                     swallow(ev);
-                    toggleSessionHide(issue.id);
+                    // v1.52: Remote Ops has no session-hide — a click opens the issue.
+                    if (roMapMode()) openStatusModal(resolveIssue(issue.id) || issue);
+                    else toggleSessionHide(issue.id);
                 });
                 marker.on('contextmenu', (ev) => {
                     swallow(ev);
@@ -5243,7 +5257,10 @@
         const headerLabel = lastEventLabel(issue);
         const age = relativeAge(lastEventAt(issue));
         const headerColor = (STATUS_LABEL[issue.status || 'open'] || { color: '#ff8585' }).color;
-        const hideHint = opts.isHidden
+        const roCtx = opts.ro ? ctxForIssue(issue.id) : null;
+        const hideHint = opts.ro
+            ? `<span style="color:#7adfe6;font-weight:700;font-style:normal">${escHtml((roCtx && roCtx.name) || (roCtx ? 'site ' + roCtx.sid : 'site ?'))}</span> &middot; click = open the issue`
+            : opts.isHidden
             ? '<span style="color:#5fff5f;font-weight:700">HIDDEN</span> &middot; M1 to un-hide &middot; M2 = change status'
             : 'M1 = hide &middot; M2 = change status';
         // v0.17: affected-entities count + type breakdown
@@ -6757,6 +6774,7 @@
         try {
             markIssueSeen(issue.id);
             if (isSiteIssue) renderOneIssue(issue, { isHidden: isIssueDimmed(issue) });
+            else if (roMapMode()) roRerenderIssue(issue);   // v1.52
             if (panelEl) renderIssuesPanel();
             if (fleetPanelEl) renderFleetPanel();
         } catch (e) { console.warn(`${TAG} mark-seen on modal open threw:`, e); }
@@ -6976,6 +6994,7 @@
             fleetLoading = false;
             fleetEmitSummary();
             if (fleetPanelEl) renderFleetPanel();
+            if (roMapMode()) renderAllIssues();   // v1.52: Remote Ops map follows the fleet list
         }
     }
 
@@ -7073,10 +7092,79 @@
         if (!h) h = location.hash || '';
         return /^#\/remote-ops(\/|\?|$)/.test(h);
     }
+    // v1.52: Remote Ops MAP mode — the map frame (not TOP) on /#/remote-ops.
+    // There the map shows every site's open issues, and this frame owns the
+    // fleet list + issue box so one copy of the data drives map and list.
+    const RO_FRAME_ATTR = 'data-aim-issues-ro';
+    const RO_REFRESH_MS = 5 * 60000;
+    let roRefreshTimer = null;
+    let roFrameSummary = null;       // TOP: last summary sent up by the map frame
+    function roMapMode() { return !IS_TOP && !siteID && onRemoteOps(); }
+    function roMapIssues() {
+        const out = [];
+        fleetStore.forEach(ctx => {
+            liveIssues(ctx.issues).forEach(i => {
+                if (i.source === 'validator') return;
+                if (!Array.isArray(i.polygon) || !i.polygon.length) return;
+                if (isIssueDimmed(i)) return;   // resolved / ignored stay off this map
+                out.push(i);
+            });
+        });
+        return out;
+    }
+    // One issue changed (status, comment, seen): redraw it, or take it off the
+    // map when it is no longer an open one.
+    function roRerenderIssue(issue) {
+        if (!issue) return;
+        if (issue.deleted || isIssueDimmed(issue)) {
+            const map = getLeafletMap();
+            const layers = issueLayers.get(issue.id);
+            if (layers && map) {
+                try { if (layers.polygon) map.removeLayer(layers.polygon); } catch (e) { console.warn(`${TAG} Remote Ops: could not remove an issue shape:`, e); }
+                try { if (layers.marker) map.removeLayer(layers.marker); } catch (e) { console.warn(`${TAG} Remote Ops: could not remove an issue icon:`, e); }
+            }
+            issueLayers.delete(issue.id);
+            return;
+        }
+        renderOneIssue(issue, { isHidden: false });
+    }
+    // Map frame: called at start and on every hash change.
+    function syncRemoteOpsMap() {
+        if (IS_TOP) return;
+        try {
+            const on = roMapMode();
+            const root = document.documentElement;
+            if (on) root.setAttribute(RO_FRAME_ATTR, '1');
+            else root.removeAttribute(RO_FRAME_ATTR);
+            if (!on) {
+                if (roRefreshTimer) { clearInterval(roRefreshTimer); roRefreshTimer = null; }
+                return;
+            }
+            if (!roRefreshTimer) {
+                roRefreshTimer = setInterval(() => {
+                    if (!roMapMode() || document.hidden || !cachedToken || fleetLoading) return;
+                    fleetLoad(false);
+                }, RO_REFRESH_MS);
+            }
+            if (!cachedToken) console.warn(`${TAG} Remote Ops: no GitHub token yet — issues are drawn once AIM Controls sends it`);
+            else if (!fleetLoadedAt && !fleetLoading) fleetLoad(false);
+            else renderAllIssues();
+        } catch (e) { console.error(`${TAG} Remote Ops map sync failed:`, e); }
+    }
+    // TOP: the map frame that owns Remote Ops issues, if AIM Issues runs in one.
+    function roFrameDoc() {
+        for (const f of document.querySelectorAll('iframe')) {
+            try {
+                const d = f.contentDocument;
+                if (d && d.documentElement && d.documentElement.getAttribute(RO_FRAME_ATTR) === '1') return d;
+            } catch (e) { /* cross-origin frame — not ours, skip */ }
+        }
+        return null;
+    }
     // Label + colour only. Safe to call from fleetEmitSummary (never starts a load).
     function renderRemoteOpsButton() {
         if (!roBtn) return;
-        const s = fleetSummary();
+        const s = roFrameSummary || fleetSummary();
         let text = '🚩 Issues', color = '#7adfe6', title = 'Issues on every site you can open. Click to open the list.';
         if (!s.hasToken) {
             text += ' · no token'; color = '#ffa726';
@@ -7122,7 +7210,13 @@
                 roBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     try {
-                        if (fleetPanelEl) closeFleetPanel();
+                        // v1.52: the map frame owns the list on Remote Ops (same data as the map).
+                        const fd = roFrameDoc();
+                        if (fd) {
+                            if (fleetPanelEl) closeFleetPanel();
+                            fd.dispatchEvent(new CustomEvent('aim-issues:ro-toggle'));
+                        }
+                        else if (fleetPanelEl) closeFleetPanel();
                         else openFleetPanel();
                     } catch (err) { console.error(`${TAG} Remote Ops button: fleet panel threw:`, err); }
                 });
@@ -7162,10 +7256,27 @@
         catch (e) { console.warn(`${TAG} fleet summary event threw:`, e); }
         try { renderRemoteOpsButton(); }   // v1.51: keep the Remote Ops button's counts current
         catch (e) { console.warn(`${TAG} Remote Ops button render threw:`, e); }
+        // v1.52: the map frame sends its counts up to the button in TOP (same tab only).
+        if (roMapMode()) {
+            try { window.top.document.dispatchEvent(new CustomEvent('aim-issues:ro-summary', { detail: JSON.stringify(fleetSummary()) })); }
+            catch (e) { console.warn(`${TAG} Remote Ops: could not send counts to the button:`, e); }
+        }
     }
     function setupFleetBridge() {
         document.addEventListener('aim-fleet:open-issues', () => {
             try { openFleetPanel(); } catch (e) { console.error(`${TAG} open fleet panel threw:`, e); }
+        });
+        // v1.52: Remote Ops — TOP's button toggles the list in the map frame,
+        // and the map frame's counts label the button.
+        document.addEventListener('aim-issues:ro-toggle', () => {
+            if (!roMapMode()) return;
+            try { if (fleetPanelEl) closeFleetPanel(); else openFleetPanel(); }
+            catch (e) { console.error(`${TAG} Remote Ops: list toggle threw:`, e); }
+        });
+        document.addEventListener('aim-issues:ro-summary', (ev) => {
+            if (!IS_TOP) return;
+            try { roFrameSummary = JSON.parse(ev.detail); renderRemoteOpsButton(); }
+            catch (e) { console.warn(`${TAG} Remote Ops: unreadable counts from the map frame:`, e); }
         });
         document.addEventListener('aim-fleet:issues-request', () => {
             fleetEmitSummary();
@@ -7383,7 +7494,7 @@
                     ${canReview ? `<button class="aim-fleet-act" data-act="approve" data-id="${issue.id}" title="Approve this proposal" style="padding:3px 8px;background:#10331f;color:#5fff5f;border:1px solid #5fff5f;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">✓</button>
                                    <button class="aim-fleet-act" data-act="reject" data-id="${issue.id}" title="Reject → back to Open (note required)" style="padding:3px 8px;background:#5a2222;color:#ff8585;border:1px solid #ff4d4d;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">✗</button>` : ''}
                     <button class="aim-fleet-act" data-act="comment" data-id="${issue.id}" title="Add a comment" style="padding:3px 8px;background:#1a2333;color:#a8c4ff;border:1px solid #a8c4ff66;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">💬</button>
-                    <button class="aim-fleet-act" data-act="site" data-id="${issue.id}" data-sid="${escHtml(String(ctx.sid))}" title="${ctx.isSite ? 'Zoom to this issue on the map' : 'Open the site in a new tab, zoomed to this issue'}" style="padding:3px 8px;background:#13294a;color:#5fb3ff;border:1px solid #5fb3ff66;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">${ctx.isSite ? '🎯' : '↗'}</button>`;
+                    <button class="aim-fleet-act" data-act="site" data-id="${issue.id}" data-sid="${escHtml(String(ctx.sid))}" title="${(ctx.isSite || roMapMode()) ? 'Zoom to this issue on the map' : 'Open the site in a new tab, zoomed to this issue'}" style="padding:3px 8px;background:#13294a;color:#5fb3ff;border:1px solid #5fb3ff66;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">${(ctx.isSite || roMapMode()) ? '🎯' : '↗'}</button>`;
                 const sel = fleetSelected.has(issue.id);
                 return `<div class="aim-fleet-row" data-id="${issue.id}" title="Click to open the issue"
                     style="padding:7px 12px;border-bottom:1px solid rgba(255,255,255,0.06);cursor:pointer;
@@ -7601,7 +7712,7 @@
                 const issue = resolveIssue(r.dataset.id);
                 if (!issue) { showToast('Issue not found — refresh the fleet list.', 3000); return; }
                 const ctx = ctxForIssue(issue.id);
-                if (ctx && ctx.isSite) zoomToIssue(issue);
+                if ((ctx && ctx.isSite) || roMapMode()) zoomToIssue(issue);
                 openStatusModal(issue);
             };
         });
@@ -7614,7 +7725,7 @@
                 if (!issue) { showToast('Issue not found — refresh the fleet list.', 3000); return; }
                 const ctx = ctxForIssue(issue.id);
                 if (act === 'site') {
-                    if (ctx && ctx.isSite) { zoomToIssue(issue); openStatusModal(issue); }
+                    if ((ctx && ctx.isSite) || roMapMode()) { zoomToIssue(issue); openStatusModal(issue); }
                     else openIssueInSite(b.dataset.sid, issue.id);
                 } else if (act === 'approve') {
                     openStatusModal(issue, { arm: { to: issue.status === 'pending_fix' ? 'resolved' : 'ignored' } });
@@ -9175,6 +9286,7 @@
         setCurrentSite(readSiteIdFromHash());
         attachHashListener();
         ensureButton();
+        syncRemoteOpsMap();   // v1.52 (#376): every site's issues on the Remote Ops map
         // First render fires from setCurrentSite above; renderAllIssues
         // now has built-in retry-until-map-ready (v0.4).
         console.log(`${TAG} v${SCRIPT_VERSION} ready (${FRAME}) — site ${siteID || '(none)'} · token ${cachedToken ? 'cached' : 'none'} · user ${cachedUsername || '(unknown)'}`);
