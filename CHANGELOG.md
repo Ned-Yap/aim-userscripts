@@ -1,3 +1,10 @@
+## 2026-12-23 — 🛩 Fleet Tools latest v1.46 — live drones in the 3D view (#376)
+
+- New **🛩 Live drones** button in the fleet 3D view (from the landing page or Remote Ops). It shows every connected drone where it is right now, from the same live feed Remote Ops uses. Flying drones are bright green with their name, height above sea level and speed, a trail of where they have been, and a short white line showing where they point. Parked drones are small grey dots.
+- A box lists the drones in the air. Click one to follow it; move with WASD or click it again to let go.
+- Read-only: the view opens its own copy of the live feed while the button is on and closes it when you switch it off or close the view.
+- Latest only; tested with a made-up drone feed, not yet in AIM.
+
 ## 2026-12-23 — 🚩 AIM Issues latest v1.51 — Issues on the Remote Ops screen (#376)
 
 - New **🚩 Issues** button on the Remote Ops screen, bottom right (just above the 🌍 3D view button). It shows how many issues are open and how many wait for review, and opens the all-sites issues list on that screen: read, comment, approve or reject without leaving Remote Ops. **↗ Open in site** opens the issue on its site in a new tab.

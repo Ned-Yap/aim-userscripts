@@ -143,6 +143,14 @@
     #crops b { color: #7adfe6; }
     #crops .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
     #crops .look { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; margin-top: 6px; color: #9fb0bf; }
+    #live { position: absolute; left: 300px; top: 10px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 270px; max-height: 45%; overflow-y: auto; white-space: normal; font-size: 12px; box-sizing: border-box; }
+    #live b { color: #7adfe6; }
+    #live .lrow { display: flex; gap: 6px; padding: 3px 0; border-top: 1px solid #222c36; cursor: pointer; }
+    #live .lrow:hover { background: #222c36; }
+    #live .lrow.on { color: #5fff5f; }
+    #live .lrow span:first-child { flex: 1; }
+    #live .foot { color: #9fb0bf; margin-top: 6px; font-size: 11px; }
+    #live a { color: #7adfe6; cursor: pointer; text-decoration: underline; }
     #places { position: absolute; right: 10px; top: 10px; z-index: 4; background: rgba(25,33,42,0.94); border: 1px solid #2a3642; border-radius: 6px; padding: 8px 10px; display: none; width: 290px; max-height: 60%; overflow-y: auto; white-space: normal; font-size: 12px; box-sizing: border-box; }
     #places b { color: #7adfe6; }
     #places .prow { display: flex; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid #222c36; cursor: pointer; }
@@ -186,6 +194,7 @@
     <button id="tlte" style="display:none;background:#2a3642;color:#dbe4ec" title="Colour the flown path by the drone's cell signal during this flight. Downloads the flight's log from AIM (can take a minute).">📶 LTE signal</button>
     <button id="tair" style="background:#2a3642;color:#dbe4ec" title="Show the charted airspace around this site as 3D volumes: Class B / C / D, special-use areas, live TFRs and nearby airports. FAA public data.">✈ Airspace</button>
     <button id="tcrops" style="display:none;background:#2a3642;color:#dbe4ec" title="Lay the USDA cropland picture over each site (the crops chosen in Fleet Tools → Crops). Flat, see-through, on / off.">🌾 Crops</button>
+    <button id="tlive" style="display:none;background:#2a3642;color:#dbe4ec" title="Show every connected drone where it is right now, from AIM's own live feed. Flying drones are bright with a trail; click one in the list to follow it.">🛩 Live drones</button>
     <button id="tplaces" style="background:#2a3642;color:#dbe4ec" title="Show what is around: public and private airports, heliports, windmills, tall obstacles, schools, prisons and hospitals within 10 miles of what is drawn. Each kind has its own tick box. Public data.">📍 Places</button>
     <label id="snameswrap" style="display:none" title="Show or hide the site names. The pins stay."><input id="tsnames" type="checkbox" checked style="vertical-align:middle"> Site names</label>
     <label id="bnameswrap" style="display:none" title="Show or hide the base station names. The pins stay."><input id="tbnames" type="checkbox" checked style="vertical-align:middle"> Base names</label>
@@ -195,7 +204,7 @@
     <button id="close" style="margin-left:auto">Close</button>
     <div id="msg">Waiting for the site from AIM...</div>
 </div>
-<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="air"></div><div id="crops"></div><div id="places"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
+<div id="wrap"><div id="view"></div><div id="layers"></div><div id="check"></div><div id="lte"></div><div id="air"></div><div id="crops"></div><div id="places"></div><div id="live"></div><div id="info"></div><div id="veil">Loading the 3D ground…</div></div>
 <script>
 window.__aimStart = function() {
     if (window.__aimStarted) return;
@@ -1759,6 +1768,7 @@ window.__aimStart = function() {
         kmlName = p.name || 'Site';
         fleetMode = !!p.fleet; // many sites at once (Fleet Tools): no buffer check, no airspace, names visible from far out
         $('tcrops').style.display = fleetMode ? '' : 'none';
+        $('tlive').style.display = p.live ? '' : 'none';
         if (fleetMode) $('check').style.display = 'none';
         $('snameswrap').style.display = fleetMode ? '' : 'none';
         $('bnameswrap').style.display = fleetMode ? '' : 'none';
@@ -1829,6 +1839,13 @@ window.__aimStart = function() {
             if (airData.fleet) airShade = false; // many wide volumes at once: outlines only unless asked
             try { drawAir(); setAir(true); say('Airspace loaded: ' + airData.volumes.length + ' volume(s) ' + (airData.fleet ? 'around the fleet.' : 'within ' + airData.radiusMi + ' miles.') + ' Use "Zoom out to see it all" in the airspace box.'); }
             catch (err) { say('Airspace could not be drawn: ' + (err && err.message ? err.message : err), true); }
+            return;
+        }
+        if (d.type === 'AIM_3D_DRONES') { try { liveUpdate(d); } catch (err) { console.warn(TAG, 'live drones update failed', err); } return; }
+        if (d.type === 'AIM_3D_LIVE_STATE') {
+            if (d.state === 'failed') { setLive(false); say('Live drones could not be shown: ' + String(d.text || 'no answer from AIM').slice(0, 200), true); }
+            else if (d.state === 'reconnecting') say('Live drones: connection dropped, trying again…', true);
+            else if (liveOn) say('Live drones on. Flying drones are bright with a trail. Click one in the Live box to follow it.');
             return;
         }
         if (d.type === 'AIM_3D_TIME') {
@@ -2295,6 +2312,116 @@ window.__aimStart = function() {
         plFetch(null);
     });
 
+    // ── 🛩 Live drones: every connected drone where it is now, from AIM's own live feed (sent by the opener) ──
+    // AIM sends { drones:[{id,name,lat,lng,asl,hdg,vel,fly}], total, flying } a few times a second, changed drones only.
+    const LIVE_TRAIL = 480;            // trail points kept per flying drone (about two minutes)
+    const LIVE_STALE_MS = 15000;       // no news for this long: the drone is shown dim
+    let liveLayer = null, liveOn = false, liveFollow = null, liveListAt = 0, liveCounts = { total: 0, flying: 0 };
+    const liveDrones = new Map();      // id -> { ent, trailEnt, noseEnt, trail:[], rec, seen }
+    function liveHeight(r) { const off = parseFloat($('off').value) || 0; return r.asl !== null && r.asl !== undefined ? r.asl + off : (groundTypical !== null ? groundTypical + 30 : 0); }
+    function liveText(r) {
+        const bits = [r.name];
+        const l2 = [];
+        if (typeof r.asl === 'number') l2.push(Math.round(r.asl * FT).toLocaleString() + ' ft MSL');
+        if (typeof r.vel === 'number' && r.fly) l2.push(Math.round(r.vel * 2.23694) + ' mph');
+        return l2.length ? bits[0] + '\n' + l2.join(' · ') : bits[0];
+    }
+    function liveUpdate(d) {
+        if (!liveOn || !viewer || !Array.isArray(d.drones)) return;
+        if (!liveLayer) { liveLayer = new Cesium.CustomDataSource('aim-live'); viewer.dataSources.add(liveLayer); }
+        liveCounts = { total: Number(d.total) || 0, flying: Number(d.flying) || 0 };
+        const lime = Cesium.Color.fromCssColorString('#5fff5f'), grey = Cesium.Color.fromCssColorString('#9fb0bf');
+        d.drones.forEach((r) => {
+            if (!r || !Number.isFinite(r.lat) || !Number.isFinite(r.lng) || Math.abs(r.lat) > 90 || Math.abs(r.lng) > 180) return;
+            const id = String(r.id);
+            r.name = String(r.name || id).slice(0, 40);
+            const pos = Cesium.Cartesian3.fromDegrees(r.lng, r.lat, liveHeight(r));
+            let o = liveDrones.get(id);
+            if (!o) {
+                o = { trail: [], rec: r, seen: 0, fly: null };
+                o.ent = liveLayer.entities.add({ position: pos, point: { pixelSize: 6, color: grey, outlineColor: Cesium.Color.BLACK, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+                    label: { text: r.name, font: '700 24px system-ui, sans-serif', scale: 0.5, fillColor: grey, outlineColor: Cesium.Color.BLACK, outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new Cesium.Cartesian2(0, -16), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+                o.ent.aimLive = id;
+                o.trailEnt = liveLayer.entities.add({ show: false, polyline: { positions: [], width: 3, material: lime.withAlpha(0.85), depthFailMaterial: lime.withAlpha(0.3), arcType: Cesium.ArcType.NONE } });
+                o.noseEnt = liveLayer.entities.add({ show: false, polyline: { positions: [], width: 4, material: Cesium.Color.WHITE, depthFailMaterial: Cesium.Color.WHITE.withAlpha(0.4), arcType: Cesium.ArcType.NONE } });
+                liveDrones.set(id, o);
+            }
+            o.rec = r; o.seen = Date.now();
+            o.ent.position = pos;
+            if (o.fly !== !!r.fly) {
+                o.fly = !!r.fly;
+                o.ent.point.pixelSize = o.fly ? 14 : 6;
+                o.ent.point.color = o.fly ? lime : grey;
+                o.ent.label.fillColor = o.fly ? lime : grey;
+                // Parked drones only name themselves up close; flying ones from across the fleet.
+                o.ent.label.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, o.fly ? 800000 : 20000);
+                o.ent.point.distanceDisplayCondition = new Cesium.DistanceDisplayCondition(0, o.fly ? 5000000 : 400000);
+                if (!o.fly) { o.trail = []; o.trailEnt.show = false; o.noseEnt.show = false; }
+                liveListAt = 0;
+            }
+            o.ent.label.text = liveText(r);
+            if (o.fly) {
+                o.trail.push(pos);
+                if (o.trail.length > LIVE_TRAIL) o.trail.splice(0, o.trail.length - LIVE_TRAIL);
+                if (o.trail.length > 1) { o.trailEnt.polyline.positions = o.trail.slice(); o.trailEnt.show = true; }
+                if (typeof r.hdg === 'number') {   // a short white line ahead of the drone: where it is pointing
+                    const len = Math.max(25, (r.vel || 0) * 4), th = r.hdg * Math.PI / 180, h = liveHeight(r);
+                    const lat2 = r.lat + len * Math.cos(th) / 110540, lng2 = r.lng + len * Math.sin(th) / (111320 * Math.max(0.05, Math.cos(r.lat * Math.PI / 180)));
+                    o.noseEnt.polyline.positions = [pos, Cesium.Cartesian3.fromDegrees(lng2, lat2, h)];
+                    o.noseEnt.show = true;
+                }
+            }
+        });
+        if (Date.now() - liveListAt > 1000) liveList();
+    }
+    function liveList() {
+        liveListAt = Date.now();
+        const box = $('live');
+        box.textContent = '';
+        const x = document.createElement('span'); x.textContent = '✕'; x.style.cssText = 'float:right;cursor:pointer;color:#9fb0bf'; x.addEventListener('click', () => setLive(false));
+        const h = document.createElement('b'); h.textContent = '🛩 Live: ' + liveCounts.flying + ' flying, ' + liveCounts.total + ' connected';
+        box.appendChild(x); box.appendChild(h);
+        const flying = Array.from(liveDrones.entries()).filter((e) => e[1].fly).sort((a, b) => a[1].rec.name.localeCompare(b[1].rec.name));
+        const now = Date.now();
+        flying.forEach((pair) => {
+            const id = pair[0], o = pair[1], r = o.rec;
+            const row = document.createElement('div'); row.className = 'lrow' + (liveFollow === id ? ' on' : '');
+            const nm = document.createElement('span'); nm.textContent = (liveFollow === id ? '▶ ' : '') + r.name + (now - o.seen > LIVE_STALE_MS ? ' (no news for ' + Math.round((now - o.seen) / 1000) + ' s)' : '');
+            const st = document.createElement('span'); st.style.color = '#9fb0bf';
+            st.textContent = (typeof r.asl === 'number' ? Math.round(r.asl * FT).toLocaleString() + ' ft' : '') + (typeof r.vel === 'number' ? ' · ' + Math.round(r.vel * 2.23694) + ' mph' : '');
+            row.appendChild(nm); row.appendChild(st);
+            row.title = 'Click to follow this drone. Move with WASD or click it again to let go.';
+            row.addEventListener('click', () => {
+                if (liveFollow === id) { liveFollow = null; viewer.trackedEntity = undefined; }
+                else { liveFollow = id; o.ent.viewFrom = new Cesium.Cartesian3(-250, -250, 180); viewer.trackedEntity = o.ent; }
+                liveList();
+            });
+            box.appendChild(row);
+        });
+        if (!flying.length) { const n = document.createElement('div'); n.style.cssText = 'color:#9fb0bf;padding:4px 0'; n.textContent = 'No drone is flying right now. Parked drones are the small grey dots.'; box.appendChild(n); }
+        const foot = document.createElement('div'); foot.className = 'foot';
+        foot.textContent = 'Heights are above sea level, straight from the drone. The white line shows where a drone points; the green line is where it has been since you switched this on.';
+        box.appendChild(foot);
+    }
+    function setLive(on) {
+        liveOn = on;
+        if (!on) {
+            if (viewer && viewer.trackedEntity) viewer.trackedEntity = undefined;
+            liveFollow = null;
+            if (liveLayer) liveLayer.entities.removeAll();
+            liveDrones.clear();
+        }
+        $('live').style.display = on ? 'block' : 'none';
+        $('tlive').textContent = on ? '🛩 Hide live drones' : '🛩 Live drones';
+        if (on) liveList();
+    }
+    $('tlive').addEventListener('click', () => {
+        if (window.parent === window) return say('Live drones need the view opened from AIM.', true);
+        setLive(!liveOn);
+        if (liveOn) say('Live drones: connecting to AIM\'s live feed…');
+        window.parent.postMessage({ type: 'AIM_3D_LIVE', on: liveOn }, parentOrigin || '*');
+    });
+
     // Fleet view: site names and base station names on / off (labels only, the pins stay). Remembered in this browser.
     const FLEET_NAMES_KEY = 'aim-3d-fleet-names-v1';
     try { const d = JSON.parse(localStorage.getItem(FLEET_NAMES_KEY) || 'null'); if (d) { $('tsnames').checked = d.site !== false; $('tbnames').checked = d.base !== false; } }
@@ -2358,6 +2485,7 @@ window.__aimStart = function() {
         e.preventDefault();
         navKeys.add(k);
         if ($('tfollow').checked) { $('tfollow').checked = false; } // moving by hand lets go of the drone
+        if (viewer.trackedEntity) { viewer.trackedEntity = undefined; liveFollow = null; }
         if (!navHooked) { navHooked = true; viewer.scene.preUpdate.addEventListener(navStep); }
     }, true);
     window.addEventListener('keyup', (e) => {
