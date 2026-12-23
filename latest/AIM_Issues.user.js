@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Latest - AIM Issues
 // @namespace    http://tampermonkey.net/
-// @version      1.50
+// @version      1.51
 // @updateURL    https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Issues.user.js
 // @downloadURL  https://raw.githubusercontent.com/Ned-Yap/aim-userscripts/main/latest/AIM_Issues.user.js
 // @description  CSM-collaborative issue flagging w/ approver oversight. 🚩 button in .map-tools. CSMs PROPOSE ignore/fix (purple/yellow); approvers APPROVE (→ resolved/ignored grey) or REJECT (→ open red). Approvers can direct-resolve without going through pending. Per-user activity indicator (green ?) flags unseen comments/transitions. Approvers list lives in aim-userscripts-data/approvers.json.
@@ -66,6 +66,10 @@
 // (/#/site/<sid>/react_live_drone/<droneId>/): flight id from the header
 // ("ID: <mission> / <group>"), recording time from the video's "REC m:ss".
 //
+// v1.51 (#376): 🚩 Issues button on the Remote Ops screen (/#/remote-ops,
+// bottom right). Opens the same 🌐 Fleet panel as the landing page; the
+// button shows the open / needs-review counts.
+//
 // Log tag: [AIM ISSUES]
 //
 // Map-tools placement: PLE's ⚡ asserts itself as LAST child via its own
@@ -78,7 +82,7 @@
     'use strict';
 
     const TAG = '[AIM ISSUES]';
-    const SCRIPT_VERSION = '1.50';
+    const SCRIPT_VERSION = '1.51';
 
     // Server model (v1.36): prod and QA are separate databases — the same
     // numeric site ID is two different sites. QA issues live in their own
@@ -719,7 +723,10 @@
     // hash; the iframe never sees it. Same-origin so cross-frame access
     // works.
     function attachHashListener() {
-        const handler = () => setCurrentSite(readSiteIdFromHash());
+        const handler = () => {
+            setCurrentSite(readSiteIdFromHash());
+            syncRemoteOpsButton();   // v1.51: landing ⇄ Remote Ops keeps siteID null, so sync here too
+        };
         try {
             if (window.top && window.top !== window) {
                 window.top.addEventListener('hashchange', handler);
@@ -758,6 +765,7 @@
             gmSet(USERNAME_KEY, '');
             syncStatus = 'no-token';
             renderButtonState();
+            renderRemoteOpsButton();   // v1.51: the Remote Ops button says "no token"
             return;
         }
         // New / changed token. Ensure username + (re-)fetch current site.
@@ -2270,6 +2278,7 @@
             if (next === masterEnabled) return;
             masterEnabled = next;
             renderButtonState();
+            syncRemoteOpsButton();   // v1.51
             if (!masterEnabled) {
                 if (flagModeActive) setFlagMode(false);
                 clearIssueLayers();
@@ -7049,6 +7058,83 @@
                                       .catch(() => showToast('Could not open the site link.', 3000));
     }
 
+    // ---- v1.51 (#376): Remote Ops front door ----
+    // Remote Ops (/#/remote-ops) has no site, no .map-tools bar and no Fleet
+    // Tools panel, so AIM Issues places its own button there (TOP frame,
+    // bottom right, one row above Fleet Tools' 🌍 3D view button). It opens
+    // the same fleet panel as the landing page. Tab-local by construction:
+    // a plain DOM click, nothing over the BroadcastChannel.
+    const RO_BTN_ID = 'aim-issues-ro-button';
+    let roBtn = null;
+    function onRemoteOps() {
+        let h = '';
+        try { h = (window.top && window.top.location && window.top.location.hash) || ''; }
+        catch (e) { h = ''; }   // cross-origin top: fall back to our own hash below
+        if (!h) h = location.hash || '';
+        return /^#\/remote-ops(\/|\?|$)/.test(h);
+    }
+    // Label + colour only. Safe to call from fleetEmitSummary (never starts a load).
+    function renderRemoteOpsButton() {
+        if (!roBtn) return;
+        const s = fleetSummary();
+        let text = '🚩 Issues', color = '#7adfe6', title = 'Issues on every site you can open. Click to open the list.';
+        if (!s.hasToken) {
+            text += ' · no token'; color = '#ffa726';
+            title = 'No GitHub token — save it in AIM Controls to load issues.';
+        } else if (s.loading && !s.loadedAt) {
+            text += ' · loading…';
+        } else if (s.error && !s.loadedAt) {
+            text += ' · error'; color = '#ff8a80';
+            title = 'Issues could not be loaded: ' + s.error + ' — click to open the list and retry.';
+        } else if (s.loadedAt) {
+            const bits = [];
+            if (s.open) bits.push(s.open + ' open');
+            if (s.myPending) bits.push('⚡' + s.myPending + ' to review');
+            else if (s.pending) bits.push(s.pending + ' pending');
+            text += bits.length ? ' · ' + bits.join(' · ') : ' · none open';
+            title = `${s.open} open · ${s.pending} waiting for approval · ${s.sites} site(s)` + (s.error ? ` · ${s.error}` : '') + ' — click to open the list.';
+        }
+        if (roBtn.textContent !== text) roBtn.textContent = text;
+        roBtn.style.color = color;
+        roBtn.title = title;
+    }
+    // Placement + first load. Called at start, on every hash change and when
+    // the master toggle flips — NOT from fleetEmitSummary (a failed load would
+    // re-trigger itself forever).
+    function syncRemoteOpsButton() {
+        if (!IS_TOP) return;
+        try {
+            if (!onRemoteOps() || !masterEnabled) {
+                if (roBtn) roBtn.style.display = 'none';
+                return;
+            }
+            if (!roBtn || !roBtn.isConnected) {
+                if (!document.body) { setTimeout(syncRemoteOpsButton, 500); return; }
+                const stale = document.getElementById(RO_BTN_ID);
+                if (stale) stale.remove();
+                roBtn = document.createElement('div');
+                roBtn.id = RO_BTN_ID;
+                roBtn.style.cssText = 'position:fixed;right:18px;bottom:62px;z-index:2147480000;max-width:60vw;'
+                    + 'background:#14181f;color:#7adfe6;border:1px solid #2a3140;border-radius:6px;'
+                    + 'padding:8px 14px;font:13px/1.4 monospace;cursor:pointer;user-select:none;'
+                    + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
+                    + 'box-shadow:0 4px 14px rgba(0,0,0,0.5);';
+                roBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    try {
+                        if (fleetPanelEl) closeFleetPanel();
+                        else openFleetPanel();
+                    } catch (err) { console.error(`${TAG} Remote Ops button: fleet panel threw:`, err); }
+                });
+                document.body.appendChild(roBtn);
+                console.log(`${TAG} Remote Ops: 🚩 Issues button placed`);
+            }
+            roBtn.style.display = 'block';
+            renderRemoteOpsButton();
+            if (!fleetLoadedAt && !fleetLoading && cachedToken) fleetLoad(false);
+        } catch (e) { console.error(`${TAG} Remote Ops button sync failed:`, e); }
+    }
+
     // ---- Fleet Tools bridge (tab-local DOM events; NOT BroadcastChannel) ----
     function fleetSummary() {
         let open = 0, pending = 0, myPending = 0, unseen = 0, total = 0;
@@ -7074,6 +7160,8 @@
     function fleetEmitSummary() {
         try { document.dispatchEvent(new CustomEvent('aim-fleet:issues-summary', { detail: fleetSummary() })); }
         catch (e) { console.warn(`${TAG} fleet summary event threw:`, e); }
+        try { renderRemoteOpsButton(); }   // v1.51: keep the Remote Ops button's counts current
+        catch (e) { console.warn(`${TAG} Remote Ops button render threw:`, e); }
     }
     function setupFleetBridge() {
         document.addEventListener('aim-fleet:open-issues', () => {
@@ -9079,6 +9167,7 @@
             setCurrentSite(readSiteIdFromHash());
             attachHashListener();
             if (!siteID && cachedToken) setTimeout(() => fleetLoad(false), 1500);
+            syncRemoteOpsButton();   // v1.51 (#376): 🚩 Issues on the Remote Ops screen
             console.log(`${TAG} v${SCRIPT_VERSION} ready (TOP — ${siteID ? 'no UI in this frame' : 'landing page: fleet issues available'})`);
             return;
         }

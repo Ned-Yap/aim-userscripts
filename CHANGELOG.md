@@ -1,3 +1,8 @@
+## 2026-12-23 — 🚩 AIM Issues latest v1.51 — Issues on the Remote Ops screen (#376)
+
+- New **🚩 Issues** button on the Remote Ops screen, bottom right (just above the 🌍 3D view button). It shows how many issues are open and how many wait for review, and opens the all-sites issues list on that screen: read, comment, approve or reject without leaving Remote Ops. **↗ Open in site** opens the issue on its site in a new tab.
+- Latest only; button logic checked offline, not yet run in AIM.
+
 ## 2026-12-23 — 🌍 Fleet Tools latest v1.45 — 3D view as its own button, also on Remote Ops (#374)
 
 - The fleet **🌍 3D view** now has its own button: bottom right on the sites landing page (above the Fleet Tools button) and on the Remote Ops screen. The button shows its own progress and errors. Which sites show still follows Fleet Tools → 📡 Coverage (scope) and 📦 Fleet Data (ticked sites get their real setup).
