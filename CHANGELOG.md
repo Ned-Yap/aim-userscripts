@@ -7,6 +7,7 @@
 
 ## 2026-12-23 — 🛩 Fleet Tools latest v1.46 — live drones in the 3D view (#376)
 
+- v1.54: the followed drone's row has a **Height check** line: the height it is drawn at and where that came from, AIM's altitude, the raw GPS height, and how its site saves altitudes. For chasing a drone that sits outside its FFZ or flight path.
 - v1.53: live drones are drawn at AIM's own altitude, the number the pilot sees and the one the site setup is saved in. Until now the view used the drone's raw GPS height, which sat about 30 ft above AIM's on the flight that showed it, so the drone floated over its flight path. The followed drone's row shows both numbers. A drone whose site altitude setting is not known yet is labelled "GPS".
 - v1.52: keys pressed while the fleet 3D view is open no longer reach the AIM page underneath. On Remote Ops a key could land on AIM's own page and open the video feed in a new tab. Such keys are now stopped, handed to the 3D view, and the keyboard focus is moved into the view.
 - v1.51: **Fast mode** is on by default in the fleet 3D view. Live drones cost fewer frames: a drone's trail is no longer rebuilt four times a second, a hovering drone adds no trail points, and name labels are refreshed once a second. The followed drone's row shows its raw gimbal numbers, so the camera tilt (currently wrong: it reads near straight-down and does not follow the camera) can be pinned down from one screenshot.

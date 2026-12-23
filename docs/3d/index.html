@@ -2569,9 +2569,11 @@ window.__aimStart = function() {
                 const f = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : '–');
                 const rw = document.createElement('small'); rw.style.whiteSpace = 'normal'; rw.style.color = '#ffd54f';
                 const al = document.createElement('small'); al.style.whiteSpace = 'normal';
-                al.textContent = r.hsrc === 'aim'
-                    ? 'Height shown is AIM\'s own altitude (what the pilot sees). The drone\'s raw GPS height reads ' + (typeof r.gps === 'number' ? Math.round(r.gps * FT).toLocaleString() + ' ft' : '–') + '.'
-                    : 'Height shown is the drone\'s raw GPS height (AIM\'s own altitude is not usable for this drone yet).';
+                const ft = (m) => (typeof m === 'number' && Number.isFinite(m) ? Math.round(m * FT).toLocaleString() + ' ft' : '–');
+                const how = r.smode === 'msl' ? 'site saves altitudes above sea level'
+                    : r.smode === 'agl' ? 'site saves heights above the base (base ground ' + ft(r.sdatum) + ')'
+                    : 'site altitude setting not read yet';
+                al.textContent = 'Height check: drawn at ' + ft(r.asl) + (r.hsrc === 'aim' ? ' (AIM altitude)' : ' (raw GPS)') + ' · AIM altitude ' + ft(r.palt) + ' · raw GPS ' + ft(r.gps) + ' · ' + how + '.';
                 left.appendChild(al);
                 rw.textContent = 'raw gimbal: imu x ' + f(r.raw[0]) + ' y ' + f(r.raw[1]) + ' z ' + f(r.raw[2]) + ' · target x ' + f(r.raw[3]) + ' y ' + f(r.raw[4]) + ' z ' + f(r.raw[5]) + ' · pitch field ' + f(r.raw[6]) + ' · heading ' + f(r.hdg);
                 left.appendChild(rw);
